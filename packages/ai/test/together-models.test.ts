@@ -41,31 +41,13 @@ describe("Together models", () => {
 		});
 	});
 
-	it("models Together reasoning controls from the Together API surface", () => {
-		// models.dev deprecated Together's effort-style reasoning models (openai/gpt-oss-120b,
-		// deepseek-ai/DeepSeek-V4-Pro-0813); the surviving reasoning models map to Together's
-		// toggle format — same upstream-catalog drift as #12552.
-		const qwen4Max = getModel("together", "Qwen/Qwen4-Max");
-		expect(qwen4Max.thinkingLevelMap).toEqual({
-			minimal: null,
-			low: null,
-			medium: null,
-		});
-		expect(qwen4Max.compat).toMatchObject({
-			supportsReasoningEffort: false,
-			thinkingFormat: "together",
-		});
-
-		const deepSeekV4 = getModel("together", "deepseek-ai/DeepSeek-V4.1-Flash");
-		expect(deepSeekV4.thinkingLevelMap).toEqual({
-			minimal: null,
-			low: null,
-			medium: null,
-		});
-		expect(deepSeekV4.compat).toMatchObject({
-			supportsReasoningEffort: false,
-			thinkingFormat: "together",
-		});
+	it("gives every Together reasoning model the Together thinking toggle", () => {
+		for (const id of ["deepseek-ai/DeepSeek-V4.1-Flash", "zai-org/GLM-5.3"] as const) {
+			const model = getModel("together", id);
+			expect(model.reasoning).toBe(true);
+			expect(model.thinkingLevelMap).toEqual({ minimal: null, low: null, medium: null });
+			expect(model.compat).toMatchObject({ supportsReasoningEffort: false, thinkingFormat: "together" });
+		}
 	});
 
 	it("resolves TOGETHER_API_KEY from the environment", () => {

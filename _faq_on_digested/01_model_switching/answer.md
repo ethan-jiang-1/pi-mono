@@ -179,6 +179,13 @@ const { session } = await createAgentSession({
 - **切模型时丢弃旧模型的 thinking block**（v1.3.0）：不再把它当纯文本发给新模型；否则新模型会看到旧模型的推理并可能写进正文。GPT-6（API key）中途改 thinking level 则保留 prompt cache。
 - 新增 `MiniMax-M3.1-Flash`（minimax / minimax-cn，thinking low…max；**不能关闭**思考）。
 
+## sync-0016–0017 增量（v1.6.1→v1.8.0，基线 v1.8.0）
+
+- **默认模型再平移（v1.7.0 → 基线 v1.8.0）**：v1.7.0 —— `cloudflare-workers-ai` / `cloudflare-ai-gateway` → **`@cf/zai-org/glm-5.3`**（Cloudflare 弃用 Workers AI Kimi K2.6/K2.7 Code）；`ant-ling` → **`Ling-3.1-flash`**（原 `Ring-2.6-1T` 退役；`thinkingFormat: "ant-ling"` 保留为 `"deepseek"` 的弃用别名）；Qwen Token Plan Individual → **`qwen4-max`**（原 `qwen4-max-preview`）。v1.8.0 —— `opencode` 默认 → **`kimi-k3.1-pro`**（原 `kimi-k2.7-code` 被移除）。
+- **模型目录的"按 key 个性化"仍是唯一动态面**：v1.7/v1.8 没有改变 OpenRouter 目录的刷新方式；改动集中在目录数据（决策模型扩容、llama.cpp 未加载模型在 `/model` 可见、Bedrock/Google/Groq 的 compat 修复）。
+- **`/model` 列表新增来源**（基线 v1.8.0）：llama.cpp router 自动加载时，`/model` 会列 Hugging Face cache 与 `--models-dir` 里的模型（不再只列 presets），选中后首个请求才加载。
+- **图像/决策模型**：图像模型有 `Usage.imageOutput`/`cost.imageOutput` 与 `{ aspectRatio, size }` 参数；决策模型扩容到 OpenCode Go/Zen（`jev-1.14`/`gemini-decision-1`/`gpt-6-luna-decision`）与 Baseten 五个。
+
 ## sync-0012–0015 增量（v1.5.1→v1.6.1，基线 v1.6.1）
 
 - **默认模型两轮大换（v1.5.1 + v1.6.0）**：Anthropic → **Claude Opus 5.5**（原 Opus 4.8）；`openai`/`azure`/`openai-codex` → **GPT-6.2 Sol**（原 GPT-6.1 Sol，v1.6.0）。同轮多 provider 默认平移：amazon-bedrock → Claude Opus 5.5；google/google-vertex → Gemini 4 Argon；vercel-ai-gateway/baseten → GLM 5.3；minimax(-cn) → MiniMax-M3；qwen-token-plan(-cn) → Qwen3.8 Max；opencode-go → Kimi K3.1 Pro；moonshotai(-cn)/huggingface/opencode/openrouter/cloudflare-* → Kimi K2.7 Code（原 K2.6）。依赖"某 provider 默认是 X"的脚本需再复核。

@@ -48,7 +48,7 @@ faux 还有一项 DSH replay 没有的表达力：脚本是 `FauxResponseFactory
 
 Pi 的 session JSONL 有完整的官方通道：
 
-- 生命周期：`SessionManager.open(path)` / `continueRecent` / `forkFrom`（[E008](../_evidence/render.md#e008) 起）——resume 和分叉（会话树）都是原生能力；
+- 生命周期：`SessionManager.open(path)` / `continueRecent` / `forkFrom`（[E008](../_evidence/render.md#e008) 起）——resume 和分叉（会话树）都是原生能力；**基线 v1.8.0 起 `open(path)` 不给 `sessionDir` 时，`/new`、`/fork`、`/clone` 建在该会话 cwd 的默认目录（不再是被打开文件所在的文件夹）**，`usesDefaultSessionDir()` 改问"是否给了自定义目录"，新增 `getCustomSessionDir()`；打开会话不再创建目录；
 - 可移植：`/export` 导出 jsonl（[E009](../_evidence/render.md#e009)）、`/import` 换入会话、`session-share.ts` 分享、bug-report 自动把 `session.jsonl` 打进诊断包（[E010](../_evidence/render.md#e010)）；
 - 格式世代：header 带 `version`，旧会话载入时在内存迁移 v1→v2→v3（[E011](../_evidence/render.md#e011)、[session-format.md](../../packages/coding-agent/docs/session-format.md)）——和 DSH 回放器「旧夹具就地升级后重放」是同一个设计判断。
 

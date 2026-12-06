@@ -62,7 +62,7 @@ Pi 把这份轨迹当作**一等运行时资产**，全链路官方支持：
 
 | 通道 | 入口 | 锚点 |
 |---|---|---|
-| 打开/续跑 | `SessionManager.open(path)` / `continueRecent` | [session-manager.ts（E025）](../_evidence/render.md#e025) |
+| 打开/续跑 | `SessionManager.open(path)` / `continueRecent`；v1.7.0 起终端可经 OSC 7577 保存并执行 `pi --session <id>`（附 `--agent-dir`/`--session-dir` 与限制 flag） | [session-manager.ts（E025）](../_evidence/render.md#e025) |
 | 分叉 | `forkFrom()`（复制树到新文件，指针语义归 orchestration/06） | [session-manager.ts（E025）](../_evidence/render.md#e025) |
 | 导出 | `/export` 输出 jsonl（或 html） | [session-export.ts（E026）](../_evidence/render.md#e026) |
 | 导入 | `/import <path.jsonl>` 换入当前会话 | [interactive-mode.ts（E027）](../_evidence/render.md#e027) |
@@ -70,6 +70,10 @@ Pi 把这份轨迹当作**一等运行时资产**，全链路官方支持：
 | 诊断 | bug-report 自动把 `session.jsonl` 打进诊断包 | [bug-report.ts（E029）](../_evidence/render.md#e029) |
 | 评测 | evals 把 transcript 重放为真 provider 的 prompt | [evals/harness.ts（E030）](../_evidence/render.md#e030) |
 
+> **v1.8.0 的 `SessionManager.open(path)` 语义（Breaking）**：不给 `sessionDir` 时，`/new`、`/fork`、`/clone` 把新会话建在该会话 cwd 的**默认目录**，而不是被打开文件所在的文件夹；要保留旧行为就把那个文件夹作为 `sessionDir` 传入。`usesDefaultSessionDir()` 的含义也随之变为"是否给了自定义 session 目录"（不再比较文件夹），新增 `getCustomSessionDir()` 直接返回自定义目录或 `undefined`。打开会话**不再创建**该会话目录，目录在写入第一个 session 文件时才创建。
+
 ## 它还不是测试语料
 
 反证口径（工作树 grep 实测）：`packages/coding-agent/test` 与 `packages/agent/test` 里没有任何以录制会话文件为夹具的测试（`session.jsonl` 只出现在 `/import` 参数解析与启动传路径的测试里）；vitest snapshot 只用在个别 UI 面（`interactive-mode-status.test.ts`）。**轨迹可移植 ≠ 轨迹可回归**：仓库没有"录制入库 → 无 key 回放 → 比对"的机制。这一层的缺口与 DIY 通路是 [04](04-record-replay-diy-fixture.md) 的主题。
+
+> **v1.7.0 的终端侧续跑：Program Resume Protocol（OSC 7577）**。终端设置 `OSC7577_TOKEN` 时，pi 在退出/切换时通过 OSC 7577 上报 `pi --session <id>`，终端重启后可原样执行它恢复会话。命令不是"最简形式"：它会复述启动时的 `--agent-dir`（非默认 `PI_CODING_AGENT_DIR` 的 CLI 形式）、`--session-dir`、`--tools`、`--no-extensions`、`-e`、`--skill`、`--system-prompt` 等限制/资源 flag——否则终端用一个权限更大的命令就能恢复会话。token 会从 pi 启动的每个子进程环境中删除；协议承载不了的命令（控制字符、相对路径、超 64 参数/2048 字节）改为发送 clear，避免留下旧命令。对阅读轨迹的含义：**"打开会话"的入口不再只有进程内 API，还有一个由终端持有的外部命令**；分析 resume 行为时要区分"谁发起的续跑"。

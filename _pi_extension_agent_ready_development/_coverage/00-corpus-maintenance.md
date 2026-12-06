@@ -3,8 +3,9 @@
 ## 钉定基线
 
 - 仓库：`earendil-works/pi`
-- 基线：release tag `v1.6.1`，commit `ef4a1cfcc`（`Release v1.6.1`）。
-- 上一基线：`v1.5.0`，commit `f9a263655`。0018 轮从 `v1.5.0` re-pin 到 `v1.6.1`（见本文件 0018 轮）。
+- 基线：release tag `v1.8.0`，commit `867444aa6`（`Release v1.8.0`）。
+- 上一基线：`v1.6.1`，commit `ef4a1cfcc`。0019 轮从 `v1.6.1` re-pin 到 `v1.8.0`（见本文件 0019 轮）。
+- 更早基线：`v1.5.0`，commit `f9a263655`。0018 轮从 `v1.5.0` re-pin 到 `v1.6.1`。
 - 更早基线：`v1.2.0`，commit `06a466935`。0015 轮从 `v1.2.0` re-pin 到 `v1.4.0`（跨 v1.3.0）。
 - 更早基线：`v1.0.3`，commit `d78dc83d6`（0006 轮从 `v1.0.3` re-pin 到 `v1.2.0`）。
 - 这是本轮核验版本，不是永久前提。Pi 处于活跃开发期，接口与主仓制度都会演进；更新版本时应逐条复核并改写过时结论，不能只替换链接。
@@ -401,3 +402,15 @@ re-pin 的**机械替换部分**只改了 362 条外链的 tag 段，并修掉�
 - **外链 tag 段**：7 处 `tree|blob|commit/v1.5.0` 机械改写为 `v1.6.1`（根 README、三卷 README、00-index）；各卷"基线时点"声明同步。
 - **随基线变更改写的正文结论**：卷三 01 页 build 规则引文补 Chord/Durable 完整套件需先 build 的说明、新增 apps/p2 在根检查之外的 blockquote；卷二 07 页 `version:patch` 现文（`--workspace packages` + `--no-workspaces-update` + lockfile 刷新）与步骤 1（npm 11）；卷二 04 页根 `npm test` 构成现文；卷二 01 页 `issue-triage-labels` 的 `not_planned` 关闭行为移出、关单标签清理改由 `remove-labels-on-close.yml`（新增于 v1.6.0）承担；卷二 02 页 `scripts/issues` 历史横幅；卷三 07 页包表括注更新（v1.6.1 仍为 12 包 / 11 公开）。
 - **`AGENTS.md` 四轮新增规则**（禁运行时检查类型已保证值 / 修法先看 sibling / tagged union 禁 `in` / Reviews 节）与 **Chord v2 Code Style 绑定范围 `src/next/` → `src/`** 已在卷三 01 页的规则清单语境内核对，正文引用的规则以 blockquote 为准。
+
+## 0019 轮：re-pin v1.6.1 → v1.8.0
+
+基线 `ef4a1cfcc`（v1.6.1 tag）→ `867444aa6`（v1.8.0 tag）。区间跨 2 个 release（v1.7.0/v1.8.0）：2,149 commit / 3,156 文件 / +400,040−33,248；merge tag `v1.8.0` 进本仓库 `ethan` 为 `c2da52d0b`（2026-12-06），3 个冲突全是本地已重复的上游修复，取上游。
+
+- **台账 re-pin**（`_evidence/claims.json`）：盲跑 **0 stale**（125 条 / 359 源）；仅 `checkedAt` 全量改到 `v1.8.0`，无需修引文。
+- **`verify.mjs` 的 `BASELINE_TAG`** 从 `v1.6.1` 改成 `v1.8.0`；45 个语料 md 全部通过，`verify.test.mjs` 通过。
+- **`corpus.json`** `baseline.tag`/`commit` 同步到 `v1.8.0`/`867444aa6`。
+- **外链 tag 段**：根 README / repo-harness README / 卷一 README / sdlc README / 00-index 的 `tree|blob/v1.6.1` 改写为 `v1.8.0`（`sdlc-reference/README.md` 里"正文链接钉在 v1.4.0"的旧注一并订正为 v1.8.0）。
+- **随基线变更改写的正文结论**：卷二 07 页 `release.mjs` 的 bump 改为调用根脚本 `npm run version:<target>`（内部仍是 `npm version --workspace packages` + `sync-versions.js` + lockfile 刷新，v1.8.0 现文）；卷三 07 页"12 包 / 11 公开"改为"v1.8.0 仍为此构成——期间只新增 apps"。
+- **历史保留**：`v1.6.1 起需 npm 11+`（07 页步骤 1）是规则引入时点，保留原版本号。
+- **post-tag 不追**：`v1.8.0` 之后 upstream 还有 752 commit（main tip `0cee95fcf`，2026-12-06），按"只要发布版本"口径不纳入；本轮基线钉 tag。

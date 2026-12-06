@@ -8,7 +8,7 @@ pi-mono 的发布不是「一条命令把包推到 npm」，而是一条跨本�
 
 > **Lockstep versioning**: all packages share one version; every release updates all together. `patch` = fixes + additions, `minor` = breaking changes. No major releases.
 
-版本同步有独立校验：`scripts/sync-versions.js` 收集非 private 的 workspace 包，若版本集合大于 1 就直接报错并提示运行 `version:patch/minor/major`；`scripts/publish.mjs` 在发布前再断言一次 lockstep。发布脚本 `release.mjs` 的 bump 步骤（v1.6.1 现文）是 `npm version patch --workspace packages --no-git-tag-version --no-workspaces-update`，再跑 `sync-versions.js` 同步内部依赖范围、`npm install --package-lock-only --ignore-scripts` 刷新 lockfile。
+版本同步有独立校验：`scripts/sync-versions.js` 收集非 private 的 workspace 包，若版本集合大于 1 就直接报错并提示运行 `version:patch/minor/major`；`scripts/publish.mjs` 在发布前再断言一次 lockstep。发布脚本 `release.mjs` 的 bump 步骤（v1.8.0 现文）改为调用根脚本 `npm run version:<target>`——`version:patch`（根 `package.json`）内部仍是 `npm version patch --workspace packages --no-git-tag-version --no-workspaces-update`，再跑 `sync-versions.js` 同步内部依赖范围、`npm install --package-lock-only --ignore-scripts` 刷新 lockfile；显式版本则走 `npm version <version> --workspace packages …` 同一条链。
 
 [E023](../_evidence/render.md#e023)
 

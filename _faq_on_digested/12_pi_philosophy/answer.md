@@ -132,6 +132,14 @@ Pi 也会自动管理状态：会话持久化、上下文压缩、请求恢复�
 - **release 必须先 pin 最新模型目录再构建**（`scripts/release.mjs:91-129`），否则发布脚本失败——把"数据也是发布物"写进了流程。
 - **entry-graph 成本合同上调**：`packages/ai` 的 `./models` 15→20，`packages/durable` 根 66→73，并新增 `
 
+## sync-0016–0017 增量（v1.6.1→v1.8.0，基线 v1.8.0）
+
+- **AGENTS.md 新增第一条"性能成本"型规则**（v1.7.0）：不要用 `JSON.stringify`/规范 JSON/拼文本键比较值——每次比较都会分配；按 identity（值共享时）或逐字段比较，`Map` key 的唯一文本键构建一次就留着。此前三条 Code Quality 都是"边界/类型"型，这条把规则面扩到热路径成本。
+- **键位常量改名对齐源码**（v1.7.0）：`DEFAULT_EDITOR_KEYBINDINGS`/`DEFAULT_APP_KEYBINDINGS` → **`TUI_KEYBINDINGS`**（`packages/tui`）/ **`APP_KEYBINDINGS`**（`packages/coding-agent`）；"禁硬编码 key 检查"的规则文本不变。
+- **apps 立法继续**（基线 v1.8.0）：新增 **Working on p4** 一节（先读 `apps/p4/docs/README.md` 再按序读它列的指南），p3 节注明 guides 已随 target API 迁到 `apps/p4/docs/`——"方向"从 p3 转到 p4，规则同步跟着走。
+- **治理观测**：根 `check` 链仍 9 步、脚本行号不变（新增的 MCP `./config-schema` 需要先 `npm run build` 才有 `dist`，否则 `tsc` 报模块缺失）；p4 自带 `npm run check` / `npm test` / `bench:compare`，与 p2 同样在根 check 之外。
+- **发布面**：12 个包的 lockstep 版本从 1.6.1 → 1.8.0；`scripts/release.mjs` 的 bump 改为调用根脚本 `npm run version:<target>`（内部仍是 `npm version ... --workspace packages` + `sync-versions.js` + lockfile 刷新）。
+
 ## sync-0012–0015 增量（v1.5.1→v1.6.1，基线 v1.6.1）
 
 - **AGENTS.md 四轮新增四条规则**：禁运行时检查类型已保证的值（v1.5.1）→ 修法先看 sibling 实现（v1.6.0）→ tagged union 禁 `in`（v1.6.1）→ Reviews 节"评审报告等齐再汇总"（v1.6.1）。前三条是同一条主线的收紧（"运行时检查必须有 decided 边界"），且 v1.6.1 的规则在**同 release** 被代码执行（durable/chord 12 条 Breaking 全按 tagged union 改形）——"规则粒度 = 执行者精确度"的又一实例，且规则与实现同节奏。

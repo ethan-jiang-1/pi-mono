@@ -1,6 +1,6 @@
 # durable（Pico5）与存储后端：session 事实层的契约 + 接盘的运行时
 
-> v1.2.0 时 durable 的定位是"进程内被 coding-agent 消费的运行时与契约上游"；v1.4.0 起多了两条硬约束：**等待变成持久任务状态**（`sleeping`，SQLite schema 升到 2 且不可回退），以及 **SQLite 驱动下沉到 `@earendil-works/chord/sqlite`**（durable 只剩存储语义与自有迁移）。契约本身（原子提交、record 类型、storage backends、ExecutionEnv）不变；但 `Storage.commit()` 在 v1.5.0 被重写：一次存一组 batch 并返回 `CommitResult`，watch 也从事件流换成 `ConversationView` 窗口 + `observeCommits()`。
+> v1.2.0 时 durable 的定位是"进程内被 coding-agent 消费的运行时与契约上游"；v1.4.0 起多了两条硬约束：**等待变成持久任务状态**（`sleeping`，SQLite schema 升到 2 且不可回退），以及 **SQLite 驱动下沉到 `@earendil-works/chord/sqlite`**（durable 只剩存储语义与自有迁移）。契约本身（原子提交、record 类型、storage backends、ExecutionEnv）不变；但 `Storage.commit()` 在 v1.5.0 被重写：一次存一组 batch 并返回 `CommitResult`，watch 也从事件流换成 `ConversationView` 窗口 + `observeCommits()`。v1.7.0 没有 changelog 段；v1.8.0 又加两条：**`FileSystem.flushDir` 成为必需**、**索引字符串改存纯文本**（SQLite schema 3）。
 >
 > **三条存储层变化**（sync-0011，详见 [orchestration/07](../orchestration/07-durable-tasks.md#v150-的四组重写)）：
 > 1. **`Storage.commit(batches, receive, context)`** 取代 `commit(writes, adopt, context)`；每个 batch 各自一个 seq、各自原子，检查看得到前面的 batch；首个被拒的 batch 不入库而其前的入库；其他失败整体 reject。（`packages/durable/src/types.ts:1340-1346`）
@@ -8,6 +8,8 @@
 > 3. **进度写入 deferred**：`settings.progress.persistWithinMs`（默认 1,000 ms）决定流式内容最迟何时落盘；SQLite 事务少约 5.7×，代价是崩溃最多丢约 1 秒流式内容。
 >
 > **sync-0012–0015（v1.5.1→v1.6.1）四轮增量**：v1.5.1 加 `Tx.submission(id)`、按会话 compaction 设置（`configure({ compaction })`）、JSONL `{ readOnly: true }` 打开、`SqliteStorage.commit()` 成本下调；v1.6.0 落地**可挂起工具**（ToolPark/Signals/Gates/Hooks 派生任务，见下文专节；`pi.tool` v4 / `pi.generation` v3，新库不可被旧 Harness 打开）；v1.6.1 全 API **tagged-union 扫荡**（`CommitResult`/`ToolPark`/`Wrap`/`SignalState` 等改 `{ kind: ... }`，`submit(tx, draft)` 事务形式改名 `admit(tx, draft)`）。变更史：[_change_log/0012–0015](../_change_log/0012-v1.5.0-to-v1.5.1.md)。
+>
+> **sync-0016–0017（v1.6.1→v1.8.0）**：v1.7.0 只透传 `Usage.imageOutput`，无 changelog；v1.8.0 两条 Breaking + 一条新增——`FileSystem.flushDir(path, context)`（目录名落盘，`flushFile` 只刷内容；POSIX 用 `O_DIRECTORY` + fsync，Windows 打开目录 flush；非目录报 `not_directory`），索引字符串（task kind、submission requestId、document kind/key）存**纯文本**而非 JSON 字符串字面量（`SqliteStorage` 迁到 schema 3、`StoreStorage` 的 `tasks`/`submissions` 迁到 2，手写 SQL 改 `kind = 'pi.tool'`），以及 **pi-images** 第二图像处理器（`/images/pi-images` 三个子路径）。变更史：[_change_log/0016](../_change_log/0016-v1.6.1-to-v1.7.0.md)、[0017](../_change_log/0017-v1.7.0-to-v1.8.0.md)。
 
 ## 它解决什么问题
 
@@ -15,13 +17,13 @@
 
 v1.0.0 起它不再只是契约层：pi-agent-core 的 harness/session/pico3 被删除后，durable 成为**唯一**的持久会话运行时。src 从 13 个文档壳文件长到 60 文件（+51.2k 行）；v0.86.x 的独立后端包 `session-backends` 也被它吸收。v1.0.0→v1.0.3 的增长点几乎全在**执行环境契约层**（`src/env/`），v1.0.3→v1.2.0 新增 `src/codemode/`、`src/tool-search/`、`src/images/`（82 文件）。
 
-**v1.2.0→v1.4.0 再增长到 85 文件**（97 个 `.ts`）（108 文件被改，+7,966/−2,203）。这一轮不是加能力面，而是**改运行时语义**：sleep/wake、crash-loop guard、假时钟、IndexedDB 后端、telemetry；同时把 sqlite 驱动整体移交 chord。叙事仍是"会话事实层 + 执行环境契约层 + 确定性代码执行层"，但"等待"从实现细节变成了契约的一部分。
+**v1.2.0→v1.4.0 再增长到 85 文件**（97 个 `.ts`）（108 文件被改，+7,966/−2,203）。这一轮不是加能力面，而是**改运行时语义**：sleep/wake、crash-loop guard、假时钟、IndexedDB 后端、telemetry；同时把 sqlite 驱动整体移交 chord。叙事仍是"会话事实层 + 执行环境契约层 + 确定性代码执行层"，但"等待"从实现细节变成了契约的一部分。**v1.8.0 时 `src/` 有 113 个 `.ts`**（v1.6.1 之后新增 pi-images 与缓存相关文件）。
 
 ## 契约（硬事实）
 
-公开 API 面已不小（`packages/durable/src/index.ts`，234 行）：`Harness` + `createRegistry` + `defineTask`/`defineExtension`/`defineTool` + 内置 docs（`AgentDoc`/`InboxDoc`/`UsageDoc`/`LiveDoc`/`ProviderDoc`/`ConversationView`）+ 全套 record 类型 + `MemoryStorage`。`ProviderDoc`（kind `pi.provider`，`src/harness/provider.ts:12`）是 provider 侧会话身份：scope conversation、**fork: "initial"**（每个 fork/子会话拿到全新 UUIDv7 而不是继承父身份），请求前经 `ensureProviderSessionId` 惰性读取，无该文档的 legacy 会话在首次请求前做一次 migration commit 回填。subpath exports：`./env`、`./env/node`、`./tools`（内置 `CodingTools` 扩展：read/write/edit/bash；另有 `createPowerShellTool`（`src/tools/bash.ts:168`），跨平台 argv exec 形式，**不自动安装**）、`./storage/memory|jsonl|jsonl/node|sqlite|sqlite/node|indexeddb`、`./testing`（storage conformance + **env conformance**）（`packages/durable/package.json`）。依赖（均精确 pin，与包同版本）：chord、pi-ai、pi-codemode、**pi-schema**、pi-telemetry、diff，以及 images 子路径用的 `@silvia-odwyer/photon`。**`typebox` 已从依赖中移除**——校验改由 `pi-schema` 承担。subpath 还包括 `./codemode`、`./tool-search`、`./images`、`./images/node`、`./images/cloudflare`、`./storage/sqlite/cloudflare`。
+公开 API 面已不小（`packages/durable/src/index.ts`，234 行）：`Harness` + `createRegistry` + `defineTask`/`defineExtension`/`defineTool` + 内置 docs（`AgentDoc`/`InboxDoc`/`UsageDoc`/`LiveDoc`/`ProviderDoc`/`ConversationView`）+ 全套 record 类型 + `MemoryStorage`。`ProviderDoc`（kind `pi.provider`，`src/harness/provider.ts:12`）是 provider 侧会话身份：scope conversation、**fork: "initial"**（每个 fork/子会话拿到全新 UUIDv7 而不是继承父身份），请求前经 `ensureProviderSessionId` 惰性读取，无该文档的 legacy 会话在首次请求前做一次 migration commit 回填。subpath exports：`./env`、`./env/node`、`./tools`（内置 `CodingTools` 扩展：read/write/edit/bash；另有 `createPowerShellTool`（`src/tools/bash.ts:168`），跨平台 argv exec 形式，**不自动安装**）、`./storage/memory|jsonl|jsonl/node|sqlite|sqlite/node|indexeddb`、`./testing`（storage conformance + **env conformance**）（`packages/durable/package.json`）。依赖：chord、pi-ai、pi-codemode、**pi-schema**、pi-telemetry 与包同版本精确 pin，外加与包版本无关的外部包——`@silvia-odwyer/photon`（Photon 图像）与 **`@earendil-works/pi-images` 0.1.1**（v1.8.0 的第二图像处理器）。**`typebox` 已从依赖中移除**——校验改由 `pi-schema` 承担。subpath 还包括 `./codemode`、`./tool-search`、`./images`、`./images/node`、`./images/cloudflare`、**`./images/pi-images`、`./images/pi-images/node`、`./images/pi-images/cloudflare`**、`./storage/sqlite/cloudflare`。
 
-**真正的规范是 `packages/durable/docs/spec.md`（6,531 行，normative；前身 `docs/pico-v5.md` 在 1.0.0 发布整形 eaa8b0d06 中改名，npm 不再随包发布 docs/）**，开头引用块即核心规则：
+**真正的规范是 `packages/durable/docs/spec.md`（7,351 行，normative；前身 `docs/pico-v5.md` 在 1.0.0 发布整形 eaa8b0d06 中改名，npm 不再随包发布 docs/）**，开头引用块即核心规则：
 
 > "A Session atomically commits immutable entries, full task records, and Chord-tracked documents. Only committed state is observable."
 
@@ -38,7 +40,7 @@ v1.0.0 起它不再只是契约层：pi-agent-core 的 harness/session/pico3 被
 
 章节地图：terms/invariants（§1）、core records（§2）、documents（§3）、transactions（§4）、tasks（§5）、submissions and inbox（§6）、**extensions/hooks/tools/system prompt**（§7，新增）、built-in tasks（§8）、document observation 与 Chord（§9）、storage contract（§10）、backends（§11：Memory/SQLite/JSONL **三个都已实现**，不再是前瞻）、API footguns（§12）、non-goals（§13）。
 
-### Record 类型（`src/types.ts`，1,445 行）
+### Record 类型（`src/types.ts`，1,495 行）
 
 - `Id`/`Seq`：session 全局数字 ID / 单调 commit 序号；`ROOT_CONVERSATION_ID = 1`（`types.ts:40`）。
 - `ConversationRecord`：fork 源（`parent.conversationId` + `at`）与 owner 边（授权/子树 abort）。
@@ -55,7 +57,7 @@ v1.0.0 起它不再只是契约层：pi-agent-core 的 harness/session/pico3 被
 - **crash-loop guard**：`settings.restartLimit` 默认 5（`harness/types.ts:572-577`、`agent.ts:57`）；`TaskRecord.restarts`（`types.ts:681-686`）在 open 时计数（`scheduler.ts:381-419`），达限 park（`blocked.reason="restart_limit"`），`Harness.retryTask(id)` 放行（`harness/types.ts:823`）。
 - **时钟与唤醒**：`HarnessOptions.setTimer`/`now`（`harness/types.ts:640-647`）让 sleep、progress 节流、idle 回收都跑在宿主时钟上；`Harness.wake()`/`onWake`（`:648-656,790-796`）让 Cloudflare DO 这类宿主体眠、靠 alarm 唤醒。
 - **失败后的队列策略**：`settings.afterFailedRun`（`:566-571`）= `keep`（默认）/`continue`/`withdraw`。
-- **结构化并发**：`TaskScheduler` 串行化于 Session line，任务/会话构成 ownership 树，abort 级联 + `completing` hold（`src/harness/scheduler.ts`，3,158 行）。
+- **结构化并发**：`TaskScheduler` 串行化于 Session line，任务/会话构成 ownership 树，abort 级联 + `completing` hold（`src/harness/scheduler.ts`，3,401 行）。
 - **compaction**：`CompactionTask`（`src/harness/compaction.ts:112`）+ `selectCut`（`:279`）；`settings.compaction.modelOverrides` 按 `"provider/modelId"` 给不同窗口的模型配阈值（`harness/types.ts:516-521`）；默认策略在 `src/harness/agent.ts:20-38`。
 - **extensions**：`defineExtension/defineTool/section/hook/wrapTool/wrapSection`（`src/harness/define.ts:6-43`）；1.6.0 起 `afterTools`/`onYield` 可返回 `{ tasks }` 派生任务、`beforeTool` 可 park 调用，`RunEndTask`/`runEndTask` 因此改名 **`HookTask`/`hookTask`**；1.6.1 起 `Wrap`/`onYield` 结果/`beforeCompact` 结果全部 tagged；安装制 registry：`install/uninstall` 按名替换/移除（`registry.ts:73-86`）；`Extension` 类型（`src/harness/types.ts:365`）。
 - **documents**：`defineDoc`/`defineDocFamily` 现在**必须**给 `checkpointWhen`（`types.ts:78`，提交时直接调用而非可选链：`session/transaction.ts:868`）；内置 doc 分别用 `()=>true`（agent/provider/usage/inbox/live）与 `()=>false`（tool/codemode）。
@@ -84,17 +86,18 @@ v1.0.0 起它不再只是契约层：pi-agent-core 的 harness/session/pico3 被
 
 v0.86.x 时 SQLite 后端是独立包 `@earendil-works/pi-session-backend-sqlite-node`；1.0.0 整包删除，能力由 `packages/durable/src/storage/sqlite/` 以**异步可移植**架构重新实现（PR #10232 线：f3e68e8ea → cd0ba2fab → 77ac62f22 → ed391c4f0）。**v1.4.0 又把驱动整体移交给 `@earendil-works/chord/sqlite`**（`packages/chord/CHANGELOG.md:13`），durable 只剩"存储语义 + 自有 schema 迁移"：
 
-- **durable 侧只剩四个薄文件**：`sqlite/storage.ts`（`SqliteStorage` 的读写、`close()` 两层语义 `:589-612`、`admitRead` 计数）、`sqlite/migrations.ts`（durable 自己的 v1/v2 schema）、`sqlite/database.ts`（**1 行 type re-export**）与 `sqlite/node.ts`（22 行转发）。
+- **durable 侧只剩四个薄文件**：`sqlite/storage.ts`（`SqliteStorage` 的读写、`close()` 两层语义、`admitRead` 计数）、`sqlite/migrations.ts`（durable 自己的 v1–v3 schema）、`sqlite/database.ts`（**1 行 type re-export**）与 `sqlite/node.ts`（转发）。
 - **驱动在 chord**：`SqliteExecutor`/`SqliteDatabase` 契约（`chord/src/sqlite/database.ts`）、串行队列 + barrier、statement cache、`BEGIN IMMEDIATE` 事务、`wal_checkpoint(TRUNCATE)`、WAL/busy timeout 配置（`chord/src/sqlite/node.ts`）、`DurableObjectSqliteDatabase`（`cloudflare.ts`）、`validateSqliteSchemaPrefix`（`schema.ts`）。
 - **迁移 runner 也在 chord**，带版本下界守卫：库的版本 > 代码支持版本直接抛 `SQLite schema version N is newer than supported version …`（`chord/src/sqlite/migrations.ts:34-36`）。这就是"v2 之后不能回退到 1.3.0"的实现点。
-- **schema v2（v1.4.0）**：重建 tasks 表放开 status 的 CHECK 约束以容纳 `sleeping`（`storage/sqlite/migrations.ts:91-115`：建 `tasks_v2` → `INSERT…SELECT` → `DROP` → `RENAME` → 重建 5 个索引）。**打开即迁移**（`storage.ts:170-171`），没有 opt-in。
+- **schema v2（v1.4.0）**：重建 tasks 表放开 status 的 CHECK 约束以容纳 `sleeping`（`storage/sqlite/migrations.ts:93`：建 `tasks_v2` → `INSERT…SELECT` → `DROP` → `RENAME` → 重建 5 个索引）。**打开即迁移**，没有 opt-in。
+- **schema v3（v1.8.0）**：索引字符串（task kind、submission requestId、document kind/key）从 JSON 字符串字面量改为**纯文本**（`migrations.ts:120`；写前先用 CHECK 拒绝 lone surrogate / NUL），手写 SQL 从 `kind = '"pi.tool"'` 变 `kind = 'pi.tool'`。同一轮 `StoreStorage` 把自己的 `tasks`/`submissions` 表迁到版本 2，并在每次打开时重写旧版本编码进 `chord_documents` 的文档地址（无提交，每个副本各自重写）。
 - **namespacing（v1.3.0）**：`SqliteStorage.open(database, { prefix })` 给每张表/索引加前缀，供"与宿主表共库"的场景；Cloudflare DO 适配器对同一 storage 对象协调操作。JSONL 后端：v1.5.1 起支持 `{ readOnly: true }` 打开（查看另一进程写的目录；可写打开在恢复时截断断行与未确认 sidecar 记录），其余不变（`storage/jsonl/storage.ts`；sidecar 回收见 spec §11.3）。
 
 ## ExecutionEnv：执行环境契约层（v1.0.3 大扩，硬事实）
 
 v1.0.0 时 `src/env/` 只是"够 bash 工具用"的本地抽象；v1.0.3 一晚四连 feat 把它扩张成**带 conformance 的跨平台契约**，并沿这条线成为新包 `pi-env`（SSH 远程环境）的契约上游。接口面在 `src/env/index.ts`：
 
-- **`ExecutionEnv extends FileSystem, Shell`**（`env/index.ts:374`，v1.0.3 时为 `:324`）。`FileSystem`（`:209`）覆盖 lstat/readdir/readFile/readRange/writeFile/appendFile/rename/mkdir/rm 等加上三个定位读/列举/watch 方法（见下）；`Shell`（`:359`）只有 `exec`（`:365`）+ `cleanup`，全部操作返回 `Result` 而非抛错。
+- **`ExecutionEnv extends FileSystem, Shell`**（`env/index.ts`, 按名检索）。`FileSystem` 覆盖 lstat/readdir/readFile/readRange/writeFile/appendFile/rename/mkdir/rm 等加上三个定位读/列举/watch 方法（见下）；**v1.8.0 起 `flushDir(path, context)` 是必需成员**（把目录名列表刷到磁盘，保证刚创建/改名的文件在掉电后仍在；`flushFile` 只刷内容；POSIX 用 `O_DIRECTORY` + fsync，Windows 打开目录 flush，非目录报 `not_directory`；旧 pi-env daemon 没有它会以 `not_supported` 打开失败）。`Shell` 只有 `exec` + `cleanup`，全部操作返回 `Result` 而非抛错。
 - **argv exec**：`exec` 收 `command: string | readonly string[]`——字符串走环境 shell，数组直接 spawn 程序、**不经任何 shell 解析**（接口文档 `env/index.ts:358-372`；实现 `env/node.ts`，空 argv 报 `spawn_error`）。动机（spec §7）：宿主用数据（如文件名）拼命令时永远不必为某个 shell 做引号转义。
 - **输出窗口**：`ShellExecOptions.window`（`:315`，v1.0.3 时为 `:266`；`ShellOutputWindow` `:322`：maxBytes/maxLines/minIntervalMs/bytesPerSecond）让环境知道调用方保留的尾部窗口，允许它省略窗口外的输出并经 `ShellOutputInfo.skipped`（`:347`）**精确报告省略量**（字节数/换行数/是否以换行结尾，`ShellOutputSkip` `:338`）。约束收得很紧：省略量必须比窗口多至少一字节或一行、后续输出全部在同一 chunk 送达——被省略的文本**永远不可能**进入保留尾部（spec `spec.md:2823-2839` 一带）。这是为慢链路（远程环境）设计的。
 - **有界读**：`openBinaryReader()`（`:231`）对单个已打开普通文件定位读（文件被改名后读到的仍是打开时的那个文件，`noFollow` 拒绝末段符号链接）；`openDirReader()`（`:256`）目录分页列举（`DirReader.next` 契约 `:160-170`：中途消失的 entry 跳过）。`BinaryReader.scanLines()`（`:106`，未变；返回 `LineScan` `:140`）：环境内一次扫描定位并度量一段行，**解码语义与整文件解码完全一致**——实现（`LineScanner`，`env/line-scan.ts`）连同 `rangeDecoder()`/`StreamDecoder`/`startsWithBom`（`env/decode.ts`）一起从 `./env` 导出（`env/index.ts:376-377`），供其他环境（pi-env 的 daemon）复刻同样语义。
@@ -118,6 +121,7 @@ durable 在 v1.2.0 长出了一个**图像处理**子系统，以子路径导出
 - **三种宿主适配**：`/images/node` 把 Photon 放在 worker 线程里跑（`node.ts`，`idleMs` 默认 **30 秒**后回收，失败时回退到进程内）；`/images/cloudflare` 走 Wrangler 的 `CompiledWasm`（`cloudflare.ts`，注释明说其它 bundler 请直接用 `createPhotonImages()`）。
 - **默认限额** `DEFAULT_IMAGE_LIMITS = { maxWidth: 2000, maxHeight: 2000, maxBytes: 4.5 MiB }`（注意定义在 `src/tools/image-processor.ts:11`，不是 `src/images/`）。
 - 消费方式：`createCodingTools({ images })` 注入；**durable 的 `read` 工具因此能把图片作为 image block 返回**，而不是 `unsupported_image`（`src/tools/read.ts` 引用 `DEFAULT_IMAGE_LIMITS`）。v1.6.0 新增 `./images/fit` 子路径：入会话图像在存储前按目标模型限制适配（编码 agent 同款行为的 durable 侧导出）。
+- **v1.8.0 第二处理器 pi-images**：`createPiImages(module)`（`@earendil-works/pi-durable/images/pi-images`）、`createNodePiImages({ worker, idleMs, onDropped })`（`/images/pi-images/node`）、`createCloudflarePiImages()`（`/images/pi-images/cloudflare`），依赖外部包 `@earendil-works/pi-images` 0.1.1。它按行流式处理 PNG、对 JPEG 按缩小尺寸解码进 area filter：12 MP JPEG 缩到 2000×2000 约 0.2 s / 18 MiB 峰值（Photon 约 1.4 s / 229 MiB）。两个处理器共享一套编码策略（`src/images/encode.ts`）与 Node 线程宿主；Photon 的入口不变。v1.8.0 同时修了 Photon 的「声明类型与真实字节不符仍原样返回」：只有字节确实是声明的 inline 类型才原样返回，否则重新编码并在 `convertedFrom` 记声明类型。
 
 **为什么放在 durable 而不是 coding-agent**：与 `ExecutionEnv` 同样的理由——图像编解码需要在**与工具执行相同的沙箱语义**下发生（浏览器/Worker/Node 三种宿主都要能跑），所以它是 durable 侧的能力面，coding-agent 通过 `createCodingTools` 消费。
 
@@ -171,8 +175,8 @@ durable 只**声明**可选的 `ExecutionEnv.listFiles`（并有 conformance 用
 ## 锚点
 
 - `packages/durable/docs/spec.md`（6,531 行，normative；§1 不变量、§7 执行环境契约、§11 backends——按节名检索，行号随版本漂移）
-- `packages/durable/README.md`（973 行，experimental usage guide；`README.md:3` "Experimental" 横幅）
-- `packages/durable/src/env/index.ts:374`：`ExecutionEnv`；`:359-373`：`Shell`/`exec`（`:365`）；`:315`：`window`；`:322/:338/:347`：`ShellOutputWindow`/`ShellOutputSkip`/`ShellOutputInfo`；`:231/:256`：`openBinaryReader`/`openDirReader`；`:106`：`scanLines`；`:262`：`watch`
+- `packages/durable/README.md`（1,157 行，experimental usage guide；`README.md:3` "Experimental" 横幅）
+- `packages/durable/src/env/index.ts:388`：`ExecutionEnv`；`:212`：`FileSystem`（`flushDir` `:255`）；`Shell`/`exec`、`window`、`ShellOutputWindow`/`ShellOutputSkip`/`ShellOutputInfo`、`openBinaryReader`/`openDirReader`、`scanLines`、`watch` 均按名检索（行号随版本漂移）
 - `packages/durable/src/env/node.ts:612`：`NodeExecutionEnv`；`:673-686`：argv exec 实现；`node-watch.ts:139`：`NodeFileWatcher`（设计说明 `:132-138`）；`:52/:54`：FSEvents settle 与目录预算
 - `packages/durable/src/testing/storage-conformance.ts`（2,099 行）、`env-conformance.ts`（633 行）；`runner.ts:13/:28`：双 conformance 注册器
 - `packages/durable/src/harness/provider.ts:12`：`ProviderDoc`；`:26`：`ensureProviderSessionId`；`view.ts:26`：`ConversationView`
@@ -181,10 +185,10 @@ durable 只**声明**可选的 `ExecutionEnv.listFiles`（并有 conformance 用
 - `packages/durable/src/types.ts:707`：`DocumentRecord`；`:40`：`ROOT_CONVERSATION_ID`；`:219`：状态集；`:330`：`sleepUntil`
 - `packages/durable/src/storage/memory.ts:237`：`MemoryStorage`；`:268`：`prepareCommit`；`:250`：状态索引含 sleeping
 - `packages/durable/src/storage/indexeddb.ts:378`：`IndexedDbStorage`（`open` `:390`）
-- **sqlite**：durable 侧只剩 `storage/sqlite/storage.ts`（close 两层 `:589-612`）、`sqlite/migrations.ts`（v2 重建 `:91-115`）、`database.ts`（1 行 type re-export）、`node.ts`（22 行转发）；驱动/队列/事务/迁移 runner 在 `packages/chord/src/sqlite/{database,node,migrations,schema,cloudflare}.ts`（版本守卫 `migrations.ts:36-39`）
+- **sqlite**：durable 侧只剩 `storage/sqlite/storage.ts`、`sqlite/migrations.ts`（v1–v3：v2 重建 `:93`、v3 纯文本索引 `:120`）、`database.ts`（1 行 type re-export）、`node.ts`（转发）；驱动/队列/事务/迁移 runner 在 `packages/chord/src/sqlite/{database,node,migrations,schema,cloudflare}.ts`（版本守卫 `migrations.ts:36-39`）
 - `packages/durable/src/harness/harness.ts:369-373`（`taskGraph`/`watchTaskGraph`）、`:538-563`（`Harness.open`）
 - `packages/durable/src/tasks.ts:4`（`defineTask`）；`harness/define.ts:6-43`（extension 定义器）；`harness/registry.ts:73-86`（install/uninstall）、`:112`（`createRegistry`）
 - `packages/durable/src/codemode/codemode.ts:10-29`：确定性重放设计自述与 `pi.codemode.journal`；`src/codemode/index.ts`：导出面
 - `packages/durable/package.json`：subpath exports（含 `./storage/indexeddb`）；files 无 docs
 - `packages/durable/docs/`：**只剩 `spec.md`**（`pico-v5-handoff.md`/`pico-v5-chord-usage.md`/`chord-delta-findings.md` 已于 v1.2.0 删除）
-- 状态：experimental（README 横幅）；CHANGELOG 自 1.0.1 起逐版本记录，v1.4.0 段有 6 条 Breaking
+- 状态：experimental（README 横幅）；CHANGELOG 自 1.0.1 起逐版本记录，v1.4.0 段有 6 条 Breaking、v1.8.0 段有 2 条（`flushDir`、纯文本索引），v1.7.0 无条目

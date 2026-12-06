@@ -70,7 +70,7 @@ Pi 把这份轨迹当作**一等运行时资产**，全链路官方支持：
 | 诊断 | bug-report 自动把 `session.jsonl` 打进诊断包 | [bug-report.ts（E029）](../_evidence/render.md#e029) |
 | 评测 | evals 把 transcript 重放为真 provider 的 prompt | [evals/harness.ts（E030）](../_evidence/render.md#e030) |
 
-> **v1.8.0 的 `SessionManager.open(path)` 语义（Breaking）**：不给 `sessionDir` 时，`/new`、`/fork`、`/clone` 把新会话建在该会话 cwd 的**默认目录**，而不是被打开文件所在的文件夹；要保留旧行为就把那个文件夹作为 `sessionDir` 传入。`usesDefaultSessionDir()` 的含义也随之变为"是否给了自定义 session 目录"（不再比较文件夹），新增 `getCustomSessionDir()` 直接返回自定义目录或 `undefined`。打开会话**不再创建**该会话目录，目录在写入第一个 session 文件时才创建。
+> **基线 v1.8.0 的 `SessionManager.open(path)` 语义（Breaking）**：不给 `sessionDir` 时，`/new`、`/fork`、`/clone` 把新会话建在该会话 cwd 的**默认目录**，而不是被打开文件所在的文件夹；要保留旧行为就把那个文件夹作为 `sessionDir` 传入。`usesDefaultSessionDir()` 的含义也随之变为"是否给了自定义 session 目录"（不再比较文件夹），新增 `getCustomSessionDir()` 直接返回自定义目录或 `undefined`。打开会话**不再创建**该会话目录，目录在写入第一个 session 文件时才创建。
 
 ## 它还不是测试语料
 

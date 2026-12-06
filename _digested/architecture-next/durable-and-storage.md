@@ -1,6 +1,6 @@
 # durable（Pico5）与存储后端：session 事实层的契约 + 接盘的运行时
 
-> v1.2.0 时 durable 的定位是"进程内被 coding-agent 消费的运行时与契约上游"；v1.4.0 起多了两条硬约束：**等待变成持久任务状态**（`sleeping`，SQLite schema 升到 2 且不可回退），以及 **SQLite 驱动下沉到 `@earendil-works/chord/sqlite`**（durable 只剩存储语义与自有迁移）。契约本身（原子提交、record 类型、storage backends、ExecutionEnv）不变；但 `Storage.commit()` 在 v1.5.0 被重写：一次存一组 batch 并返回 `CommitResult`，watch 也从事件流换成 `ConversationView` 窗口 + `observeCommits()`。v1.7.0 没有 changelog 段；v1.8.0 又加两条：**`FileSystem.flushDir` 成为必需**、**索引字符串改存纯文本**（SQLite schema 3）。
+> v1.2.0 时 durable 的定位是"进程内被 coding-agent 消费的运行时与契约上游"；v1.4.0 起多了两条硬约束：**等待变成持久任务状态**（`sleeping`，SQLite schema 升到 2 且不可回退），以及 **SQLite 驱动下沉到 `@earendil-works/chord/sqlite`**（durable 只剩存储语义与自有迁移）。契约本身（原子提交、record 类型、storage backends、ExecutionEnv）不变；但 `Storage.commit()` 在 v1.5.0 被重写：一次存一组 batch 并返回 `CommitResult`，watch 也从事件流换成 `ConversationView` 窗口 + `observeCommits()`。v1.7.0 只有一个空的 changelog 节；v1.8.0 又加两条：**`FileSystem.flushDir` 成为必需**、**索引字符串改存纯文本**（SQLite schema 3）。
 >
 > **三条存储层变化**（sync-0011，详见 [orchestration/07](../orchestration/07-durable-tasks.md#v150-的四组重写)）：
 > 1. **`Storage.commit(batches, receive, context)`** 取代 `commit(writes, adopt, context)`；每个 batch 各自一个 seq、各自原子，检查看得到前面的 batch；首个被拒的 batch 不入库而其前的入库；其他失败整体 reject。（`packages/durable/src/types.ts:1340-1346`）
@@ -21,7 +21,7 @@ v1.0.0 起它不再只是契约层：pi-agent-core 的 harness/session/pico3 被
 
 ## 契约（硬事实）
 
-公开 API 面已不小（`packages/durable/src/index.ts`，234 行）：`Harness` + `createRegistry` + `defineTask`/`defineExtension`/`defineTool` + 内置 docs（`AgentDoc`/`InboxDoc`/`UsageDoc`/`LiveDoc`/`ProviderDoc`/`ConversationView`）+ 全套 record 类型 + `MemoryStorage`。`ProviderDoc`（kind `pi.provider`，`src/harness/provider.ts:12`）是 provider 侧会话身份：scope conversation、**fork: "initial"**（每个 fork/子会话拿到全新 UUIDv7 而不是继承父身份），请求前经 `ensureProviderSessionId` 惰性读取，无该文档的 legacy 会话在首次请求前做一次 migration commit 回填。subpath exports：`./env`、`./env/node`、`./tools`（内置 `CodingTools` 扩展：read/write/edit/bash；另有 `createPowerShellTool`（`src/tools/bash.ts:168`），跨平台 argv exec 形式，**不自动安装**）、`./storage/memory|jsonl|jsonl/node|sqlite|sqlite/node|indexeddb`、`./testing`（storage conformance + **env conformance**）（`packages/durable/package.json`）。依赖：chord、pi-ai、pi-codemode、**pi-schema**、pi-telemetry 与包同版本精确 pin，外加与包版本无关的外部包——`@silvia-odwyer/photon`（Photon 图像）与 **`@earendil-works/pi-images` 0.1.1**（v1.8.0 的第二图像处理器）。**`typebox` 已从依赖中移除**——校验改由 `pi-schema` 承担。subpath 还包括 `./codemode`、`./tool-search`、`./images`、`./images/node`、`./images/cloudflare`、**`./images/pi-images`、`./images/pi-images/node`、`./images/pi-images/cloudflare`**、`./storage/sqlite/cloudflare`。
+公开 API 面已不小（`packages/durable/src/index.ts`，250 行）：`Harness` + `createRegistry` + `defineTask`/`defineExtension`/`defineTool` + 内置 docs（`AgentDoc`/`InboxDoc`/`UsageDoc`/`LiveDoc`/`ProviderDoc`/`ConversationView`）+ 全套 record 类型 + `MemoryStorage`。`ProviderDoc`（kind `pi.provider`，`src/harness/provider.ts:12`）是 provider 侧会话身份：scope conversation、**fork: "initial"**（每个 fork/子会话拿到全新 UUIDv7 而不是继承父身份），请求前经 `ensureProviderSessionId` 惰性读取，无该文档的 legacy 会话在首次请求前做一次 migration commit 回填。subpath exports：`./env`、`./env/node`、`./tools`（内置 `CodingTools` 扩展：read/write/edit/bash；另有 `createPowerShellTool`（`src/tools/bash.ts:168`），跨平台 argv exec 形式，**不自动安装**）、`./storage/memory|jsonl|jsonl/node|sqlite|sqlite/node|indexeddb`、`./testing`（storage conformance + **env conformance**）（`packages/durable/package.json`）。依赖：chord、pi-ai、pi-codemode、**pi-schema**、pi-telemetry 与包同版本精确 pin，外加与包版本无关的外部包——`@silvia-odwyer/photon`（Photon 图像）与 **`@earendil-works/pi-images` 0.1.1**（v1.8.0 的第二图像处理器）。**`typebox` 已从依赖中移除**——校验改由 `pi-schema` 承担。subpath 还包括 `./codemode`、`./tool-search`、`./images`、`./images/node`、`./images/cloudflare`、**`./images/pi-images`、`./images/pi-images/node`、`./images/pi-images/cloudflare`**、`./storage/sqlite/cloudflare`。
 
 **真正的规范是 `packages/durable/docs/spec.md`（7,351 行，normative；前身 `docs/pico-v5.md` 在 1.0.0 发布整形 eaa8b0d06 中改名，npm 不再随包发布 docs/）**，开头引用块即核心规则：
 
@@ -121,7 +121,7 @@ durable 在 v1.2.0 长出了一个**图像处理**子系统，以子路径导出
 - **三种宿主适配**：`/images/node` 把 Photon 放在 worker 线程里跑（`node.ts`，`idleMs` 默认 **30 秒**后回收，失败时回退到进程内）；`/images/cloudflare` 走 Wrangler 的 `CompiledWasm`（`cloudflare.ts`，注释明说其它 bundler 请直接用 `createPhotonImages()`）。
 - **默认限额** `DEFAULT_IMAGE_LIMITS = { maxWidth: 2000, maxHeight: 2000, maxBytes: 4.5 MiB }`（注意定义在 `src/tools/image-processor.ts:11`，不是 `src/images/`）。
 - 消费方式：`createCodingTools({ images })` 注入；**durable 的 `read` 工具因此能把图片作为 image block 返回**，而不是 `unsupported_image`（`src/tools/read.ts` 引用 `DEFAULT_IMAGE_LIMITS`）。v1.6.0 新增 `./images/fit` 子路径：入会话图像在存储前按目标模型限制适配（编码 agent 同款行为的 durable 侧导出）。
-- **v1.8.0 第二处理器 pi-images**：`createPiImages(module)`（`@earendil-works/pi-durable/images/pi-images`）、`createNodePiImages({ worker, idleMs, onDropped })`（`/images/pi-images/node`）、`createCloudflarePiImages()`（`/images/pi-images/cloudflare`），依赖外部包 `@earendil-works/pi-images` 0.1.1。它按行流式处理 PNG、对 JPEG 按缩小尺寸解码进 area filter：12 MP JPEG 缩到 2000×2000 约 0.2 s / 18 MiB 峰值（Photon 约 1.4 s / 229 MiB）。两个处理器共享一套编码策略（`src/images/encode.ts`）与 Node 线程宿主；Photon 的入口不变。v1.8.0 同时修了 Photon 的「声明类型与真实字节不符仍原样返回」：只有字节确实是声明的 inline 类型才原样返回，否则重新编码并在 `convertedFrom` 记声明类型。
+- **基线 v1.8.0 第二处理器 pi-images**：`createPiImages(module)`（`@earendil-works/pi-durable/images/pi-images`）、`createNodePiImages({ worker, idleMs, onDropped })`（`/images/pi-images/node`）、`createCloudflarePiImages()`（`/images/pi-images/cloudflare`），依赖外部包 `@earendil-works/pi-images` 0.1.1。它按行流式处理 PNG、对 JPEG 按缩小尺寸解码进 area filter：12 MP JPEG 缩到 2000×2000 约 0.2 s / 18 MiB 峰值（Photon 约 1.4 s / 229 MiB）。两个处理器共享一套编码策略（`src/images/encode.ts`）与 Node 线程宿主；Photon 的入口不变。v1.8.0 同时修了 Photon 的「声明类型与真实字节不符仍原样返回」：只有字节确实是声明的 inline 类型才原样返回，否则重新编码并在 `convertedFrom` 记声明类型。
 
 **为什么放在 durable 而不是 coding-agent**：与 `ExecutionEnv` 同样的理由——图像编解码需要在**与工具执行相同的沙箱语义**下发生（浏览器/Worker/Node 三种宿主都要能跑），所以它是 durable 侧的能力面，coding-agent 通过 `createCodingTools` 消费。
 
@@ -174,7 +174,7 @@ durable 只**声明**可选的 `ExecutionEnv.listFiles`（并有 conformance 用
 
 ## 锚点
 
-- `packages/durable/docs/spec.md`（6,531 行，normative；§1 不变量、§7 执行环境契约、§11 backends——按节名检索，行号随版本漂移）
+- `packages/durable/docs/spec.md`（7,351 行，normative；§1 不变量、§7 执行环境契约、§11 backends——按节名检索，行号随版本漂移）
 - `packages/durable/README.md`（1,157 行，experimental usage guide；`README.md:3` "Experimental" 横幅）
 - `packages/durable/src/env/index.ts:388`：`ExecutionEnv`；`:212`：`FileSystem`（`flushDir` `:255`）；`Shell`/`exec`、`window`、`ShellOutputWindow`/`ShellOutputSkip`/`ShellOutputInfo`、`openBinaryReader`/`openDirReader`、`scanLines`、`watch` 均按名检索（行号随版本漂移）
 - `packages/durable/src/env/node.ts:612`：`NodeExecutionEnv`；`:673-686`：argv exec 实现；`node-watch.ts:139`：`NodeFileWatcher`（设计说明 `:132-138`）；`:52/:54`：FSEvents settle 与目录预算

@@ -14,23 +14,23 @@
 
 | 面 | 位置 | 角色 | 详见 |
 |---|------|------|------|
-| chord | `packages/chord` | 应用组合运行时（**v2，唯一**）：contracts/objects/registries、documents/derives/jobs、link/HTTP（默认拒绝）/workers（esbuild base 快照）/plugins（版本化 API 检查）、surfaces（web+TUI）、store（live/named queries、lists、column sets、**cached tables**）、admission（**ticks**）、**ordered members**、sync（experimental）、telemetry。link 协议 v4；`defineDocument`（原 `defineState`）。依赖 `pi-schema` + `pi-telemetry`；optional peers `esbuild`/`ws`/`react`。src **367** 个 `.ts`、26 条 exports。消费者：durable、env、apps/p2、apps/p3、apps/p4（pin 1.8.0）；**coding-agent 不依赖它** | [chord.md](./chord.md) |
+| chord | `packages/chord` | 应用组合运行时（**v2，唯一**）：contracts/objects/registries、documents/derives/jobs、link/HTTP（默认拒绝）/workers（esbuild base 快照）/plugins（版本化 API 检查）、surfaces（web+TUI）、store（live/named queries、lists、column sets、**cached tables**）、admission（**ticks**）、**ordered members**、sync（experimental）、telemetry。link 协议 1→2→3→4（ticks）；`defineDocument`（原 `defineState`）。依赖 `pi-schema` + `pi-telemetry`；optional peers `esbuild`/`ws`/`react`。src 规模与 exports 明细见 [chord.md](./chord.md)。消费者：durable、env、apps/p2、apps/p3、apps/p4（pin 1.8.0）；**coding-agent 不依赖它** | [chord.md](./chord.md) |
 | durable | `packages/durable` | session 事实层 + Harness 运行时：task graph（v1.4.0 `sleeping` → v1.6.0 **ToolPark/Signals/Gates**、hooks 可派生任务）、Memory/JSONL（1.5.1 起 `readOnly`）/SQLite（驱动在 chord，schema 3）/IndexedDB 四后端、ExecutionEnv 契约层（pi-env 上游，v1.8.0 `flushDir`）、codemode（journal 确定性重放）、images（1.6.0 `/images/fit`；1.8.0 **pi-images** 第二处理器）。`pi.tool` v4 / `pi.generation` v3（1.6.0 存储单向门）；1.6.1 全 API tagged-union | [durable-and-storage.md](./durable-and-storage.md) |
-| apps | `apps/{p2,p3,p4,p2-mac,p3-mac,p3-windows}` | 产品形态试验场：p2 = chord 插件式自托管 Web UI（**将被替换的原型**，仍每 release 大改）；p3 = "one Pi per person"（v1.8.0 起冻结，31 个 slice brief + bench）；p4 = **target API**（v1.8.0 新增，从 p3 base 逐字拷贝起步）；三套原生壳（p2-mac Swift spike、p3-mac SwiftUI、p3-windows WinUI 3）。**不计入 packages 计数** | [apps-p2-p3.md](./apps-p2-p3.md) |
+| apps | `apps/{p2,p3,p4,p2-mac,p3-mac,p3-windows}` | 产品形态试验场：p2 = chord 插件式自托管 Web UI（**将被替换的原型**，仍每 release 大改）；p3 = "one Pi per person"（v1.8.0 起冻结，28 个 slice brief + bench）；p4 = **target API**（v1.8.0 新增，从 p3 base 逐字拷贝起步）；三套原生壳（p2-mac Swift spike、p3-mac SwiftUI、p3-windows WinUI 3）。**不计入 packages 计数** | [apps-p2-p3.md](./apps-p2-p3.md) |
 | ~~server + experimental services~~ | ~~`packages/server` + `coding-agent/src/experimental/services/`~~ | **v1.2.0 整体删除**（`7472cd0`，−21,561 行）。原角色：server 只做路由与 fencing | [server-and-experimental-services.md](./server-and-experimental-services.md)（删除记录） |
 
 ## 为什么单开一个目录
 
 1. **内容跨 3+ 包与 apps 层**，塞不进任何现有 per-package 条目；chord 是 standalone 包，按包归属会误导。
 2. **CHANGELOG 记录完整**：chord（1.2.0 起）与 durable（1.0.1 起）都逐版本记录；仍无记录的仅剩历史遗留（`session-backends` 删除、durable 被重置的 0.87.0–0.99.2 段）。
-3. **入口是设计文档**：chord 权威文本是 `docs/design.md`（5,022 行 31 章）+ `decisions.md`（4,793 行）+ `slices.md`（711 行）**三份并读**，另有 `plugin-authoring.md` 与 20 个专题目录；durable 权威文本是 `docs/spec.md`（normative），README 是 experimental usage guide。
+3. **入口是设计文档**：chord 权威文本是 `docs/{design,decisions,slices}.md` **三份并读**（行数与章节数见 [chord.md](./chord.md)），另有 `plugin-authoring.md` 与 17 个专题目录；durable 权威文本是 `docs/spec.md`（normative），README 是 experimental usage guide。
 
 ## 怎么跑起来
 
 - **coding-agent TUI**：根 README 的常规方式（durable 作为库被它消费，不是独立 CLI）。
 - **p2**：根目录 `npm install --ignore-scripts` + `npm run hydrate:model-data`，然后 `cd apps/p2 && npm start`（详见 [apps-p2-p3.md](./apps-p2-p3.md)）。apps/p2 在根 check/测试之外，自带 `npm run check` / `npm test`。
 - **p3 / p4**：`p3`（8789）与 `p4`（8799）各是独立命令，均需 Node 26.3.1+；p4 的启动方式见 `apps/p4/README.md`，p3 已冻结、只作参考实现。
-- **durable / chord 作为库**：各自 README + spec/design；chord 有 258 个可运行示例（`test/examples/`），durable 的 examples 含 38–46（可挂起工具）。
+- **durable / chord 作为库**：各自 README + spec/design；chord 的示例在 `test/examples/`（规模见 [chord.md](./chord.md)），durable 的 examples 含 38–46（可挂起工具）。
 
 ## 版本史（旧基线记录）
 

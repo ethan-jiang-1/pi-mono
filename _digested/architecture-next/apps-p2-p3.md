@@ -1,6 +1,6 @@
 # apps 层：p2、p3、p4 与三套原生壳
 
-> `apps/` 目录 **v1.5.1 首次出现**（`apps/p2` + `apps/p3`），v1.6.0 加入 `apps/p2-mac`，**v1.8.0 加入 `apps/p3-mac`、`apps/p3-windows` 与 `apps/p4`**。根 `package.json` 的 workspaces 含 `apps/*`，但它们**不计入 `_digested` 的"包数"**（12 个 `packages/*` 是 npm 发布面；apps 是 private 应用）。AGENTS.md 为其中四个立了专节：p2 插件代码（先读 `apps/p2/docs/plugin-practices.md`）、p2 Web UI（加载 `.pi/skills/p2-ui.md`）、p4（先读 `apps/p4/docs/README.md` 再按序读它列的指南）、p3（先读 `apps/p3/docs/README.md`；p3 的指南在 v1.8.0 已随 target API 迁到 `apps/p4/docs/`）。
+> `apps/` 目录 **v1.5.1 首次出现**（`apps/p2` + `apps/p3`），v1.6.0 加入 `apps/p2-mac`，**v1.8.0 加入 `apps/p3-mac`、`apps/p3-windows` 与 `apps/p4`**。根 `package.json` 的 workspaces 含 `apps/*`，但它们**不计入 `_digested` 的"包数"**（12 个 `packages/*` 是 npm 发布面；apps 是 private 应用）。AGENTS.md 有四节涉及它们：p2 插件代码（先读 `apps/p2/docs/plugin-practices.md`）、p2 Web UI（加载 `.pi/skills/p2-ui.md`）、p4（先读 `apps/p4/docs/README.md` 再按序读它列的指南）、p3（先读 `apps/p3/docs/README.md`；p3 的指南在 v1.8.0 已随 target API 迁到 `apps/p4/docs/`）。
 
 ## p2：Pi Durable UI（自托管，EXPERIMENTAL 原型）
 
@@ -19,7 +19,7 @@
 
 `apps/p3/docs/README.md` 定性：**人自己机器上的 server、每 session 一个 worker 进程、其余全是插件**，构建于 chord（v2）+ durable。**v1.8.0 起 p3 冻结**（只在 chord 变更需要迁移时动），target API 与全部指南迁到 `apps/p4/docs/`：
 
-- `apps/p3/docs/` 只剩参考材料：`decisions.md`（Mario 截至分包的决策，后条胜前条）、`slices/`（分包前 **31** 个 slice 的 brief；slice 1 base-and-sessions 与 slice 26 release 有带真实代码的 walkthrough）、`base.md`（p3 base 与内置插件给每个插件的东西）、`things-open.md`（2026-11-24 的未决项）、`next.md`（skeleton 分支的开放工作）、`triagent.md`（提案，未实现）、`archive/`（旧设计，不作构建参考）。
+- `apps/p3/docs/` 只剩参考材料：`decisions.md`（Mario 截至分包的决策，后条胜前条）、`slices/`（分包前 **28** 个 slice 的 brief；slice 1 base-and-sessions 与 slice 26 release 有带真实代码的 walkthrough）、`base.md`（p3 base 与内置插件给每个插件的东西）、`things-open.md`（2026-11-24 的未决项）、`next.md`（skeleton 分支的开放工作）、`triagent.md`（提案，未实现）、`archive/`（旧设计，不作构建参考）。
 - **结构**（568 个 `.ts`）：`plugins/`（`control`、`runner`、`sessions`（model plugin）、`sign-in` 等）、`src/api/v1/`（插件 import 的 `@earendil-works/p3/v1`、`/v1/server`、`/v1/worker` 三个出口）、`src/`（`bin.ts` 即 `p3` 命令、`server.ts`、`worker.ts`、`supervisor.ts`、数据目录 `files.ts`/`pi.ts`/`records.ts`）、`test/`（自带 harness `support.ts`/`until.ts` 与测试插件根）、`bench/`。
 - **默认端口 8789**（p2 占 8788；`apps/p3/src/files.ts` 的 `DEFAULT_PORT`）。
 
@@ -27,7 +27,7 @@
 
 ## p4：target API（v1.8.0 新增，p3 base 的逐字拷贝起步）
 
-`apps/p4/README.md` 定性：**"One Pi per person"——机器上的 server、每 session 一个 worker，构建在 Chord + Durable 上**；它是 `docs/target-api.md` 的干净实现，**beside p3** 而不是 p3 的升级。默认端口 **8799**（与 p3 的 8789 并存），数据目录 `~/.pi/p4`，命令 `p4`。Node 26.3.1+；页面需要支持 Navigation API 的浏览器（Chrome 102、Safari 26.2、Firefox 147+）。
+`apps/p4/README.md` 定性：**"One Pi per person"——机器上的 server、每 session 一个 worker，构建在 Chord + Durable 上**；它是 `docs/target-api.md` 的干净实现，**beside p3** 而不是 p3 的升级。默认端口 **8799**（与 p3 的 8789 并存），数据目录 `~/.pi/p4/<name>`（默认 Pi 名 `default`），命令 `p4`。Node 26.3.1+；页面需要支持 Navigation API 的浏览器（Chrome 102、Safari 26.2、Firefox 147+）。
 
 - **结构**（668 个 `.ts/.tsx`）：`src/`（base：server、session workers、`p4` 命令、插件 import 的 API）、`plugins/`（`runner`、`control`、`things`（kinds、things store 与访问索引、workspace family、people/groups、页面组件与 host、view order）、`notes`、`environments`（machine 接口、This device、machine rule/picker）、`sign-in`（token 登录，不用 cookie，owner link）、`harness`、`layout`（pane grid）、`chrome`（页面框架）、`providers`）、`bench/`、`test/`、`docs/`。
 - **命令**：`p4`（后台启动 server 并打印端口/owner link）、`p4 server`、`p4 status`、`p4 stop`、`p4 restart`、`p4 apply`（构建改动过的插件并 rollout，报 base 文件改动 = "restart needed"）、`p4 list`。
@@ -49,7 +49,7 @@
 - **p4 是 target API，p3 是它旁边的冻结参考实现**——p3 仍是"chord + durable 的 reference application"（31 个 slice brief、bench、完整插件结构），但新工作写 p4；p4 的起点是 p3 base 的逐字拷贝，所以阅读差异要按 commit 比，不要按目录猜。
 - **p2 是将被替换的原型**，但每个 release 仍在大量重写，"快死了所以不用看"是错的；chord v2 的插件式 Web UI 形态看 p2。
 - 三者都在 chord v2 app kit（`startServer`/`startWorker`/sessions/facets）上构建；apps 与 `packages/*` 的边界：前者是应用，后者是库。
-- 端口/数据目录固定分开：p2 `8788`/`~/.pi/p2`，p3 `8789`/p3 数据目录，p4 `8799`/`~/.pi/p4`。
+- 端口/数据目录固定分开：p2 `8788`/`~/.pi/p2`，p3 `8789`/p3 数据目录，p4 `8799`/`~/.pi/p4/<name>`。
 
 ## 锚点
 

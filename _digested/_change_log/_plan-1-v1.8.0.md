@@ -32,7 +32,7 @@
 | `npm run check` | **exit 0**（biome 2,874 文件 / 9 步全过） |
 | 三语料 `verify-evidence.mjs --tag v1.8.0` | `_digested` 34/34 · `_faq_on_digested` 213/213 · `_pi_ext` 125/125 — **全部 0 stale** |
 | `_pi_ext` `verify.mjs` + `verify.test.mjs` | 45 files, all rules pass；测试 1/1 pass |
-| `check-prose.mjs --corpus _digested` | 0 violation |
+| `check-prose.mjs`（默认范围：FAQ + extension；`_digested` 按工具说明是版本追踪层，不在强制范围内） | 0 violation（强制范围内的两套语料） |
 
 **唯一需要 post-tag 例外**：`packages/ai/test/context-overflow.test.ts` 的 `mistralai/mistral-large` 在 v1.8.0 后从 OpenRouter 目录消失，导致 tag 本身 `tsc` 失败——与 0015 轮的 #12552 同类。按 upstream 的同一个修复（`ab8525f0c`，ERNDL-1537）改成 `mistralai/mistral-large-2512`。**未 cherry-pick、未提交**，只改一行。
 

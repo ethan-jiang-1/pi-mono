@@ -52,7 +52,7 @@ function mutate(name, fn) {
 {
 	const dir = mutate("missing-anchor", (d) => {
 		const file = join(d, "README.md");
-		writeFileSync(file, `bad anchor to [terms](./extension-development-model/02-terms-and-mental-models.md#no-such-heading)\n`);
+		writeFileSync(file, `bad anchor to [terms](./02-extension-development/02-terms-and-mental-models.md#no-such-heading)\n`);
 	});
 	const { errors } = verifyCorpus(dir);
 	assert.ok(errors.some((e) => e.includes("anchor #no-such-heading not found")), `expected anchor rejection, got: ${errors.join("; ")}`);
@@ -80,7 +80,7 @@ function mutate(name, fn) {
 // 6. SVG missing accessibility metadata is rejected.
 {
 	const dir = mutate("bad-svg", (d) => {
-		const file = join(d, "extension-development-model", "figures", "completion-ladder.svg");
+		const file = join(d, "02-extension-development", "figures", "completion-ladder.svg");
 		writeFileSync(file, readFileSync(file, "utf8").replace('role="img"', ""));
 	});
 	const { errors } = verifyCorpus(dir);
@@ -90,7 +90,7 @@ function mutate(name, fn) {
 // 7. Unreferenced figure is rejected.
 {
 	const dir = mutate("orphan-figure", (d) => {
-		writeFileSync(join(d, "extension-development-model", "figures", "orphan.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\" viewBox=\"0 0 10 10\" role=\"img\"><title>x</title><desc>x</desc></svg>\n");
+		writeFileSync(join(d, "02-extension-development", "figures", "orphan.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\" viewBox=\"0 0 10 10\" role=\"img\"><title>x</title><desc>x</desc></svg>\n");
 	});
 	const { errors } = verifyCorpus(dir);
 	assert.ok(errors.some((e) => e.includes("orphan.svg: figure is not referenced")), `expected orphan-figure rejection, got: ${errors.join("; ")}`);

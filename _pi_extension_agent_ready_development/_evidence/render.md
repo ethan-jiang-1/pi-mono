@@ -9,7 +9,7 @@ node _digested/_evidence/tools/render-evidence.mjs --corpus <语料目录>
 正文的 `[E###]` 指向本文件的对应标题。每条记录给出符号/小节定位、原文引文与核验版本；
 行号仅作为人读提示，机器校验不使用行号。
 
-## repo-harness/01-agent-entry-rules.md
+## 03-repo-harness/01-agent-entry-rules.md
 
 ### E001
 
@@ -335,7 +335,7 @@ lgtmi/lgtm 解锁贡献资格，命令须在回复开头或结尾；只有 lgtm 
 
 核验：`v1.8.0`
 
-## sdlc-reference/07-release-and-recovery.md
+## 04-sdlc-reference/07-release-and-recovery.md
 
 ### E023
 
@@ -661,7 +661,7 @@ Nix 线：tag 构建要求版本等于 tag；stable 只 fast-forward 不回退
 
 核验：`v1.8.0`
 
-## sdlc-reference/04-ci-matrix.md
+## 04-sdlc-reference/04-ci-matrix.md
 
 ### E034
 
@@ -909,7 +909,7 @@ npm-audit 每日/手动运行，production-only，moderate 及以上未接受即
 
 核验：`v1.8.0`
 
-## sdlc-reference/05-testing-layers.md
+## 04-sdlc-reference/05-testing-layers.md
 
 ### E042
 
@@ -1097,7 +1097,7 @@ evals 文档评估：Docker 配对 with/without docs，两臂各一分数才计�
 
 核验：`v1.8.0`
 
-## sdlc-reference/03-check-pipeline.md
+## 04-sdlc-reference/03-check-pipeline.md
 
 ### E048
 
@@ -1285,7 +1285,7 @@ lockfile gate：PI_ALLOW_LOCKFILE_CHANGE 放行、仅 workspace 元数据放行�
 
 核验：`v1.8.0`
 
-## sdlc-reference/01-contribution-gates.md
+## 04-sdlc-reference/01-contribution-gates.md
 
 ### E057
 
@@ -1521,7 +1521,7 @@ approve-contributor 在 issue_comment created 生效；评论者需写权限，l
 
 核验：`v1.8.0`
 
-## sdlc-reference/02-issue-diagnosis-and-session-import.md
+## 04-sdlc-reference/02-issue-diagnosis-and-session-import.md
 
 ### E065
 
@@ -1703,7 +1703,7 @@ analyze：高熵目录、专用 auth.json、pi -p 跑 /is、导出 HTML+gist、�
 
 核验：`v1.8.0`
 
-## sdlc-reference/06-review-and-human-role.md
+## 04-sdlc-reference/06-review-and-human-role.md
 
 ### E072
 
@@ -1963,7 +1963,7 @@ deslop 对重大删除设审批门：列清删什么/为什么/影响/替代并�
 
 核验：`v1.8.0`
 
-## repo-harness/04-extension-points-map.md
+## 02-extension-development/03-extension-points-map.md
 
 ### E083
 
@@ -2109,7 +2109,7 @@ themes 是最轻的 JSON 配色面；package 是四类资源+主题的运输容�
 
 核验：`v1.8.0`
 
-## repo-harness/05-session-inspectability.md
+## 03-repo-harness/04-session-inspectability.md
 
 ### E088
 
@@ -2225,7 +2225,7 @@ JSONL 合同：每行一个对象、id/parentId 成树；header 带版本与 cwd
 
 核验：`v1.8.0`
 
-## repo-harness/02-prompts-as-procedural-contracts.md
+## 03-repo-harness/02-prompts-as-procedural-contracts.md
 
 ### E092
 
@@ -2371,7 +2371,7 @@ prompt template 机制：文件名即命令名，支持 $ARGUMENTS/$@ 等替换
 
 核验：`v1.8.0`
 
-## repo-harness/07-monorepo-taxonomy.md
+## 02-extension-development/04-monorepo-taxonomy.md
 
 ### E100
 
@@ -2475,7 +2475,7 @@ lockstep：所有公开包同一版本，sync-versions 校验集合唯一
 
 核验：`v1.8.0`
 
-## repo-harness/03-repo-skills.md
+## 03-repo-harness/03-repo-skills.md
 
 ### E106
 
@@ -2579,7 +2579,7 @@ release：lockstep、仓外本地 smoke、tag 后不重跑脚本；smoke 未过�
 
 核验：`v1.8.0`
 
-## repo-harness/06-scope-discipline-and-cost-contracts.md
+## 03-repo-harness/05-scope-discipline-and-cost-contracts.md
 
 ### E111
 
@@ -2665,7 +2665,7 @@ release：lockstep、仓外本地 smoke、tag 后不重跑脚本；smoke 未过�
 
 核验：`v1.8.0`
 
-## extension-development-model/02-terms-and-mental-models.md
+## 02-extension-development/02-terms-and-mental-models.md
 
 ### E115
 
@@ -2781,7 +2781,7 @@ RPC 模式下部分 UI 方法降级：custom() 等需终端直连的方法不可
 
 核验：`v1.8.0`
 
-## repo-harness/00-index.md
+## 03-repo-harness/00-index.md
 
 ### E122
 
@@ -2807,7 +2807,7 @@ agent 从仓库根运行并遵守 AGENTS；CONTRIBUTING 对 AI 生成代码要�
 
 核验：`v1.8.0`
 
-## sdlc-reference/00-index.md
+## 04-sdlc-reference/00-index.md
 
 ### E123
 
@@ -2845,7 +2845,7 @@ agent 从仓库根运行并遵守 AGENTS；CONTRIBUTING 对 AI 生成代码要�
 
 核验：`v1.8.0`
 
-## sdlc-reference/08-applicability-boundary.md
+## 04-sdlc-reference/08-applicability-boundary.md
 
 ### E124
 
@@ -2859,7 +2859,7 @@ agent 从仓库根运行并遵守 AGENTS；CONTRIBUTING 对 AI 生成代码要�
 
 核验：`v1.8.0`
 
-## extension-development-model/00-index.md
+## 02-extension-development/00-index.md
 
 ### E125
 
@@ -2891,7 +2891,7 @@ agent 从仓库根运行并遵守 AGENTS；CONTRIBUTING 对 AI 生成代码要�
 
 核验：`v1.8.0`
 
-## extension-development-model/01-new-extension-repository.md
+## 02-extension-development/01-new-extension-repository.md
 
 ### E126
 
@@ -2919,6 +2919,170 @@ jiti 加载、agent dir 与 project trust、工具合同、faux 测试、package
 
   ```text
   Pi packages install and distribute extensions, skills, prompt templates, and themes as one unit. Use a package when a customization should be shared through npm or git, or when several resources belong together.
+  ```
+
+核验：`v1.8.0`
+
+## 01-agent-era-engineering/01-who-the-rules-are-for.md
+
+### E127
+
+AGENTS.md 面向零上下文与并发 agent 的代码质量与对话规则，以及 CONTRIBUTING.md 的机器垃圾挡板
+
+- [`AGENTS.md`](https://github.com/earendil-works/pi/blob/v1.8.0/AGENTS.md) — text: `No runtime checks of values whose types TypeScript already guarantees`
+
+  ```text
+  No runtime checks of values whose types TypeScript already guarantees (no `typeof`/`instanceof`/`Array.isArray`/shape guards on typed parameters, typed callback results or typed declarations).
+  ```
+
+- [`AGENTS.md`](https://github.com/earendil-works/pi/blob/v1.8.0/AGENTS.md) — text: `When the user asks a question, answer it first before making edits or running implementation commands.`
+
+  ```text
+  When the user asks a question, answer it first before making edits or running implementation commands.
+  ```
+
+- [`AGENTS.md`](https://github.com/earendil-works/pi/blob/v1.8.0/AGENTS.md) — text: `No defensive code against broken adapters, callers or our own modules.`
+
+  ```text
+  No defensive code against broken adapters, callers or our own modules.
+  ```
+
+- [`AGENTS.md`](https://github.com/earendil-works/pi/blob/v1.8.0/AGENTS.md) — text: `Multiple pi sessions may be running in this cwd at the same time, each modifying different files.`
+
+  ```text
+  Multiple pi sessions may be running in this cwd at the same time, each modifying different files.
+  ```
+
+- [`CONTRIBUTING.md`](https://github.com/earendil-works/pi/blob/v1.8.0/CONTRIBUTING.md) — text: `Some are slung at the repository mindlessly via an agent instead of being reviewed and shaped by the person submitting them.`
+
+  ```text
+  Some are slung at the repository mindlessly via an agent instead of being reviewed and shaped by the person submitting them.
+  ```
+
+核验：`v1.8.0`
+
+## 01-agent-era-engineering/02-quality-by-things-that-can-fail.md
+
+### E128
+
+9 步 check 链、入口图预算、model.type grit 规则、erasableSyntaxOnly 与 biome noExplicitAny: off
+
+- [`package.json`](https://github.com/earendil-works/pi/blob/v1.8.0/package.json) — text: `tsc --noEmit -p packages/coding-agent/examples/tsconfig.json`
+
+  ```text
+  "check": "node scripts/biome-check.mjs --write && npm run check:pinned-deps && npm run check:runtime-deps && npm run check:ts-imports && npm run check:entry-graphs && npm run check:install-lock:coding-agent && tsc --noEmit && tsc --noEmit -p packages/coding-agent/examples/tsconfig.json && npm run check:browser-smoke"
+  ```
+
+- [`scripts/check-entry-graphs.mjs`](https://github.com/earendil-works/pi/blob/v1.8.0/scripts/check-entry-graphs.mjs) — text: `Entry points are cost contracts.`
+
+  ```text
+   * Entry points are cost contracts.  *  * A package's `exports` map is the only place that says which modules are public, and one stray  * `export *` can silently make a narrow entry drag an entire barrel: importing a 1-file pure  * function through a barrel costs ~37 MB of evaluated module graph, and nothing fails until someone  * measures a process. This walks the value-import graph of every declared entry point and enforces a  * budget per entry, so that regression fails at commit time instead.
+  ```
+
+- [`scripts/biome/model-type-comparison.grit`](https://github.com/earendil-works/pi/blob/v1.8.0/scripts/biome/model-type-comparison.grit) — text: `Chat models may omit `type``
+
+  ```text
+  Chat models may omit `type`, so a direct comparison with "chat" misses them.
+  ```
+
+- [`tsconfig.base.json`](https://github.com/earendil-works/pi/blob/v1.8.0/tsconfig.base.json) — text: `"erasableSyntaxOnly": true`
+
+  ```text
+  "erasableSyntaxOnly": true
+  ```
+
+- [`biome.json`](https://github.com/earendil-works/pi/blob/v1.8.0/biome.json) — text: `"noExplicitAny": "off"`
+
+  ```text
+  "noExplicitAny": "off"
+  ```
+
+核验：`v1.8.0`
+
+### E129
+
+p4 双模型对抗评审（Opus 与 Astra）与 testing.md 十二条防假绿要求
+
+- [`apps/p4/docs/process.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/process.md) — text: `Review, always by two models:`
+
+  ```text
+  **Review, always by two models:** Opus and Astra, each a fresh agent.
+  ```
+
+- [`apps/p4/docs/testing.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/testing.md) — text: `**Mutation check** before reporting:`
+
+  ```text
+  **Mutation check** before reporting: undo each rule and fix one at a time in a copy under `/tmp`; a test must fail for each.
+  ```
+
+- [`apps/p4/docs/testing.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/testing.md) — text: `**Query plans:** for every named query`
+
+  ```text
+  **Query plans:** for every named query, `EXPLAIN QUERY PLAN` of the SQL Chord runs (first page and after a bookmark) searches the named index with no temporary B-tree.
+  ```
+
+核验：`v1.8.0`
+
+## 01-agent-era-engineering/04-rewrite-is-cheap.md
+
+### E130
+
+垂直切片代替自底向上与 p4 进程/决策边界
+
+- [`packages/chord/docs/slices.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/chord/docs/slices.md) — text: `Building bottom-up made each layer guess the needs of callers that did not exist yet`
+
+  ```text
+  Building bottom-up made each layer guess the needs of callers that did not exist yet; L2 grew generic machinery (nodes, sinks, deliveries, publications) that nobody could follow, and was deleted.
+  ```
+
+- [`apps/p4/docs/process.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/process.md) — text: `The agent never decides.`
+
+  ```text
+  **The agent never decides.** It asks its user, one decision at a time: the problem, a concrete example, the options, a recommendation.
+  ```
+
+- [`apps/p4/docs/chord-practices.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/chord-practices.md) — heading: `Mistakes we made (and the fix)`
+
+  ```text
+  ## Mistakes we made (and the fix)
+  ```
+
+核验：`v1.8.0`
+
+## 03-repo-harness/01-agent-entry-rules.md
+
+### E131
+
+AGENTS.md 的 Conversational Style、Code Quality、Chord v2 Code Style、Reviews 与 apps 分区规则
+
+- [`AGENTS.md`](https://github.com/earendil-works/pi/blob/v1.8.0/AGENTS.md) — heading: `Conversational Style`
+
+  ```text
+  ## Conversational Style
+  ```
+
+- [`AGENTS.md`](https://github.com/earendil-works/pi/blob/v1.8.0/AGENTS.md) — heading: `Code Quality`
+
+  ```text
+  ## Code Quality
+  ```
+
+- [`AGENTS.md`](https://github.com/earendil-works/pi/blob/v1.8.0/AGENTS.md) — heading: `Chord v2 Code Style`
+
+  ```text
+  ## Chord v2 Code Style
+  ```
+
+- [`AGENTS.md`](https://github.com/earendil-works/pi/blob/v1.8.0/AGENTS.md) — heading: `Reviews`
+
+  ```text
+  ## Reviews
+  ```
+
+- [`AGENTS.md`](https://github.com/earendil-works/pi/blob/v1.8.0/AGENTS.md) — heading: `Working on p4`
+
+  ```text
+  ## Working on p4
   ```
 
 核验：`v1.8.0`

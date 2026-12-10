@@ -1,0 +1,79 @@
+# 多 agent 并发与决策权
+
+## 问题
+
+两个新问题在单人开发里不存在：
+
+1. 同一个工作树里同时有多个 agent，它们各改各的文件。一次 `git add .`、`git stash` 或 `git reset --hard` 就会吃掉别人的工作。
+2. agent 没有权威感。它会在不该决定的地方自作主张，也会在需要判断时一路做下去。
+
+## 一、并发的 git 纪律
+
+![共享目录里被禁止的 git 操作、后果与代替做法](./figures/git-discipline.svg)
+
+`AGENTS.md` 的 Git 一节开头给出前提：
+
+> Multiple pi sessions may be running in this cwd at the same time, each modifying different files. Git operations that touch unstaged, staged, or untracked files outside your own changes will stomp on other sessions' work.
+
+导出的规则：
+
+- 只提交**本会话**改过的文件，显式路径暂存；提交前跑 `git status` 确认。
+- 禁止 `git reset --hard`、`git checkout .`、`git clean -fd`、`git stash`、`git add -A`、`git add .`、`git commit --no-verify`。
+- 冲突若在自己没改过的文件里：中止并问用户。
+- 绝不强推；不要在没被要求时提交。
+- 评审 PR 时不得 `gh pr checkout` 或切换分支，只用 `gh pr diff`、`git show` 等只读方式。
+
+`process.md` 把它扩到团队规模：每个包在自己的 `git worktree`（从 `origin/main` 分出）里构建，rebase 后用 `git push origin HEAD:main` 推送；提交用 `git commit -m "..." -- <path>` 限定路径，提交信息末尾带 issue 号，且**不得**使用 `fixes`/`closes` 之类关闭词，因为「Done」要等人的评审之后才成立。
+
+这套规则的共性：**让破坏性操作在机制上不可能或需要显式确认**，而不是寄希望于 agent 小心。注意规则文本具体到可以逐条核对，没有「请谨慎使用 git」这类模糊句子。
+
+## 二、谁能决定什么
+
+![四层所有权与 agent 从不决定的提问协议](./figures/decision-rights.svg)
+
+`process.md` 的 Who decides：
+
+- 包内（表的列、契约形状、是否丢弃某旧功能）：包的拥有者。
+- 跨包：双方拥有者。
+- 基础代码、API、命名、Chord、Durable、决策表：Mario。
+- **The agent never decides.** 它一次问一个决定：问题、具体例子、选项、推荐；依赖这个决定的工作等待；答案立刻写进 Linear issue。
+
+对**基础文件**的改动有一套提案格式：问题（没有它你的包做不了什么）、具体例子（调用、用例或轨迹）、最小改动（在哪个文件、还影响什么）。对 Chord 与 Durable：
+
+> never changed in a package's worktree. The write-up becomes a Linear issue for Mario ... and the work that depends on it waits.
+
+这个设计的好处是把「agent 想绕过去」的诱惑堵死：缺原语就写提案等待，不是在插件里手搓一个。
+
+## 三、编排规则
+
+当一个 agent 指挥其它 agent 时，规则也有：
+
+> When reviewers (subagents or other sessions) report while others are still reviewing, do not summarize or relay their findings piecemeal. Wait until every report is in, then give one report that covers all of them.
+
+这条是写给**主 agent** 的：它派出评审子 agent 后，必须等齐再汇总，避免用户收到互相矛盾的零碎结论。
+
+## 四、仓库自带的 agent 行为合同
+
+![is、pr、wr 三份角色合同，github-work 路由，以及 CI 中的执行与交接](./figures/prompt-role-contracts.svg)
+
+`.pi/prompts/` 里的七个提示词给出了具体角色的行为边界。例如 `is.md`：
+
+- 在 CI 下不加 `inprogress` 标签、不指派；
+- 不信任 issue 里的分析，独立验证；
+- 读相关代码文件「完整，不截断」；
+- **只分析和提议，不实现**，除非用户要求；
+
+`wr.md`：先改 changelog、再发评论（以固定的免责声明行结尾）、再提交、再检查分支，只有在 `main` 才推送。这是「完成一件事」的显式流水线，agent 不必自己发明收尾。
+
+## 对扩展仓作者
+
+- 在 `AGENTS.md` 里写下并发前提，并据此列出禁用的 git 命令。
+- 规定提交范围的做法（显式路径、`--` 之后列路径）。
+- 写出「谁拥有什么」，以及 agent 遇到不属于它的文件时的动作（写提案、等待）。
+- 把「必须问人」的情形做成固定格式：问题、例子、选项、推荐。
+- 把反复使用的收尾、分析流程写成提示词文件，让行为随仓库版本化。
+
+## 限度
+
+- 并发规则假设「同一台机器的多个会话」。跨机器的并发靠分支与 PR，不在这些规则的覆盖内。
+- `APPROVED_CONTRIBUTORS`、Linear 标签等是 pi-mono 团队自己的基础设施，独立仓可用其它等价物代替。

@@ -1,0 +1,89 @@
+# 质量靠能失败的东西
+
+## 问题
+
+agent 写码很快，人逐行读 diff 跟不上。如果质量保障还靠「人认真评审」，吞吐一上来就失效。pi-mono 的回答不是「更仔细地读」，而是让尽可能多的要求变成**会失败的东西**：红灯、预算、对抗评审、反作弊测试。
+
+![质量保障的五层结构](./figures/quality-layers.svg)
+
+## 一、可机械判断的，写成检查，并且按「已经出过事」来写
+
+![门禁在时间轴上的位置：pre-commit、check 链、CI 与链外检查](./figures/check-chain.svg)
+
+根 `npm run check` 是一条链（见 `package.json`，[E128](../_evidence/render.md#e128)）：Biome、依赖精确版本、运行时依赖、TS 相对导入、入口图预算、安装锁、`tsc`、示例 `tsc`、浏览器冒烟。几个值得单独说的设计：
+
+**入口图是成本合同。** `scripts/check-entry-graphs.mjs`（[E128](../_evidence/render.md#e128)） 开头的注释写明动机：
+
+> A package's `exports` map is the only place that says which modules are public, and one stray `export *` can silently make a narrow entry drag an entire barrel: importing a 1-file pure function through a barrel costs ~37 MB of evaluated module graph, and nothing fails until someone measures a process.
+
+它给每个导出入口一个文件数预算和禁入路径，让这种退化在提交时失败。这类问题的特点是：功能完全正确、测试全绿，只有成本在悄悄增长。agent 为「方便」顺手加一个 `export *`，人评审几乎看不出来。
+
+**依赖和数据也算发布物。** `check-pinned-deps` 要求所有 registry 依赖（含内部包）精确版本；`install-lock` 由生成器校验；`check-lockfile-commit` 在 pre-commit 拦下 lockfile 变更，需要显式环境变量才放行；`check-released-changelogs` 检查已发布版本；模型目录有发布前兼容检查。思路一致：**任何会被下游消费的产物，都要有一个会红的守门人**。
+
+**一个踩坑对应一条自定义 lint。** `scripts/biome/model-type-comparison.grit`（[E128](../_evidence/render.md#e128)） 只做一件事：禁止直接拿 `model.type` 和 `"chat"` 比较，因为「Chat models may omit `type`」。这是「出过 bug，就把它变成永久的红灯」的最小样本。
+
+**TypeScript 语法限制进了配置。** `tsconfig.base.json`（[E128](../_evidence/render.md#e128)） 开启 `erasableSyntaxOnly`，对应 `AGENTS.md` 里「只使用可擦除语法」的规则：规则变成编译错误。
+
+## 二、不能机械判断的，不假装能，转给对抗评审
+
+![规则对准 agent 的习惯：哪些有机械检查，哪些只靠评审](./figures/llm-habits-to-rules.svg)
+
+![对抗评审与 Polish 的循环](./figures/adversarial-review-loop.svg)
+
+并非所有规则都有脚本。`biome.json` 里 `noExplicitAny` 是 `off`，而 `AGENTS.md` 写「No `any` unless absolutely necessary」；`apps/` 目录被根 Biome 排除（`!!apps`），由各自的 `npm run check` 负责。这说明：**多数 Code Quality 规则是散文，由评审而不是 lint 执行**。
+
+`apps/p4/docs/process.md` 对这部分的做法是：
+
+> **Review, always by two models:** Opus and Astra, each a fresh agent. ... Opus checks the fit with Chord, p4 and the kind pattern and whether the code is clean and simple ...; Astra is adversarial: races, failures, cost.
+
+要点：
+
+- **全新的 agent**：不带写码时的上下文，没有「自己写的所以觉得对」的偏见。
+- **两个不同角色**：一个查契合度和简洁，一个专门找碴（竞态、失败路径、成本）。
+- **轮转到双方都清零**：Review 与 Polish 交替，「Fix, don't file」，发现的清理工作当场做，不转成以后的 issue。
+- **每个复现变成测试**，名字取自它钉住的规则。
+
+评审者也被写进规则里：`AGENTS.md` 要求评审人汇报时，「等所有报告到齐再给一份汇总，不要零散转述」。
+
+## 三、测试自己要防「假绿」
+
+![testing.md 十二条按防什么分组](./figures/test-rules-by-failure.svg)
+
+![变异检查的流程与三种结果](./figures/mutation-check.svg)
+
+`apps/p4/docs/testing.md`（[E129](../_evidence/render.md#e129)） 的十二条里，有几条是传统流程里少见的：
+
+| 规则 | 防什么 |
+|---|---|
+| 变异检查：在 `/tmp` 的副本里逐条撤销规则与修复，测试必须在**该规则自己的断言**上失败 | 删掉实现后套件仍然绿的「空转测试」；失败在别处也不算 |
+| 每个命名查询做 `EXPLAIN QUERY PLAN` | 查询在小数据下正确、在大数据下全表扫描 |
+| 用 Chord 的计数指标断言「做了多少工作」 | 功能正确但成本悄悄放大 |
+| 每个缓存是 `WeakMap`，并做 GC 测试 | 缓存泄漏 |
+| 套件要在串行和四路并发下都通过 | 靠偶然时序通过的测试 |
+| 评审者的复现变成回归测试 | 同一个洞被二次发现 |
+
+把这些放在一起看：agent 能轻易写出「通过但没证明什么」的测试，所以重点转到**证明测试本身有牙**。
+
+## 四、测试不得花钱、不得碰真服务
+
+`AGENTS.md`：agent 不得直接跑全量 vitest（因为 e2e 在有端点或鉴权环境变量时会激活），要走 `./test.sh`；`packages/coding-agent/test/suite/` 必须使用 `harness.ts` 加 faux provider，「No real provider APIs, keys, or paid tokens」；也不得在用户没要求时运行 `npm test`。这是对 agent **副作用和开销**的显式限制：agent 不会自己判断一次测试要花多少钱或会连到哪里。
+
+## 五、入口门也是质量策略
+
+自动关闭新人 issue/PR、`lgtm` 才能提 PR、文档要求「一屏能读完」，本质上是把低质量输入挡在审查之前。AI 可以帮忙去重和归纳，但：
+
+> It is not trusted to make final maintainer decisions. ... Human review remains the final gate.
+
+## 对扩展仓作者
+
+- 先找出你的仓库里「功能对、成本悄悄变坏」的退化点，为它写一个预算检查。
+- 出一次 bug，就加一条永久的红灯，哪怕只有十行。
+- 评审用新开的 agent，并指定一个专门找碴的角色；评审者的复现必须落成测试。
+- 为每条关键规则做一次变异检查：撤销它，看测试是否因它而红。
+- 在 `AGENTS.md` 里明写测试的副作用边界（不得连真服务、不得花钱）。
+
+## 限度
+
+- 仓库没有提供「变异检查」的全仓覆盖率，只能说这是 p4 包的要求，且工具（`test/mutate.ts`）与示例集中在 `apps/p4/plugins/*/test/mutations.ts`。
+- 根 `check` 不覆盖 `apps/`；`apps/p4` 自己有 `npm run check`。读者不要把 pi-mono 的整体质量归因于根 check 一条链。
+- 双模型评审在 `process.md` 里写的是 p4 的流程，其中点名的模型是团队当时的选择，不是对扩展仓的要求。

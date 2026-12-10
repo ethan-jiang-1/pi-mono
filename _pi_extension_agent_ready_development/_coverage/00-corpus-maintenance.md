@@ -414,3 +414,25 @@ re-pin 的**机械替换部分**只改了 362 条外链的 tag 段，并修掉�
 - **随基线变更改写的正文结论**：卷二 07 页 `release.mjs` 的 bump 改为调用根脚本 `npm run version:<target>`（内部仍是 `npm version --workspace packages` + `sync-versions.js` + lockfile 刷新，v1.8.0 现文）；卷三 07 页"12 包 / 11 公开"改为"v1.8.0 仍为此构成——期间只新增 apps"。
 - **历史保留**：`v1.6.1 起需 npm 11+`（07 页步骤 1）是规则引入时点，保留原版本号。
 - **post-tag 不追**：`v1.8.0` 之后 upstream 还有 752 commit（main tip `0cee95fcf`，2026-12-06），按"只要发布版本"口径不纳入；本轮基线钉 tag。
+
+## 0020 轮：新增思想层 `agent-era-thinking/`
+
+- 基线不变（`v1.8.0`）。新增 `agent-era-thinking/`（README、总纲与 6 页），回答 agent 时代开发与传统开发的差异；判断属本语料综合，限度写在 `06` 页。
+- 新增主要证据：`apps/p4/docs/process.md`、`testing.md`、`chord-practices.md`，`packages/chord/docs/slices.md`，`biome.json`、`tsconfig.base.json`、`scripts/biome/model-type-comparison.grit`。这些文件均存在于 tag `v1.8.0`。
+- 修正多处仍写 `v1.4.0` 的基线表述（各卷 README、`00-index`）；其余 `v1.4.0` 出现处是与旧版本的对比说明，保留。
+- 思想层的摘录已逐条对 tag `v1.8.0` 做 `git show` 比对，均存在（`slices.md` 的一条因原文折行，按空白归一后一致）。`node verify.mjs` 通过。
+- 0020 轮补充：新增三张思想层图示；发现并修正漂移——tag `v1.8.0` 的 `.pi/skills/` 有五个 skill（新增 `p2-ui`），原写四个；`repo-harness/01` 补写 `AGENTS.md` 的 Code Quality、Chord v2 Code Style、Reviews 与分区规则。
+
+## 0021 轮：方案 A 目录重构、`v1.8.0` 漂移修复与全卷 SVG 补齐升级
+
+- 基线仍为 `v1.8.0`（commit `867444aa6`）。
+- **目录重构**：按读者与边界拆为四卷编号结构——[`01-agent-era-engineering/`](../01-agent-era-engineering/README.md)（原 `agent-era-thinking/`）、[`02-extension-development/`](../02-extension-development/README.md)（原 `extension-development-model/`，迁入原 `repo-harness/04` 扩展点地图为 `03`、原 `repo-harness/07` Monorepo 分类为 `04`）、[`03-repo-harness/`](../03-repo-harness/README.md)（`04` 会话可检视性、`05` 范围与成本合同）、[`04-sdlc-reference/`](../04-sdlc-reference/README.md)；新增统一总索引 [`00-index.md`](../00-index.md) 与卷界守则 [`AGENTS.md`](../AGENTS.md)，同步更新根 `README.md`、`verify.test.mjs` 与 `_evidence/claims.json`（130 条 / 380 源）。
+- **修正 `v1.8.0` 事实漂移**：
+  - `04-sdlc-reference/00, 02`：`remove-inprogress-on-close.yml` → `remove-labels-on-close.yml`（同时移除 `inprogress` 与 `untriaged`）。
+  - `04-sdlc-reference/01`：补明 `pr-gate.yml` 受信 bot 为 4 个（含 `robopipi[bot]`）。
+  - `04-sdlc-reference/03`：`npm run check` 为 9 步（补第 8 步 `tsc -p packages/coding-agent/examples/tsconfig.json`）；`install-lock` 白名单仅 1 条（`protobufjs@7.6.6`）；`pre-commit` 补 `apps/p2` 条件检查。
+  - `04-sdlc-reference/04, 08`：`ci.yml` `test` 矩阵为四档（`coding-agent`/`durable`/`chord`/`other`），`durable` 与 `chord` 均跳过 `fd`/`ripgrep`，`pi-env` daemon 仅在 `other` 档构建；清理残留 `build-check-test`。
+  - `03-repo-harness/02, 05`：修正末尾「七个 prompt」；补全 `check-entry-graphs.mjs` 全部 5 包 11 入口预算表。
+  - `02-extension-development/02, 03, 04`：补齐「五个不在 README 表里的包」（加入 `pi-schema`）、`typebox` 新代码推荐导入写法，并清理 `03` 过期漂移注记。
+- **全量 SVG 升级与补齐**：四卷合计 **43 张 SVG**（卷一 19 张、卷二 8 张、卷三 7 张、卷四 9 张），旧 7 张（原标 `v1.2.0` 且含箭头/文字压界缺陷）全部重绘修复，其余各页逐页补齐；新增与重绘的 24 张 SVG 全部用 `rsvg-convert` 转为 PNG 经视觉检查确认无溢出或重叠。
+- **台账与正文卫生**：新增 `E127`–`E131`，消除正文中的裸 `v1.8.0` 链接；`verify.mjs`、`verify.test.mjs`、`verify-evidence.mjs` 与 `check-prose.mjs`（语料段）全部通过。

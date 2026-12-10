@@ -2,7 +2,7 @@
   "entries": [
     {
       "id": "E001",
-      "page": "repo-harness/01-agent-entry-rules.md",
+      "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "agent 必须从仓库根运行，才会自动拾取 AGENTS.md 并遵守其规则",
       "checkedAt": "v1.8.0",
       "sources": [
@@ -20,7 +20,7 @@
     },
     {
       "id": "E002",
-      "page": "repo-harness/01-agent-entry-rules.md",
+      "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "提问先答后改；散文直接、简洁、无套话",
       "checkedAt": "v1.8.0",
       "sources": [
@@ -48,7 +48,7 @@
     },
     {
       "id": "E003",
-      "page": "repo-harness/01-agent-entry-rules.md",
+      "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "改代码后跑 npm run check，全量输出、不允许只截尾；check 不跑测试",
       "checkedAt": "v1.8.0",
       "sources": [
@@ -66,7 +66,7 @@
     },
     {
       "id": "E004",
-      "page": "repo-harness/01-agent-entry-rules.md",
+      "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "未经用户请求不得运行 npm test；需要构建产物（dist/）时可以运行 npm run build，但不得用它做类型检查——类型检查是 npm run check",
       "checkedAt": "v1.8.0",
       "sources": [
@@ -84,7 +84,7 @@
     },
     {
       "id": "E005",
-      "page": "repo-harness/01-agent-entry-rules.md",
+      "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "不得直接跑全量 vitest（含 e2e）；非 e2e 用 ./test.sh，或从包根跑单文件",
       "checkedAt": "v1.8.0",
       "sources": [
@@ -102,7 +102,7 @@
     },
     {
       "id": "E006",
-      "page": "repo-harness/01-agent-entry-rules.md",
+      "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "coding-agent test/suite 必须用 test/suite/harness.ts + faux provider，禁止真实 key",
       "checkedAt": "v1.8.0",
       "sources": [
@@ -120,7 +120,7 @@
     },
     {
       "id": "E007",
-      "page": "repo-harness/01-agent-entry-rules.md",
+      "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "修 issue 的回归测试旁必须写 issue 号注释",
       "checkedAt": "v1.8.0",
       "sources": [
@@ -138,7 +138,7 @@
     },
     {
       "id": "E008",
-      "page": "repo-harness/01-agent-entry-rules.md",
+      "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "临时脚本写入 /tmp 文件再跑，不内嵌多行脚本",
       "checkedAt": "v1.8.0",
       "sources": [
@@ -156,7 +156,7 @@
     },
     {
       "id": "E009",
-      "page": "repo-harness/01-agent-entry-rules.md",
+      "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "直接 registry 依赖（含内部 workspace 包）必须精确版本",
       "checkedAt": "v1.8.0",
       "sources": [
@@ -174,7 +174,7 @@
     },
     {
       "id": "E010",
-      "page": "repo-harness/01-agent-entry-rules.md",
+      "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "本地用 npm install --ignore-scripts 水合，CI 用 npm ci；不得擅自跑 lifecycle 脚本",
       "checkedAt": "v1.8.0",
       "sources": [
@@ -192,7 +192,7 @@
     },
     {
       "id": "E011",
-      "page": "repo-harness/01-agent-entry-rules.md",
+      "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "带安装脚本的新依赖须评审并进显式 allowlist；lockfile 提交被 pre-commit 拦截",
       "checkedAt": "v1.8.0",
       "sources": [
@@ -220,7 +220,7 @@
     },
     {
       "id": "E012",
-      "page": "repo-harness/01-agent-entry-rules.md",
+      "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "除非用户要求，否则不提交",
       "checkedAt": "v1.8.0",
       "sources": [
@@ -238,7 +238,7 @@
     },
     {
       "id": "E013",
-      "page": "repo-harness/01-agent-entry-rules.md",
+      "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "只提交本次自己改的文件；显式暂存路径，禁止 git add -A/.",
       "checkedAt": "v1.8.0",
       "sources": [
@@ -266,7 +266,7 @@
     },
     {
       "id": "E014",
-      "page": "repo-harness/01-agent-entry-rules.md",
+      "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "禁止 reset --hard、checkout .、clean -fd、stash 与 --no-verify；永不 force push",
       "checkedAt": "v1.8.0",
       "sources": [
@@ -294,7 +294,7 @@
     },
     {
       "id": "E015",
-      "page": "repo-harness/01-agent-entry-rules.md",
+      "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "commit message 格式固定为 {feat,fix,docs}[(scope)]: <message>",
       "checkedAt": "v1.8.0",
       "sources": [
@@ -312,7 +312,7 @@
     },
     {
       "id": "E016",
-      "page": "repo-harness/01-agent-entry-rules.md",
+      "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "pi 的核保持最小；不属于核的功能应做成扩展，膨胀核的 PR 会被拒",
       "checkedAt": "v1.8.0",
       "sources": [
@@ -340,7 +340,7 @@
     },
     {
       "id": "E017",
-      "page": "repo-harness/01-agent-entry-rules.md",
+      "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "提交者必须理解自己的代码；不理解而提交 AI 产物会被关闭",
       "checkedAt": "v1.8.0",
       "sources": [
@@ -368,7 +368,7 @@
     },
     {
       "id": "E018",
-      "page": "repo-harness/01-agent-entry-rules.md",
+      "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "新贡献者的 issue 与 PR 默认自动关闭",
       "checkedAt": "v1.8.0",
       "sources": [
@@ -386,7 +386,7 @@
     },
     {
       "id": "E019",
-      "page": "repo-harness/01-agent-entry-rules.md",
+      "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "lgtmi/lgtm 解锁贡献资格，命令须在回复开头或结尾；只有 lgtm 允许开 PR",
       "checkedAt": "v1.8.0",
       "sources": [
@@ -424,7 +424,7 @@
     },
     {
       "id": "E020",
-      "page": "repo-harness/01-agent-entry-rules.md",
+      "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "开 PR 前必须已获 lgtm；npm run check 与 ./test.sh 都必须通过",
       "checkedAt": "v1.8.0",
       "sources": [
@@ -462,7 +462,7 @@
     },
     {
       "id": "E021",
-      "page": "repo-harness/01-agent-entry-rules.md",
+      "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "贡献者不得改 CHANGELOG.md，条目由维护者添加",
       "checkedAt": "v1.8.0",
       "sources": [
@@ -480,7 +480,7 @@
     },
     {
       "id": "E022",
-      "page": "repo-harness/01-agent-entry-rules.md",
+      "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "模型目录定义在 packages/ai/catalog/，不得直接改 models.generated.ts；生成数据目录被 gitignore，不得暂存",
       "checkedAt": "v1.8.0",
       "sources": [
@@ -541,7 +541,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/07-release-and-recovery.md",
+      "page": "04-sdlc-reference/07-release-and-recovery.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -569,7 +569,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/07-release-and-recovery.md",
+      "page": "04-sdlc-reference/07-release-and-recovery.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -597,7 +597,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/07-release-and-recovery.md",
+      "page": "04-sdlc-reference/07-release-and-recovery.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -715,7 +715,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/07-release-and-recovery.md",
+      "page": "04-sdlc-reference/07-release-and-recovery.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -733,7 +733,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/07-release-and-recovery.md",
+      "page": "04-sdlc-reference/07-release-and-recovery.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -761,7 +761,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/07-release-and-recovery.md",
+      "page": "04-sdlc-reference/07-release-and-recovery.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -839,7 +839,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/07-release-and-recovery.md",
+      "page": "04-sdlc-reference/07-release-and-recovery.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -907,7 +907,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/07-release-and-recovery.md",
+      "page": "04-sdlc-reference/07-release-and-recovery.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -925,7 +925,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/07-release-and-recovery.md",
+      "page": "04-sdlc-reference/07-release-and-recovery.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -973,7 +973,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/07-release-and-recovery.md",
+      "page": "04-sdlc-reference/07-release-and-recovery.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1011,7 +1011,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/07-release-and-recovery.md",
+      "page": "04-sdlc-reference/07-release-and-recovery.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1055,7 +1055,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/04-ci-matrix.md",
+      "page": "04-sdlc-reference/04-ci-matrix.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1083,7 +1083,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/04-ci-matrix.md",
+      "page": "04-sdlc-reference/04-ci-matrix.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1121,7 +1121,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/04-ci-matrix.md",
+      "page": "04-sdlc-reference/04-ci-matrix.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1179,7 +1179,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/04-ci-matrix.md",
+      "page": "04-sdlc-reference/04-ci-matrix.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1237,7 +1237,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/04-ci-matrix.md",
+      "page": "04-sdlc-reference/04-ci-matrix.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1285,7 +1285,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/04-ci-matrix.md",
+      "page": "04-sdlc-reference/04-ci-matrix.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1383,7 +1383,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/04-ci-matrix.md",
+      "page": "04-sdlc-reference/04-ci-matrix.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1401,7 +1401,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/04-ci-matrix.md",
+      "page": "04-sdlc-reference/04-ci-matrix.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1459,7 +1459,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/05-testing-layers.md",
+      "page": "04-sdlc-reference/05-testing-layers.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1487,7 +1487,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/05-testing-layers.md",
+      "page": "04-sdlc-reference/05-testing-layers.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1565,7 +1565,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/05-testing-layers.md",
+      "page": "04-sdlc-reference/05-testing-layers.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1613,7 +1613,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/05-testing-layers.md",
+      "page": "04-sdlc-reference/05-testing-layers.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1631,7 +1631,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/05-testing-layers.md",
+      "page": "04-sdlc-reference/05-testing-layers.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1699,7 +1699,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/05-testing-layers.md",
+      "page": "04-sdlc-reference/05-testing-layers.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1717,7 +1717,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/03-check-pipeline.md",
+      "page": "04-sdlc-reference/03-check-pipeline.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1755,7 +1755,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/03-check-pipeline.md",
+      "page": "04-sdlc-reference/03-check-pipeline.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1773,7 +1773,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/03-check-pipeline.md",
+      "page": "04-sdlc-reference/03-check-pipeline.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1801,7 +1801,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/03-check-pipeline.md",
+      "page": "04-sdlc-reference/03-check-pipeline.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1839,7 +1839,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/03-check-pipeline.md",
+      "page": "04-sdlc-reference/03-check-pipeline.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1867,7 +1867,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/03-check-pipeline.md",
+      "page": "04-sdlc-reference/03-check-pipeline.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1895,7 +1895,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/03-check-pipeline.md",
+      "page": "04-sdlc-reference/03-check-pipeline.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1933,7 +1933,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/03-check-pipeline.md",
+      "page": "04-sdlc-reference/03-check-pipeline.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -1991,7 +1991,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/03-check-pipeline.md",
+      "page": "04-sdlc-reference/03-check-pipeline.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -2039,7 +2039,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/01-contribution-gates.md",
+      "page": "04-sdlc-reference/01-contribution-gates.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -2067,7 +2067,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/01-contribution-gates.md",
+      "page": "04-sdlc-reference/01-contribution-gates.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -2115,7 +2115,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/01-contribution-gates.md",
+      "page": "04-sdlc-reference/01-contribution-gates.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -2173,7 +2173,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/01-contribution-gates.md",
+      "page": "04-sdlc-reference/01-contribution-gates.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -2201,7 +2201,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/01-contribution-gates.md",
+      "page": "04-sdlc-reference/01-contribution-gates.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -2249,7 +2249,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/01-contribution-gates.md",
+      "page": "04-sdlc-reference/01-contribution-gates.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -2307,7 +2307,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/01-contribution-gates.md",
+      "page": "04-sdlc-reference/01-contribution-gates.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -2365,7 +2365,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/01-contribution-gates.md",
+      "page": "04-sdlc-reference/01-contribution-gates.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -2393,7 +2393,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/02-issue-diagnosis-and-session-import.md",
+      "page": "04-sdlc-reference/02-issue-diagnosis-and-session-import.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -2431,7 +2431,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/02-issue-diagnosis-and-session-import.md",
+      "page": "04-sdlc-reference/02-issue-diagnosis-and-session-import.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -2459,7 +2459,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/02-issue-diagnosis-and-session-import.md",
+      "page": "04-sdlc-reference/02-issue-diagnosis-and-session-import.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -2497,7 +2497,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/02-issue-diagnosis-and-session-import.md",
+      "page": "04-sdlc-reference/02-issue-diagnosis-and-session-import.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -2595,7 +2595,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/02-issue-diagnosis-and-session-import.md",
+      "page": "04-sdlc-reference/02-issue-diagnosis-and-session-import.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -2653,7 +2653,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/02-issue-diagnosis-and-session-import.md",
+      "page": "04-sdlc-reference/02-issue-diagnosis-and-session-import.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -2681,7 +2681,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/06-review-and-human-role.md",
+      "page": "04-sdlc-reference/06-review-and-human-role.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -2719,7 +2719,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/06-review-and-human-role.md",
+      "page": "04-sdlc-reference/06-review-and-human-role.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -2777,7 +2777,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/06-review-and-human-role.md",
+      "page": "04-sdlc-reference/06-review-and-human-role.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -2805,7 +2805,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/06-review-and-human-role.md",
+      "page": "04-sdlc-reference/06-review-and-human-role.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -2863,7 +2863,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/06-review-and-human-role.md",
+      "page": "04-sdlc-reference/06-review-and-human-role.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -2901,7 +2901,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/06-review-and-human-role.md",
+      "page": "04-sdlc-reference/06-review-and-human-role.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -2929,7 +2929,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/06-review-and-human-role.md",
+      "page": "04-sdlc-reference/06-review-and-human-role.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -2957,7 +2957,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/06-review-and-human-role.md",
+      "page": "04-sdlc-reference/06-review-and-human-role.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -2975,7 +2975,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/06-review-and-human-role.md",
+      "page": "04-sdlc-reference/06-review-and-human-role.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3023,7 +3023,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/06-review-and-human-role.md",
+      "page": "04-sdlc-reference/06-review-and-human-role.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3061,7 +3061,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "sdlc-reference/06-review-and-human-role.md",
+      "page": "04-sdlc-reference/06-review-and-human-role.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3099,7 +3099,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/04-extension-points-map.md",
+      "page": "02-extension-development/03-extension-points-map.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3147,7 +3147,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/04-extension-points-map.md",
+      "page": "02-extension-development/03-extension-points-map.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3195,7 +3195,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/04-extension-points-map.md",
+      "page": "02-extension-development/03-extension-points-map.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3223,7 +3223,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/04-extension-points-map.md",
+      "page": "02-extension-development/03-extension-points-map.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3291,7 +3291,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/04-extension-points-map.md",
+      "page": "02-extension-development/03-extension-points-map.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3349,7 +3349,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/05-session-inspectability.md",
+      "page": "03-repo-harness/04-session-inspectability.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3417,7 +3417,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/05-session-inspectability.md",
+      "page": "03-repo-harness/04-session-inspectability.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3445,7 +3445,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/05-session-inspectability.md",
+      "page": "03-repo-harness/04-session-inspectability.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3473,7 +3473,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/05-session-inspectability.md",
+      "page": "03-repo-harness/04-session-inspectability.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3501,7 +3501,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/02-prompts-as-procedural-contracts.md",
+      "page": "03-repo-harness/02-prompts-as-procedural-contracts.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3539,7 +3539,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/02-prompts-as-procedural-contracts.md",
+      "page": "03-repo-harness/02-prompts-as-procedural-contracts.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3567,7 +3567,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/02-prompts-as-procedural-contracts.md",
+      "page": "03-repo-harness/02-prompts-as-procedural-contracts.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3595,7 +3595,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/02-prompts-as-procedural-contracts.md",
+      "page": "03-repo-harness/02-prompts-as-procedural-contracts.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3613,7 +3613,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/02-prompts-as-procedural-contracts.md",
+      "page": "03-repo-harness/02-prompts-as-procedural-contracts.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3651,7 +3651,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/02-prompts-as-procedural-contracts.md",
+      "page": "03-repo-harness/02-prompts-as-procedural-contracts.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3679,7 +3679,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/02-prompts-as-procedural-contracts.md",
+      "page": "03-repo-harness/02-prompts-as-procedural-contracts.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3697,7 +3697,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/02-prompts-as-procedural-contracts.md",
+      "page": "03-repo-harness/02-prompts-as-procedural-contracts.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3745,7 +3745,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/07-monorepo-taxonomy.md",
+      "page": "02-extension-development/04-monorepo-taxonomy.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3777,7 +3777,7 @@
           "volatility": "high"
         }
       ],
-      "page": "repo-harness/07-monorepo-taxonomy.md",
+      "page": "02-extension-development/04-monorepo-taxonomy.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3825,7 +3825,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/07-monorepo-taxonomy.md",
+      "page": "02-extension-development/04-monorepo-taxonomy.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3848,7 +3848,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/07-monorepo-taxonomy.md",
+      "page": "02-extension-development/04-monorepo-taxonomy.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3866,7 +3866,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/07-monorepo-taxonomy.md",
+      "page": "02-extension-development/04-monorepo-taxonomy.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3884,7 +3884,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/07-monorepo-taxonomy.md",
+      "page": "02-extension-development/04-monorepo-taxonomy.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3912,7 +3912,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/03-repo-skills.md",
+      "page": "03-repo-harness/03-repo-skills.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3940,7 +3940,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/03-repo-skills.md",
+      "page": "03-repo-harness/03-repo-skills.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3968,7 +3968,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/03-repo-skills.md",
+      "page": "03-repo-harness/03-repo-skills.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -3996,7 +3996,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/03-repo-skills.md",
+      "page": "03-repo-harness/03-repo-skills.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -4044,7 +4044,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/03-repo-skills.md",
+      "page": "03-repo-harness/03-repo-skills.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -4082,7 +4082,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/06-scope-discipline-and-cost-contracts.md",
+      "page": "03-repo-harness/05-scope-discipline-and-cost-contracts.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -4120,7 +4120,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/06-scope-discipline-and-cost-contracts.md",
+      "page": "03-repo-harness/05-scope-discipline-and-cost-contracts.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -4138,7 +4138,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/06-scope-discipline-and-cost-contracts.md",
+      "page": "03-repo-harness/05-scope-discipline-and-cost-contracts.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -4176,7 +4176,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "repo-harness/06-scope-discipline-and-cost-contracts.md",
+      "page": "03-repo-harness/05-scope-discipline-and-cost-contracts.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -4224,7 +4224,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "extension-development-model/02-terms-and-mental-models.md",
+      "page": "02-extension-development/02-terms-and-mental-models.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -4242,7 +4242,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "extension-development-model/02-terms-and-mental-models.md",
+      "page": "02-extension-development/02-terms-and-mental-models.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -4260,7 +4260,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "extension-development-model/02-terms-and-mental-models.md",
+      "page": "02-extension-development/02-terms-and-mental-models.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -4278,7 +4278,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "extension-development-model/02-terms-and-mental-models.md",
+      "page": "02-extension-development/02-terms-and-mental-models.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -4306,7 +4306,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "extension-development-model/02-terms-and-mental-models.md",
+      "page": "02-extension-development/02-terms-and-mental-models.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -4334,7 +4334,7 @@
           "volatility": "medium"
         }
       ],
-      "page": "extension-development-model/02-terms-and-mental-models.md",
+      "page": "02-extension-development/02-terms-and-mental-models.md",
       "checkedAt": "v1.8.0"
     },
     {
@@ -4352,12 +4352,12 @@
           "volatility": "medium"
         }
       ],
-      "page": "extension-development-model/02-terms-and-mental-models.md",
+      "page": "02-extension-development/02-terms-and-mental-models.md",
       "checkedAt": "v1.8.0"
     },
     {
       "id": "E122",
-      "page": "repo-harness/00-index.md",
+      "page": "03-repo-harness/00-index.md",
       "claim": "agent 从仓库根运行并遵守 AGENTS；CONTRIBUTING 对 AI 生成代码要求理解",
       "sources": [
         {
@@ -4395,7 +4395,7 @@
     },
     {
       "id": "E123",
-      "page": "sdlc-reference/00-index.md",
+      "page": "04-sdlc-reference/00-index.md",
       "claim": "主仓权威位置表：批准文件、nix pin、changelog、MCP baseline 与各 workflow",
       "sources": [
         {
@@ -4453,7 +4453,7 @@
     },
     {
       "id": "E124",
-      "page": "sdlc-reference/08-applicability-boundary.md",
+      "page": "04-sdlc-reference/08-applicability-boundary.md",
       "claim": "宿主提供包放 peerDependencies 用 \"*\"，不打包",
       "sources": [
         {
@@ -4471,7 +4471,7 @@
     },
     {
       "id": "E125",
-      "page": "extension-development-model/00-index.md",
+      "page": "02-extension-development/00-index.md",
       "claim": "资源判别（扩展/skill/template）、压缩钩子、host 包合同、RPC UI 降级",
       "sources": [
         {
@@ -4519,7 +4519,7 @@
     },
     {
       "id": "E126",
-      "page": "extension-development-model/01-new-extension-repository.md",
+      "page": "02-extension-development/01-new-extension-repository.md",
       "claim": "jiti 加载、agent dir 与 project trust、工具合同、faux 测试、package 分发与干净安装验证",
       "sources": [
         {
@@ -4560,6 +4560,235 @@
           },
           "quote": "Pi packages install and distribute extensions, skills, prompt templates, and themes as one unit. Use a package when a customization should be shared through npm or git, or when several resources belong together.",
           "hintLine": 3,
+          "volatility": "medium"
+        }
+      ],
+      "checkedAt": "v1.8.0"
+    },
+    {
+      "id": "E127",
+      "page": "01-agent-era-engineering/01-who-the-rules-are-for.md",
+      "claim": "AGENTS.md 面向零上下文与并发 agent 的代码质量与对话规则，以及 CONTRIBUTING.md 的机器垃圾挡板",
+      "sources": [
+        {
+          "path": "AGENTS.md",
+          "locator": {
+            "kind": "text",
+            "value": "No runtime checks of values whose types TypeScript already guarantees"
+          },
+          "quote": "No runtime checks of values whose types TypeScript already guarantees (no `typeof`/`instanceof`/`Array.isArray`/shape guards on typed parameters, typed callback results or typed declarations).",
+          "volatility": "medium"
+        },
+        {
+          "path": "AGENTS.md",
+          "locator": {
+            "kind": "text",
+            "value": "When the user asks a question, answer it first before making edits or running implementation commands."
+          },
+          "quote": "When the user asks a question, answer it first before making edits or running implementation commands.",
+          "volatility": "medium"
+        },
+        {
+          "path": "AGENTS.md",
+          "locator": {
+            "kind": "text",
+            "value": "No defensive code against broken adapters, callers or our own modules."
+          },
+          "quote": "No defensive code against broken adapters, callers or our own modules.",
+          "volatility": "medium"
+        },
+        {
+          "path": "AGENTS.md",
+          "locator": {
+            "kind": "text",
+            "value": "Multiple pi sessions may be running in this cwd at the same time, each modifying different files."
+          },
+          "quote": "Multiple pi sessions may be running in this cwd at the same time, each modifying different files.",
+          "volatility": "medium"
+        },
+        {
+          "path": "CONTRIBUTING.md",
+          "locator": {
+            "kind": "text",
+            "value": "Some are slung at the repository mindlessly via an agent instead of being reviewed and shaped by the person submitting them."
+          },
+          "quote": "Some are slung at the repository mindlessly via an agent instead of being reviewed and shaped by the person submitting them.",
+          "volatility": "medium"
+        }
+      ],
+      "checkedAt": "v1.8.0"
+    },
+    {
+      "id": "E128",
+      "page": "01-agent-era-engineering/02-quality-by-things-that-can-fail.md",
+      "claim": "9 步 check 链、入口图预算、model.type grit 规则、erasableSyntaxOnly 与 biome noExplicitAny: off",
+      "sources": [
+        {
+          "path": "package.json",
+          "locator": {
+            "kind": "text",
+            "value": "tsc --noEmit -p packages/coding-agent/examples/tsconfig.json"
+          },
+          "quote": "\"check\": \"node scripts/biome-check.mjs --write && npm run check:pinned-deps && npm run check:runtime-deps && npm run check:ts-imports && npm run check:entry-graphs && npm run check:install-lock:coding-agent && tsc --noEmit && tsc --noEmit -p packages/coding-agent/examples/tsconfig.json && npm run check:browser-smoke\"",
+          "volatility": "medium"
+        },
+        {
+          "path": "scripts/check-entry-graphs.mjs",
+          "locator": {
+            "kind": "text",
+            "value": "Entry points are cost contracts."
+          },
+          "quote": " * Entry points are cost contracts.\n *\n * A package's `exports` map is the only place that says which modules are public, and one stray\n * `export *` can silently make a narrow entry drag an entire barrel: importing a 1-file pure\n * function through a barrel costs ~37 MB of evaluated module graph, and nothing fails until someone\n * measures a process. This walks the value-import graph of every declared entry point and enforces a\n * budget per entry, so that regression fails at commit time instead.",
+          "volatility": "medium"
+        },
+        {
+          "path": "scripts/biome/model-type-comparison.grit",
+          "locator": {
+            "kind": "text",
+            "value": "Chat models may omit `type`"
+          },
+          "quote": "Chat models may omit `type`, so a direct comparison with \"chat\" misses them.",
+          "volatility": "medium"
+        },
+        {
+          "path": "tsconfig.base.json",
+          "locator": {
+            "kind": "text",
+            "value": "\"erasableSyntaxOnly\": true"
+          },
+          "quote": "\"erasableSyntaxOnly\": true",
+          "volatility": "low"
+        },
+        {
+          "path": "biome.json",
+          "locator": {
+            "kind": "text",
+            "value": "\"noExplicitAny\": \"off\""
+          },
+          "quote": "\"noExplicitAny\": \"off\"",
+          "volatility": "low"
+        }
+      ],
+      "checkedAt": "v1.8.0"
+    },
+    {
+      "id": "E129",
+      "page": "01-agent-era-engineering/02-quality-by-things-that-can-fail.md",
+      "claim": "p4 双模型对抗评审（Opus 与 Astra）与 testing.md 十二条防假绿要求",
+      "sources": [
+        {
+          "path": "apps/p4/docs/process.md",
+          "locator": {
+            "kind": "text",
+            "value": "Review, always by two models:"
+          },
+          "quote": "**Review, always by two models:** Opus and Astra, each a fresh agent.",
+          "volatility": "medium"
+        },
+        {
+          "path": "apps/p4/docs/testing.md",
+          "locator": {
+            "kind": "text",
+            "value": "**Mutation check** before reporting:"
+          },
+          "quote": "**Mutation check** before reporting: undo each rule and fix one at a time in a copy under `/tmp`; a test must fail for each.",
+          "volatility": "medium"
+        },
+        {
+          "path": "apps/p4/docs/testing.md",
+          "locator": {
+            "kind": "text",
+            "value": "**Query plans:** for every named query"
+          },
+          "quote": "**Query plans:** for every named query, `EXPLAIN QUERY PLAN` of the SQL Chord runs (first page and after a bookmark) searches the named index with no temporary B-tree.",
+          "volatility": "medium"
+        }
+      ],
+      "checkedAt": "v1.8.0"
+    },
+    {
+      "id": "E130",
+      "page": "01-agent-era-engineering/04-rewrite-is-cheap.md",
+      "claim": "垂直切片代替自底向上与 p4 进程/决策边界",
+      "sources": [
+        {
+          "path": "packages/chord/docs/slices.md",
+          "locator": {
+            "kind": "text",
+            "value": "Building bottom-up made each layer guess the needs of callers that did not exist yet"
+          },
+          "quote": "Building bottom-up made each layer guess the needs of callers that did not exist yet; L2 grew generic machinery (nodes, sinks, deliveries, publications) that nobody could follow, and was deleted.",
+          "volatility": "low"
+        },
+        {
+          "path": "apps/p4/docs/process.md",
+          "locator": {
+            "kind": "text",
+            "value": "The agent never decides."
+          },
+          "quote": "**The agent never decides.** It asks its user, one decision at a time: the problem, a concrete example, the options, a recommendation.",
+          "volatility": "medium"
+        },
+        {
+          "path": "apps/p4/docs/chord-practices.md",
+          "locator": {
+            "kind": "heading",
+            "value": "Mistakes we made (and the fix)"
+          },
+          "quote": "## Mistakes we made (and the fix)",
+          "volatility": "medium"
+        }
+      ],
+      "checkedAt": "v1.8.0"
+    },
+    {
+      "id": "E131",
+      "page": "03-repo-harness/01-agent-entry-rules.md",
+      "claim": "AGENTS.md 的 Conversational Style、Code Quality、Chord v2 Code Style、Reviews 与 apps 分区规则",
+      "sources": [
+        {
+          "path": "AGENTS.md",
+          "locator": {
+            "kind": "heading",
+            "value": "Conversational Style"
+          },
+          "quote": "## Conversational Style",
+          "volatility": "medium"
+        },
+        {
+          "path": "AGENTS.md",
+          "locator": {
+            "kind": "heading",
+            "value": "Code Quality"
+          },
+          "quote": "## Code Quality",
+          "volatility": "medium"
+        },
+        {
+          "path": "AGENTS.md",
+          "locator": {
+            "kind": "heading",
+            "value": "Chord v2 Code Style"
+          },
+          "quote": "## Chord v2 Code Style",
+          "volatility": "medium"
+        },
+        {
+          "path": "AGENTS.md",
+          "locator": {
+            "kind": "heading",
+            "value": "Reviews"
+          },
+          "quote": "## Reviews",
+          "volatility": "medium"
+        },
+        {
+          "path": "AGENTS.md",
+          "locator": {
+            "kind": "heading",
+            "value": "Working on p4"
+          },
+          "quote": "## Working on p4",
           "volatility": "medium"
         }
       ],

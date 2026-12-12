@@ -1,6 +1,6 @@
 # 00 索引：按问题选页
 
-本页回答两个问题：遇到具体问题读哪页；从 v1.8.0 一手机制看，pi-mono 在研发流程上表现出哪三条组织立场。全部机制事实独立依据 [`earendil-works/pi`](https://github.com/earendil-works/pi/tree/v1.8.0) tag `v1.8.0`（commit `867444aa6`）的一手来源（workflows、scripts、`package.json`、`CONTRIBUTING.md`、`.pi/` 内容），不依赖二手分析。
+本页回答两个问题：遇到具体问题读哪页；从 v1.10.0 一手机制看，pi-mono 在研发流程上表现出哪三条组织立场。全部机制事实独立依据 [`earendil-works/pi`](https://github.com/earendil-works/pi/tree/v1.10.0) tag `v1.10.0`（commit `23b38e60d`）的一手来源（workflows、scripts、`package.json`、`CONTRIBUTING.md`、`.pi/` 内容），不依赖二手分析。
 
 ## 按问题选页
 
@@ -17,7 +17,7 @@
 
 各页自成一体；只查一个精确条件时直接跳页，再沿页内链接回到机制出处。
 
-## 三条组织立场（从 v1.8.0 一手机制归纳）
+## 三条组织立场（从 v1.10.0 一手机制归纳）
 
 ![pi-mono 主仓 SDLC 全景：七道环节、三条组织立场与六处权威事实源](./figures/sdlc-lifecycle-map.svg)
 
@@ -33,7 +33,7 @@
 
 ### (c) 每类事实有权威维护位置
 
-| 事实 | v1.8.0 上的权威位置 |
+| 事实 | v1.10.0 上的权威位置 |
 |---|---|
 | 贡献者资格（谁可发 issue/PR） | `.github/APPROVED_CONTRIBUTORS`，由  在维护者 `lgtmi`/`lgtm` 评论后自动改写，以 `github-actions[bot]` 身份提交 |
 | coding-agent 安装依赖树 | `packages/coding-agent/install-lock/`，由生成器校验（[03 页](03-check-pipeline.md)） |
@@ -48,6 +48,6 @@
 
 ## 本卷的独立性与边界
 
-- 本卷不引用 `_faq_on_digested/` 等二手研究目录作为证据来源；一切引用回到 v1.8.0 的文件与行号。
+- 本卷不引用 `_faq_on_digested/` 等二手研究目录作为证据来源；一切引用回到 v1.10.0 的文件与行号。
 - 工作树 HEAD 与 tag 的机制漂移（workflow 改名/拆分、CI 步骤增删）在 [README](README.md) 的证据基线一节声明；正文不使用 HEAD 现状描述机制。
 - 本卷描述 pi-mono 的制度（**主仓要求**），不构成对扩展仓的约束；移用判断见 [08 页](08-applicability-boundary.md)。

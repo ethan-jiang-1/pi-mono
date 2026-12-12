@@ -4,7 +4,7 @@
       "id": "E001",
       "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "agent 必须从仓库根运行，才会自动拾取 AGENTS.md 并遵守其规则",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -22,7 +22,7 @@
       "id": "E002",
       "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "提问先答后改；散文直接、简洁、无套话",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "AGENTS.md",
@@ -50,7 +50,7 @@
       "id": "E003",
       "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "改代码后跑 npm run check，全量输出、不允许只截尾；check 不跑测试",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "AGENTS.md",
@@ -68,7 +68,7 @@
       "id": "E004",
       "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "未经用户请求不得运行 npm test；需要构建产物（dist/）时可以运行 npm run build，但不得用它做类型检查——类型检查是 npm run check",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "AGENTS.md",
@@ -86,7 +86,7 @@
       "id": "E005",
       "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "不得直接跑全量 vitest（含 e2e）；非 e2e 用 ./test.sh，或从包根跑单文件",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "AGENTS.md",
@@ -104,7 +104,7 @@
       "id": "E006",
       "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "coding-agent test/suite 必须用 test/suite/harness.ts + faux provider，禁止真实 key",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "AGENTS.md",
@@ -122,7 +122,7 @@
       "id": "E007",
       "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "修 issue 的回归测试旁必须写 issue 号注释",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "AGENTS.md",
@@ -140,7 +140,7 @@
       "id": "E008",
       "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "临时脚本写入 /tmp 文件再跑，不内嵌多行脚本",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "AGENTS.md",
@@ -158,7 +158,7 @@
       "id": "E009",
       "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "直接 registry 依赖（含内部 workspace 包）必须精确版本",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "AGENTS.md",
@@ -176,7 +176,7 @@
       "id": "E010",
       "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "本地用 npm install --ignore-scripts 水合，CI 用 npm ci；不得擅自跑 lifecycle 脚本",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "AGENTS.md",
@@ -194,7 +194,7 @@
       "id": "E011",
       "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "带安装脚本的新依赖须评审并进显式 allowlist；lockfile 提交被 pre-commit 拦截",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "AGENTS.md",
@@ -222,7 +222,7 @@
       "id": "E012",
       "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "除非用户要求，否则不提交",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "AGENTS.md",
@@ -240,7 +240,7 @@
       "id": "E013",
       "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "只提交本次自己改的文件；显式暂存路径，禁止 git add -A/.",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "AGENTS.md",
@@ -268,7 +268,7 @@
       "id": "E014",
       "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "禁止 reset --hard、checkout .、clean -fd、stash 与 --no-verify；永不 force push",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "AGENTS.md",
@@ -296,7 +296,7 @@
       "id": "E015",
       "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "commit message 格式固定为 {feat,fix,docs}[(scope)]: <message>",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "AGENTS.md",
@@ -314,7 +314,7 @@
       "id": "E016",
       "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "pi 的核保持最小；不属于核的功能应做成扩展，膨胀核的 PR 会被拒",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -342,7 +342,7 @@
       "id": "E017",
       "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "提交者必须理解自己的代码；不理解而提交 AI 产物会被关闭",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -370,7 +370,7 @@
       "id": "E018",
       "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "新贡献者的 issue 与 PR 默认自动关闭",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -388,7 +388,7 @@
       "id": "E019",
       "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "lgtmi/lgtm 解锁贡献资格，命令须在回复开头或结尾；只有 lgtm 允许开 PR",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -426,7 +426,7 @@
       "id": "E020",
       "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "开 PR 前必须已获 lgtm；npm run check 与 ./test.sh 都必须通过",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -464,7 +464,7 @@
       "id": "E021",
       "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "贡献者不得改 CHANGELOG.md，条目由维护者添加",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -482,7 +482,7 @@
       "id": "E022",
       "page": "03-repo-harness/01-agent-entry-rules.md",
       "claim": "模型目录定义在 packages/ai/catalog/，不得直接改 models.generated.ts；生成数据目录被 gitignore，不得暂存",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "AGENTS.md",
@@ -542,7 +542,7 @@
         }
       ],
       "page": "04-sdlc-reference/07-release-and-recovery.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E024",
@@ -570,7 +570,7 @@
         }
       ],
       "page": "04-sdlc-reference/07-release-and-recovery.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E025",
@@ -598,7 +598,7 @@
         }
       ],
       "page": "04-sdlc-reference/07-release-and-recovery.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E026",
@@ -716,7 +716,7 @@
         }
       ],
       "page": "04-sdlc-reference/07-release-and-recovery.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E027",
@@ -734,7 +734,7 @@
         }
       ],
       "page": "04-sdlc-reference/07-release-and-recovery.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E028",
@@ -762,7 +762,7 @@
         }
       ],
       "page": "04-sdlc-reference/07-release-and-recovery.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E029",
@@ -840,7 +840,7 @@
         }
       ],
       "page": "04-sdlc-reference/07-release-and-recovery.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E030",
@@ -908,7 +908,7 @@
         }
       ],
       "page": "04-sdlc-reference/07-release-and-recovery.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E031",
@@ -926,7 +926,7 @@
         }
       ],
       "page": "04-sdlc-reference/07-release-and-recovery.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E032",
@@ -974,7 +974,7 @@
         }
       ],
       "page": "04-sdlc-reference/07-release-and-recovery.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E033",
@@ -1012,7 +1012,7 @@
         }
       ],
       "page": "04-sdlc-reference/07-release-and-recovery.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E034",
@@ -1056,7 +1056,7 @@
         }
       ],
       "page": "04-sdlc-reference/04-ci-matrix.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E035",
@@ -1084,7 +1084,7 @@
         }
       ],
       "page": "04-sdlc-reference/04-ci-matrix.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E036",
@@ -1122,7 +1122,7 @@
         }
       ],
       "page": "04-sdlc-reference/04-ci-matrix.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E037",
@@ -1180,7 +1180,7 @@
         }
       ],
       "page": "04-sdlc-reference/04-ci-matrix.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E038",
@@ -1238,7 +1238,7 @@
         }
       ],
       "page": "04-sdlc-reference/04-ci-matrix.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E039",
@@ -1286,7 +1286,7 @@
         }
       ],
       "page": "04-sdlc-reference/04-ci-matrix.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E040",
@@ -1384,7 +1384,7 @@
         }
       ],
       "page": "04-sdlc-reference/04-ci-matrix.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E041",
@@ -1402,11 +1402,11 @@
         }
       ],
       "page": "04-sdlc-reference/04-ci-matrix.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E042",
-      "claim": "test.sh 构造隔离 home/npm 配置，只删带 marker 的 pi-test.* 目录，用 env -i 白名单跑测试",
+      "claim": "test.sh 构造隔离 home/npm 配置，只删带 marker 的 pi-test.* 目录，用 env -i 白名单跑测试；传入参数时用参数替换被隔离执行的命令",
       "sources": [
         {
           "path": "test.sh",
@@ -1452,15 +1452,15 @@
           "path": "test.sh",
           "locator": {
             "kind": "text",
-            "value": "env -i \"${test_env[@]}\" npm test"
+            "value": "# Arguments replace the command run in the isolated environment (CI runs one suite: scripts/test-suite.sh <suite>). [[ $"
           },
-          "quote": "env -i \"${test_env[@]}\" npm test",
-          "hintLine": 84,
+          "quote": "# Arguments replace the command run in the isolated environment (CI runs one suite: scripts/test-suite.sh <suite>).\n[[ $# -gt 0 ]] || set -- npm test\necho \"Running tests without API keys in isolated home: $test_root/home\"\nenv -i \"${test_env[@]}\" \"$@\"",
+          "hintLine": 86,
           "volatility": "medium"
         }
       ],
       "page": "04-sdlc-reference/05-testing-layers.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E043",
@@ -1488,7 +1488,7 @@
         }
       ],
       "page": "04-sdlc-reference/05-testing-layers.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E044",
@@ -1566,7 +1566,7 @@
         }
       ],
       "page": "04-sdlc-reference/05-testing-layers.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E045",
@@ -1614,7 +1614,7 @@
         }
       ],
       "page": "04-sdlc-reference/05-testing-layers.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E046",
@@ -1632,7 +1632,7 @@
         }
       ],
       "page": "04-sdlc-reference/05-testing-layers.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E047",
@@ -1700,7 +1700,7 @@
         }
       ],
       "page": "04-sdlc-reference/05-testing-layers.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E048",
@@ -1718,7 +1718,7 @@
         }
       ],
       "page": "04-sdlc-reference/03-check-pipeline.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E049",
@@ -1756,7 +1756,7 @@
         }
       ],
       "page": "04-sdlc-reference/03-check-pipeline.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E050",
@@ -1774,7 +1774,7 @@
         }
       ],
       "page": "04-sdlc-reference/03-check-pipeline.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E051",
@@ -1802,7 +1802,7 @@
         }
       ],
       "page": "04-sdlc-reference/03-check-pipeline.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E052",
@@ -1840,7 +1840,7 @@
         }
       ],
       "page": "04-sdlc-reference/03-check-pipeline.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E053",
@@ -1868,7 +1868,7 @@
         }
       ],
       "page": "04-sdlc-reference/03-check-pipeline.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E054",
@@ -1896,7 +1896,7 @@
         }
       ],
       "page": "04-sdlc-reference/03-check-pipeline.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E055",
@@ -1934,7 +1934,7 @@
         }
       ],
       "page": "04-sdlc-reference/03-check-pipeline.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E056",
@@ -1992,7 +1992,7 @@
         }
       ],
       "page": "04-sdlc-reference/03-check-pipeline.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E057",
@@ -2040,7 +2040,7 @@
         }
       ],
       "page": "04-sdlc-reference/01-contribution-gates.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E058",
@@ -2068,7 +2068,7 @@
         }
       ],
       "page": "04-sdlc-reference/01-contribution-gates.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E059",
@@ -2116,7 +2116,7 @@
         }
       ],
       "page": "04-sdlc-reference/01-contribution-gates.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E060",
@@ -2174,7 +2174,7 @@
         }
       ],
       "page": "04-sdlc-reference/01-contribution-gates.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E061",
@@ -2202,7 +2202,7 @@
         }
       ],
       "page": "04-sdlc-reference/01-contribution-gates.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E062",
@@ -2250,7 +2250,7 @@
         }
       ],
       "page": "04-sdlc-reference/01-contribution-gates.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E063",
@@ -2308,7 +2308,7 @@
         }
       ],
       "page": "04-sdlc-reference/01-contribution-gates.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E064",
@@ -2366,7 +2366,7 @@
         }
       ],
       "page": "04-sdlc-reference/01-contribution-gates.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E065",
@@ -2394,7 +2394,7 @@
         }
       ],
       "page": "04-sdlc-reference/02-issue-diagnosis-and-session-import.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E066",
@@ -2432,7 +2432,7 @@
         }
       ],
       "page": "04-sdlc-reference/02-issue-diagnosis-and-session-import.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E067",
@@ -2460,7 +2460,7 @@
         }
       ],
       "page": "04-sdlc-reference/02-issue-diagnosis-and-session-import.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E068",
@@ -2498,7 +2498,7 @@
         }
       ],
       "page": "04-sdlc-reference/02-issue-diagnosis-and-session-import.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E069",
@@ -2596,7 +2596,7 @@
         }
       ],
       "page": "04-sdlc-reference/02-issue-diagnosis-and-session-import.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E070",
@@ -2654,7 +2654,7 @@
         }
       ],
       "page": "04-sdlc-reference/02-issue-diagnosis-and-session-import.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E072",
@@ -2682,7 +2682,7 @@
         }
       ],
       "page": "04-sdlc-reference/06-review-and-human-role.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E073",
@@ -2720,7 +2720,7 @@
         }
       ],
       "page": "04-sdlc-reference/06-review-and-human-role.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E074",
@@ -2778,7 +2778,7 @@
         }
       ],
       "page": "04-sdlc-reference/06-review-and-human-role.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E075",
@@ -2806,7 +2806,7 @@
         }
       ],
       "page": "04-sdlc-reference/06-review-and-human-role.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E076",
@@ -2864,7 +2864,7 @@
         }
       ],
       "page": "04-sdlc-reference/06-review-and-human-role.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E077",
@@ -2902,7 +2902,7 @@
         }
       ],
       "page": "04-sdlc-reference/06-review-and-human-role.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E078",
@@ -2930,7 +2930,7 @@
         }
       ],
       "page": "04-sdlc-reference/06-review-and-human-role.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E079",
@@ -2958,7 +2958,7 @@
         }
       ],
       "page": "04-sdlc-reference/06-review-and-human-role.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E080",
@@ -2976,7 +2976,7 @@
         }
       ],
       "page": "04-sdlc-reference/06-review-and-human-role.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E081",
@@ -3024,7 +3024,7 @@
         }
       ],
       "page": "04-sdlc-reference/06-review-and-human-role.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E082",
@@ -3062,7 +3062,7 @@
         }
       ],
       "page": "04-sdlc-reference/06-review-and-human-role.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E083",
@@ -3100,7 +3100,7 @@
         }
       ],
       "page": "02-extension-development/03-extension-points-map.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E084",
@@ -3110,37 +3110,37 @@
           "path": "packages/coding-agent/docs/extensions.md",
           "locator": {
             "kind": "text",
-            "value": "`namespace: { name, aliases, description, instructions }` groups related tools, as MCP servers do. Codemode tools list a namespace under one heading with its `description`. `instructions` holds longer usage guidance; it is not listed, and codemode scripts read it with `describeNamespace(name)`. `aliases` are other names scripts may look the namespace up by, for example the server name `docs` for `mcp__docs`; a name and the same name as a script identifier (`my-docs`, `my_docs`) match alike."
+            "value": "`namespace: { name, aliases, description, instructions }` groups related tools, as MCP servers do. Codemode lists a name"
           },
-          "quote": "`namespace: { name, aliases, description, instructions }` groups related tools, as MCP servers do. Codemode tools list a namespace under one heading with its `description`. `instructions` holds longer usage guidance; it is not listed, and codemode scripts read it with `describeNamespace(name)`. `aliases` are other names scripts may look the namespace up by, for example the server name `docs` for `mcp__docs`; a name and the same name as a script identifier (`my-docs`, `my_docs`) match alike.",
-          "hintLine": 275,
+          "quote": "`namespace: { name, aliases, description, instructions }` groups related tools, as MCP servers do. Codemode lists a namespace in one line with its `description`. `instructions` holds longer usage guidance; it is not listed, and codemode scripts see it with `api(name)` (when short) and `describeNamespace(name)`. `aliases` are other names scripts may look the namespace up by, for example the server name `docs` for `mcp__docs`; a name and the same name as a script identifier (`my-docs`, `my_docs`) match alike.",
+          "hintLine": 2799,
           "volatility": "medium"
         },
         {
           "path": "packages/coding-agent/docs/extensions.md",
           "locator": {
             "kind": "text",
-            "value": "A tool that orchestrates other tools can adjust what the model sees while it is active with `prepareLoadout(loadout)`. It runs whenever the active tools change and receives the declared tools, the callable tools, and every registered tool with its exposure, namespace, and prompt guidelines. It returns replacement `descriptions` for declared tools (including its own) and `hiddenDeclarations`: active tools whose declarations requests leave out while they stay active and callable. The default system prompt leaves hidden tools out of its tool list and rules, and names no tool in the skills hint when the file reader is hidden, so the orchestrating tool should present their guidelines itself. `codemode` uses only this hook, `exposure`, `reachesTools`, and `ctx.executeTool()`, so another tool can implement the same behavior under a different name."
+            "value": "A tool that orchestrates other tools can adjust what the model sees while it is active with `prepareLoadout(loadout)`. I"
           },
-          "quote": "A tool that orchestrates other tools can adjust what the model sees while it is active with `prepareLoadout(loadout)`. It runs whenever the active tools change and receives the declared tools, the callable tools, and every registered tool with its exposure, namespace, and prompt guidelines. It returns replacement `descriptions` for declared tools (including its own) and `hiddenDeclarations`: active tools whose declarations requests leave out while they stay active and callable. The default system prompt leaves hidden tools out of its tool list and rules, and names no tool in the skills hint when the file reader is hidden, so the orchestrating tool should present their guidelines itself. `codemode` uses only this hook, `exposure`, `reachesTools`, and `ctx.executeTool()`, so another tool can implement the same behavior under a different name.",
-          "hintLine": 293,
+          "quote": "A tool that orchestrates other tools can adjust what the model sees while it is active with `prepareLoadout(loadout)`. It runs whenever the active tools change and receives the declared tools, the callable tools, and every registered tool with its exposure, namespace, and prompt guidelines.",
+          "hintLine": 2817,
           "volatility": "medium"
         },
         {
           "path": "packages/coding-agent/docs/extensions.md",
           "locator": {
             "kind": "text",
-            "value": "Tools can provide `renderCall` and `renderResult` for custom TUI display."
+            "value": "Tools can provide `renderCall` and `renderResult` for custom TUI display. See [tui.md](tui.md) for the full component AP"
           },
-          "quote": "Tools can provide `renderCall` and `renderResult` for custom TUI display.",
-          "hintLine": 305,
+          "quote": "Tools can provide `renderCall` and `renderResult` for custom TUI display. See [tui.md](tui.md) for the full component API and [tool-execution.ts](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/src/modes/interactive/components/tool-execution.ts) for how tool rows are composed.",
+          "hintLine": 2556,
           "volatility": "medium"
         },
         {
           "path": "packages/coding-agent/docs/keybindings.md",
           "locator": {
             "kind": "text",
-            "value": "Pi exposes named actions, such as `app.session.new`, that can be assigned keybindings. You can change default assignments or bind unassigned actions in Pi's [user configuration](configuration.md#agent-directory)."
+            "value": "Pi exposes named actions, such as `app.session.new`, that can be assigned keybindings. You can change default assignment"
           },
           "quote": "Pi exposes named actions, such as `app.session.new`, that can be assigned keybindings. You can change default assignments or bind unassigned actions in Pi's [user configuration](configuration.md#agent-directory).",
           "hintLine": 3,
@@ -3148,7 +3148,7 @@
         }
       ],
       "page": "02-extension-development/03-extension-points-map.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E085",
@@ -3196,7 +3196,7 @@
         }
       ],
       "page": "02-extension-development/03-extension-points-map.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E086",
@@ -3224,7 +3224,7 @@
         }
       ],
       "page": "02-extension-development/03-extension-points-map.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E087",
@@ -3292,7 +3292,7 @@
         }
       ],
       "page": "02-extension-development/03-extension-points-map.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E088",
@@ -3350,7 +3350,7 @@
         }
       ],
       "page": "03-repo-harness/04-session-inspectability.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E089",
@@ -3418,7 +3418,7 @@
         }
       ],
       "page": "03-repo-harness/04-session-inspectability.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E090",
@@ -3446,7 +3446,7 @@
         }
       ],
       "page": "03-repo-harness/04-session-inspectability.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E091",
@@ -3474,7 +3474,7 @@
         }
       ],
       "page": "03-repo-harness/04-session-inspectability.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E092",
@@ -3502,7 +3502,7 @@
         }
       ],
       "page": "03-repo-harness/02-prompts-as-procedural-contracts.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E093",
@@ -3540,7 +3540,7 @@
         }
       ],
       "page": "03-repo-harness/02-prompts-as-procedural-contracts.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E094",
@@ -3568,7 +3568,7 @@
         }
       ],
       "page": "03-repo-harness/02-prompts-as-procedural-contracts.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E095",
@@ -3596,7 +3596,7 @@
         }
       ],
       "page": "03-repo-harness/02-prompts-as-procedural-contracts.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E096",
@@ -3614,7 +3614,7 @@
         }
       ],
       "page": "03-repo-harness/02-prompts-as-procedural-contracts.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E097",
@@ -3652,7 +3652,7 @@
         }
       ],
       "page": "03-repo-harness/02-prompts-as-procedural-contracts.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E098",
@@ -3680,7 +3680,7 @@
         }
       ],
       "page": "03-repo-harness/02-prompts-as-procedural-contracts.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E099",
@@ -3698,7 +3698,7 @@
         }
       ],
       "page": "03-repo-harness/02-prompts-as-procedural-contracts.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E100",
@@ -3746,7 +3746,7 @@
         }
       ],
       "page": "02-extension-development/04-monorepo-taxonomy.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E101",
@@ -3778,7 +3778,7 @@
         }
       ],
       "page": "02-extension-development/04-monorepo-taxonomy.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E102",
@@ -3826,7 +3826,7 @@
         }
       ],
       "page": "02-extension-development/04-monorepo-taxonomy.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E103",
@@ -3849,7 +3849,7 @@
         }
       ],
       "page": "02-extension-development/04-monorepo-taxonomy.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E104",
@@ -3867,7 +3867,7 @@
         }
       ],
       "page": "02-extension-development/04-monorepo-taxonomy.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E105",
@@ -3885,7 +3885,7 @@
         }
       ],
       "page": "02-extension-development/04-monorepo-taxonomy.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E106",
@@ -3913,7 +3913,7 @@
         }
       ],
       "page": "03-repo-harness/03-repo-skills.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E107",
@@ -3941,7 +3941,7 @@
         }
       ],
       "page": "03-repo-harness/03-repo-skills.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E108",
@@ -3969,7 +3969,7 @@
         }
       ],
       "page": "03-repo-harness/03-repo-skills.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E109",
@@ -3997,7 +3997,7 @@
         }
       ],
       "page": "03-repo-harness/03-repo-skills.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E110",
@@ -4045,7 +4045,7 @@
         }
       ],
       "page": "03-repo-harness/03-repo-skills.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E111",
@@ -4083,7 +4083,7 @@
         }
       ],
       "page": "03-repo-harness/05-scope-discipline-and-cost-contracts.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E112",
@@ -4121,7 +4121,7 @@
         }
       ],
       "page": "03-repo-harness/05-scope-discipline-and-cost-contracts.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E113",
@@ -4139,7 +4139,7 @@
         }
       ],
       "page": "03-repo-harness/05-scope-discipline-and-cost-contracts.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E114",
@@ -4177,7 +4177,7 @@
         }
       ],
       "page": "03-repo-harness/05-scope-discipline-and-cost-contracts.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E115",
@@ -4225,7 +4225,7 @@
         }
       ],
       "page": "02-extension-development/02-terms-and-mental-models.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E116",
@@ -4243,7 +4243,7 @@
         }
       ],
       "page": "02-extension-development/02-terms-and-mental-models.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E117",
@@ -4261,7 +4261,7 @@
         }
       ],
       "page": "02-extension-development/02-terms-and-mental-models.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E118",
@@ -4279,7 +4279,7 @@
         }
       ],
       "page": "02-extension-development/02-terms-and-mental-models.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E119",
@@ -4307,7 +4307,7 @@
         }
       ],
       "page": "02-extension-development/02-terms-and-mental-models.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E120",
@@ -4335,7 +4335,7 @@
         }
       ],
       "page": "02-extension-development/02-terms-and-mental-models.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E121",
@@ -4353,7 +4353,7 @@
         }
       ],
       "page": "02-extension-development/02-terms-and-mental-models.md",
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E122",
@@ -4391,7 +4391,7 @@
           "volatility": "medium"
         }
       ],
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E123",
@@ -4449,7 +4449,7 @@
           "volatility": "medium"
         }
       ],
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E124",
@@ -4467,7 +4467,7 @@
           "volatility": "medium"
         }
       ],
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E125",
@@ -4515,7 +4515,7 @@
           "volatility": "medium"
         }
       ],
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E126",
@@ -4563,7 +4563,7 @@
           "volatility": "medium"
         }
       ],
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E127",
@@ -4616,7 +4616,7 @@
           "volatility": "medium"
         }
       ],
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E128",
@@ -4669,77 +4669,73 @@
           "volatility": "low"
         }
       ],
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E129",
       "page": "01-agent-era-engineering/02-quality-by-things-that-can-fail.md",
-      "claim": "p4 双模型对抗评审（Opus 与 Astra）与 testing.md 十二条防假绿要求",
+      "claim": "p4 的评审回合由两个新开的 agent 读整笔改动（Opus 查契合与简洁，Astra 查正确性与健壮性），只覆盖 base、`/v1*`、things layer、harness、Chord 与 Durable，且在改动先部署到测试 Pi、有人上手之后；testing.md 的十二条里仍有 query plans、mutation check 与「复现变测试」",
       "sources": [
         {
           "path": "apps/p4/docs/process.md",
           "locator": {
             "kind": "text",
-            "value": "Review, always by two models:"
+            "value": "5. **Then the review rounds**, for code in the base, `/v1*`, the things layer, the harness, Chord or Durable: two fresh "
           },
-          "quote": "**Review, always by two models:** Opus and Astra, each a fresh agent.",
+          "quote": "5. **Then the review rounds**, for code in the base, `/v1*`, the things layer, the harness, Chord or Durable: two\n   fresh agents read the whole change with the area's guide. **Opus**: fit with the design, clean and simple code\n   (the code rules, no needless parts). **Astra** (the latest GPT Astra on OpenAI Codex where it's available, now\n   `openai-codex/gpt-6.3-astra`): correctness and robustness (concurrency, failures, cost). Bugs and\n   design misfits are fixed in follow-up commits; a reviewer's reproduction becomes a test named after its rule.",
+          "hintLine": 69,
           "volatility": "medium"
         },
         {
           "path": "apps/p4/docs/testing.md",
           "locator": {
             "kind": "text",
-            "value": "**Mutation check** before reporting:"
+            "value": "12. **The mutation check** over the rules you added or changed in the base, the things layer or the harness (for a plugi"
           },
-          "quote": "**Mutation check** before reporting: undo each rule and fix one at a time in a copy under `/tmp`; a test must fail for each.",
+          "quote": "12. **The mutation check** over the rules you added or changed in the base, the things layer or the harness (for a\n    plugin, where a rule is subtle), run beside your other work, never holding up a commit:",
+          "hintLine": 141,
           "volatility": "medium"
         },
         {
           "path": "apps/p4/docs/testing.md",
           "locator": {
             "kind": "text",
-            "value": "**Query plans:** for every named query"
+            "value": "6. **Query plans.** Every named query has a plan test (\"A kind's tests\")."
           },
-          "quote": "**Query plans:** for every named query, `EXPLAIN QUERY PLAN` of the SQL Chord runs (first page and after a bookmark) searches the named index with no temporary B-tree.",
+          "quote": "6. **Query plans.** Every named query has a plan test (\"A kind's tests\").",
+          "hintLine": 132,
           "volatility": "medium"
         }
       ],
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E130",
       "page": "01-agent-era-engineering/04-rewrite-is-cheap.md",
-      "claim": "垂直切片代替自底向上与 p4 进程/决策边界",
+      "claim": "垂直切片代替自底向上；p4 的决策边界是「谁决定什么」的表格，加向 Mario 提问的固定格式（问题、代码、改动、影响、推荐），依赖它的工作等待",
       "sources": [
         {
           "path": "packages/chord/docs/slices.md",
           "locator": {
             "kind": "text",
-            "value": "Building bottom-up made each layer guess the needs of callers that did not exist yet"
+            "value": "Building bottom-up made each layer guess the needs of callers that did not exist yet; L2 grew generic machinery (nodes, "
           },
-          "quote": "Building bottom-up made each layer guess the needs of callers that did not exist yet; L2 grew generic machinery (nodes, sinks, deliveries, publications) that nobody could follow, and was deleted.",
-          "volatility": "low"
+          "quote": "Building bottom-up made each layer guess the needs of callers that did not exist yet; L2 grew generic machinery\n(nodes, sinks, deliveries, publications) that nobody could follow, and was deleted.",
+          "hintLine": 8,
+          "volatility": "medium"
         },
         {
           "path": "apps/p4/docs/process.md",
           "locator": {
             "kind": "text",
-            "value": "The agent never decides."
+            "value": "A question for Mario is short and has code: the problem in a sentence or two, code that shows it, the change as code, wh"
           },
-          "quote": "**The agent never decides.** It asks its user, one decision at a time: the problem, a concrete example, the options, a recommendation.",
-          "volatility": "medium"
-        },
-        {
-          "path": "apps/p4/docs/chord-practices.md",
-          "locator": {
-            "kind": "heading",
-            "value": "Mistakes we made (and the fix)"
-          },
-          "quote": "## Mistakes we made (and the fix)",
+          "quote": "A question for Mario is short and has code: the problem in a sentence or two, code that shows it, the change as code,\nwhom it hits and what it costs, a recommendation. Work that depends on the answer waits.",
+          "hintLine": 21,
           "volatility": "medium"
         }
       ],
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E131",
@@ -4792,48 +4788,42 @@
           "volatility": "medium"
         }
       ],
-      "checkedAt": "v1.8.0"
+      "checkedAt": "v1.10.0"
     },
     {
       "id": "E132",
       "page": "01-agent-era-engineering/03-where-investment-moves.md",
-      "claim": "计划先行：p4 在动工前把计划与开放决策写进 issue；指南错误在同一次提交修复；Chord 要求实现者与评审者通读规格与 design.md",
-      "checkedAt": "v1.8.0",
+      "claim": "p4 的设计写进它改动的文档（同一提交），指南错了或沉默在同一次提交修；Chord 要求实现者与评审者通读规格与 design.md。动工前不再要求把计划写成 issue 评论",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "apps/p4/docs/process.md",
           "locator": {
             "kind": "text",
-            "value": "**The plan, as a comment on the item issue,** before building"
+            "value": "never a change's design: what a change decides goes into the docs it touches, in the same commit."
           },
-          "quote": "3. **The plan, as a comment on the item issue,** before building (a sub-issue per part where the package is large):",
+          "quote": "never a change's design: what a change decides goes into the docs it touches, in the\nsame commit.",
+          "hintLine": 6,
           "volatility": "medium"
         },
         {
           "path": "apps/p4/docs/process.md",
           "locator": {
             "kind": "text",
-            "value": "the open decisions, each as problem, example, options, recommendation."
+            "value": "**Docs change with the code**, in the same commit. A doc found wrong or silent is fixed in the commit that shows it."
           },
-          "quote": "   - the open decisions, each as problem, example, options, recommendation.",
+          "quote": "**Docs change with the code**, in the same commit. A doc found wrong or silent is fixed in the commit that shows it.",
+          "hintLine": 39,
           "volatility": "medium"
         },
         {
           "path": "packages/chord/docs/slices.md",
           "locator": {
             "kind": "text",
-            "value": "Implementers and reviewers read"
+            "value": "Implementers and reviewers read the slice spec, the feature map below and the whole of `design.md` in full, and check th"
           },
-          "quote": "Implementers and reviewers read\nthe slice spec, the feature map below and the whole of `design.md` in full, and check the work against all three; a\nslice spec's section citations are for orientation, not a reading limit (owner, 2026-10-22).",
-          "volatility": "medium"
-        },
-        {
-          "path": "apps/p4/docs/process.md",
-          "locator": {
-            "kind": "text",
-            "value": "At every step: a guide that was wrong or silent is fixed in the commit that shows it"
-          },
-          "quote": "At every step: a guide that was wrong or silent is fixed in the commit that shows it, and a mistake you made and its fix go into `chord-practices.md`, \"Mistakes\nwe made\".",
+          "quote": "Implementers and reviewers read\nthe slice spec, the feature map below and the whole of `design.md` in full, and check the work against all three; a\nslice spec's section citations are for orientation, not a reading limit",
+          "hintLine": 22,
           "volatility": "medium"
         }
       ]
@@ -4841,43 +4831,27 @@
     {
       "id": "E133",
       "page": "01-agent-era-engineering/03-where-investment-moves.md",
-      "claim": "人的控制点：计划/决策、评审后的 sign-off、真机验收；agent 不做决定；阶段标签由推进者更新",
-      "checkedAt": "v1.8.0",
+      "claim": "人的控制点：谁决定什么（Mario 对 API、命名、Chord、Durable）、改动先部署到测试 Pi 并由提出者上手（桌面与手机）、之后才是评审回合",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "apps/p4/docs/process.md",
           "locator": {
             "kind": "text",
-            "value": "**The agent never decides.** It asks its user, one decision at a time"
+            "value": "## Who decides | What | Who | | --- | --- | | your plugin | you | | another plugin | agree with whoever works on it | | "
           },
-          "quote": "**The agent never decides.** It asks its user, one decision at a time: the problem, a concrete example, the\n  options, a recommendation. Work that depends on the answer waits. The answer goes into the Linear issue at once.",
+          "quote": "## Who decides\n\n| What | Who |\n| --- | --- |\n| your plugin | you |\n| another plugin | agree with whoever works on it |\n| the base (`src/`, the things layer `src/things` among it), the harness | anyone, with a ping to Mario (what changes and why, before pushing); the change is reviewed (below) |\n| the API as [target-api.md](target-api.md) states it (`/v1*`), names and words ([names.md](names.md)) | Mario |\n| Chord (`packages/chord`) and Durable (`packages/durable`) | Mario's yes before anything is built, also for a bug fix |\n\nA question for Mario is short and has code: the problem in a sentence or two, code that shows it, the change as code,\nwhom it hits and what it costs, a recommendation. Work that depends on the answer waits. A decision that changes the\ntarget goes into `target-api.md` when it is taken, the part not built yet marked \"(planned)\" with its Linear issue;\nthe code that builds it removes the mark.\n\nA reviewer's edge case is not a requirement: ask whether it is in scope before building for it.",
+          "hintLine": 11,
           "volatility": "medium"
         },
         {
           "path": "apps/p4/docs/process.md",
           "locator": {
             "kind": "text",
-            "value": "The stage of a package is a label in the group \"Pi stage\", one at a time, set on the item issue."
+            "value": "3. **Look at it running:** the person who asked tries it there, desktop and phone (Safari on iOS, Chrome or Firefox on A"
           },
-          "quote": "The stage of a package is a label in the group \"Pi stage\", one at a time, set on the item issue. Every package starts\nin Design. Whoever moves the package changes the label in the same moment and says why in a comment on the issue.",
-          "volatility": "medium"
-        },
-        {
-          "path": "apps/p4/docs/process.md",
-          "locator": {
-            "kind": "text",
-            "value": "Whoever pushed posts a short video (UI) or a 5-minute explainer (non-UI work)"
-          },
-          "quote": "Whoever pushed posts a short video (UI) or a 5-minute explainer (non-UI work) on the Linear issue and in\n     #packages on Discord. The explainer shows the real code and the files touched; it assumes no access to the\n     source.",
-          "volatility": "medium"
-        },
-        {
-          "path": "apps/p4/docs/process.md",
-          "locator": {
-            "kind": "text",
-            "value": "People with the devices test the UI by hand: Safari on iOS, Firefox on Android, Chrome on Android."
-          },
-          "quote": "People with the devices test the UI by hand: Safari on iOS, Firefox on Android, Chrome on Android. They note on\n     the issue what they used and found.",
+          "quote": "3. **Look at it running:** the person who asked tries it there, desktop and phone (Safari on iOS, Chrome or Firefox\n   on Android), and asks for changes.",
+          "hintLine": 66,
           "volatility": "medium"
         }
       ]
@@ -4886,7 +4860,7 @@
       "id": "E134",
       "page": "01-agent-era-engineering/03-where-investment-moves.md",
       "claim": "准入是审阅缓冲：auto-close 与静默关闭把维护者时间当稀缺资源",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -4911,25 +4885,27 @@
     {
       "id": "E135",
       "page": "01-agent-era-engineering/03-where-investment-moves.md",
-      "claim": "决策被编号记录，且一物一名：208 条决策与 names.md",
-      "checkedAt": "v1.8.0",
+      "claim": "决策被编号记录，且一物一名：247 条决策与 names.md（新词由 Mario 决定）",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "apps/p4/docs/things-decisions.md",
           "locator": {
             "kind": "text",
-            "value": "items 1 to 208, newest last"
+            "value": "The decisions behind the target API ([`target-api.md`](target-api.md)), items 1 to 247, newest last, with who decided an"
           },
-          "quote": "The decisions behind the target API (`target-api.md`), items 1 to 208, newest last, with who decided and why.",
+          "quote": "The decisions behind the target API ([`target-api.md`](target-api.md)), items 1 to 247, newest last, with who decided\nand why.",
+          "hintLine": 3,
           "volatility": "medium"
         },
         {
           "path": "apps/p4/docs/names.md",
           "locator": {
             "kind": "text",
-            "value": "One name per thing, used the same way in plugins, contracts, pane kinds, code and docs"
+            "value": "One name per thing, the same in plugins, contracts, code and docs. A plugin is named after the one thing it owns, and ev"
           },
-          "quote": "One name per thing, used the same way in plugins, contracts, pane kinds, code and docs (owner, 2026-11-14). A plugin\nis named after the one thing it owns; its contracts and its pane kind carry that name.",
+          "quote": "One name per thing, the same in plugins, contracts, code and docs. A plugin is named after the one thing it owns,\nand everything it owns carries that name. Chord's terms (host, link, facet, contract, object, reference, registry,\ntable, query, list) mean what `packages/chord/docs/design.md` §2 says. A new word is Mario's decision.",
+          "hintLine": 3,
           "volatility": "medium"
         }
       ]
@@ -4938,7 +4914,7 @@
       "id": "E136",
       "page": "01-agent-era-engineering/04-rewrite-is-cheap.md",
       "claim": "AGENTS.md：不保兼容、删除前先问、不得为修旧类型删功能",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "AGENTS.md",
@@ -4972,34 +4948,37 @@
     {
       "id": "E137",
       "page": "01-agent-era-engineering/04-rewrite-is-cheap.md",
-      "claim": "p4 的数据兼容边界：首次长期部署前原地改，之后迁移；p2 只作灵感；不手搓已有原语",
-      "checkedAt": "v1.8.0",
+      "claim": "p4 的数据兼容边界：存储数据变更要升版本并带迁移与测试；p2 只作灵感；不手搓 Chord 已有的原语",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "apps/p4/docs/process.md",
           "locator": {
             "kind": "text",
-            "value": "p2 is inspiration only: no p2 code, structure or file layout is carried over."
+            "value": "p2 (`apps/p2/plugins/`) shows what people use and what hurts; p2 is inspiration only, no code or layout carried over."
           },
-          "quote": "**p2 is inspiration only: no p2 code, structure or file layout is carried\n   over.**",
+          "quote": "p2 (`apps/p2/plugins/`) shows what people use and what hurts; p2 is inspiration only, no code or layout carried\n  over.",
+          "hintLine": 31,
           "volatility": "medium"
         },
         {
           "path": "apps/p4/docs/process.md",
           "locator": {
             "kind": "text",
-            "value": "until p4's first lasting deploy"
+            "value": "**Stored data changes bump the version**, with a migration and a test that opens the old store ([data.md](data.md)). You"
           },
-          "quote": "**Stored data:** until p4's first lasting deploy (the team's own p4;\n   p4.mariozechner.at, where every landing deploys, is an ephemeral test instance whose data is wiped whenever that is\n   simpler) p4's tables, documents and contracts change in place at version 1; from that deploy stored data survives\n   updates, and a change of a table's or a document's shape is a new version with a migration, tested, a contract's a\n   new version; the migrations are collapsed once before the first release",
+          "quote": "**Stored data changes bump the version**, with a migration and a test that opens the old store\n  ([data.md](data.md)). Your own Pi's data is the old store your next start opens.",
+          "hintLine": 37,
           "volatility": "medium"
         },
         {
           "path": "apps/p4/docs/process.md",
           "locator": {
             "kind": "text",
-            "value": "Never build the primitive by hand inside your plugin."
+            "value": "Chord's primitives (lists, follows, queries, registries, admission), never a hand-made one. - UI: desktop and phone, Bac"
           },
-          "quote": "Never build the primitive by hand inside your plugin.",
+          "quote": "Chord's primitives (lists, follows, queries, registries, admission), never a\n  hand-made one.\n- UI: desktop and phone, Back right everywhere ([page.md](page.md)).\n- **Stored data changes bump the version**, with a migration and a test that opens the old store\n  ([data.md](data.md)). Your own Pi's data is the old store your next start opens.\n- **Docs change with the code**, in the same commit. A doc found wrong or silent is fixed in the commit that shows it.\n  Docs cite a file and a name (a function, a type, a test's title), never line numbers: lines move with every commit.\n  Comments and docs say why, never history (issue keys, review rounds).",
+          "hintLine": 34,
           "volatility": "medium"
         }
       ]
@@ -5007,52 +4986,37 @@
     {
       "id": "E139",
       "page": "01-agent-era-engineering/05-concurrency-and-decision-rights.md",
-      "claim": "p4 的 git 纪律：自有 worktree、显式路径、禁破坏性命令、冲突先问、不用 closing words",
-      "checkedAt": "v1.8.0",
+      "claim": "p4 的 git 纪律：小步直推 main、显式路径提交、根 AGENTS.md 的 git 禁令照旧、不用 closing words；只有不能分步落地的工作才用独立 worktree",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "apps/p4/docs/process.md",
           "locator": {
             "kind": "text",
-            "value": "You build in a git worktree of your own, made from `origin/main`"
+            "value": "Commit small: one change a commit, by explicit paths, message `feat(p4): …`, `fix(p4): …`, `docs(p4): …`; a Linear key a"
           },
-          "quote": "You build in a git worktree of your own, made from `origin/main` (`git worktree add --detach ../p4-<package>\norigin/main`), never in the shared checkout; other sessions push to main beside you:",
+          "quote": "Commit small: one change a commit, by explicit paths, message `feat(p4): …`, `fix(p4): …`, `docs(p4): …`; a Linear\n  key at the end of the first line when the change belongs to a backlog issue (`… (ERNDL-1061)`), never Linear's\n  closing words (`fixes`, `closes`) next to it.",
+          "hintLine": 78,
           "volatility": "medium"
         },
         {
           "path": "apps/p4/docs/process.md",
           "locator": {
             "kind": "text",
-            "value": "push with `git push origin HEAD:main`; never force."
+            "value": "The root `AGENTS.md` \"Git\" rules hold: never `git add -A`, `git add .`, `git stash`, `reset --hard`, `checkout .`, `clea"
           },
-          "quote": "push with `git push origin HEAD:main`; never force.",
+          "quote": "The root `AGENTS.md` \"Git\" rules hold: never `git add -A`, `git add .`, `git stash`, `reset --hard`, `checkout .`,\n  `clean -fd`, `--no-verify` or a force push; several sessions may work in one checkout. A conflict in a file you did\n  not change: stop and ask.",
+          "hintLine": 88,
           "volatility": "medium"
         },
         {
           "path": "apps/p4/docs/process.md",
           "locator": {
             "kind": "text",
-            "value": "Never `git add -A`, `git add .`, `git stash`, `git reset --hard`, `git checkout .`, `git clean -fd`,"
+            "value": "Branches only for work that can't land in steps (a change across Chord and p4 waiting for Mario's yes): its own worktree"
           },
-          "quote": "Never `git add -A`, `git add .`, `git stash`, `git reset --hard`, `git checkout .`, `git clean -fd`,",
-          "volatility": "medium"
-        },
-        {
-          "path": "apps/p4/docs/process.md",
-          "locator": {
-            "kind": "text",
-            "value": "A conflict in a file you did not change: stop and ask."
-          },
-          "quote": "A conflict in a file you did not change: stop and ask.",
-          "volatility": "medium"
-        },
-        {
-          "path": "apps/p4/docs/process.md",
-          "locator": {
-            "kind": "text",
-            "value": "Never use Linear's closing words with a key (`fixes`, `closes`, `resolves` and their forms)"
-          },
-          "quote": "Never use Linear's closing words with a key (`fixes`, `closes`, `resolves` and their forms): the integration would",
+          "quote": "Branches only for work that can't land in steps (a change across Chord and p4 waiting for Mario's yes): its own\n  worktree (`git worktree add ../pi-<topic> origin/main`), rebased often, removed once it landed.",
+          "hintLine": 91,
           "volatility": "medium"
         }
       ]
@@ -5060,25 +5024,27 @@
     {
       "id": "E140",
       "page": "01-agent-era-engineering/05-concurrency-and-decision-rights.md",
-      "claim": "基础文件改动须写成问题/例子/最小改动并等待；Chord 与 Durable 不在包 worktree 里改",
-      "checkedAt": "v1.8.0",
+      "claim": "base 与 harness 谁都能改，但要先 ping Mario 并接受评审；Chord 与 Durable 任何改动（连 bug fix）都要 Mario 先同意",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "apps/p4/docs/process.md",
           "locator": {
             "kind": "text",
-            "value": "When your package needs a change there, write it up"
+            "value": "| the base (`src/`, the things layer `src/things` among it), the harness | anyone, with a ping to Mario (what changes an"
           },
-          "quote": "When your package needs a change there, write it up:\n\n1. the problem: what your package cannot do without it;\n2. a concrete example: the call, the case or the trace that shows it;\n3. the change: the smallest one, in which file, and what else it affects.",
+          "quote": "| the base (`src/`, the things layer `src/things` among it), the harness | anyone, with a ping to Mario (what changes and why, before pushing); the change is reviewed (below) |",
+          "hintLine": 17,
           "volatility": "medium"
         },
         {
           "path": "apps/p4/docs/process.md",
           "locator": {
             "kind": "text",
-            "value": "never changed in a package's worktree. The write-up becomes a Linear issue for Mario"
+            "value": "| Chord (`packages/chord`) and Durable (`packages/durable`) | Mario's yes before anything is built, also for a bug fix |"
           },
-          "quote": "- **Chord and Durable:** never changed in a package's worktree. The write-up becomes a Linear issue for Mario (a\n  missing primitive: a follow, a changing set, a lease), and the work that depends on it waits. Never build the\n  primitive by hand inside your plugin.",
+          "quote": "| Chord (`packages/chord`) and Durable (`packages/durable`) | Mario's yes before anything is built, also for a bug fix |",
+          "hintLine": 19,
           "volatility": "medium"
         }
       ]
@@ -5087,7 +5053,7 @@
       "id": "E141",
       "page": "01-agent-era-engineering/08-runtime-design-principles.md",
       "claim": "agent loop 是一次 run 的状态机：消息进入 active branch，组装 system prompt/active branch/tools/model settings，流式回复、执行工具、记录结果，再决定是否进入下一 turn；steering 与 follow-up 有明确插入点",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/docs/how-pi-works.md",
@@ -5131,7 +5097,7 @@
       "id": "E142",
       "page": "01-agent-era-engineering/08-runtime-design-principles.md",
       "claim": "上下文是有限资源：超阈值或 /compact 触发压缩，按 keepRecentTokens 找切点、摘要旧消息、追加 CompactionEntry、从 firstKeptEntryId 重建上下文；原始条目保留",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/docs/compaction.md",
@@ -5175,7 +5141,7 @@
       "id": "E143",
       "page": "01-agent-era-engineering/08-runtime-design-principles.md",
       "claim": "工具是合同：嵌套调用并计 usage、isError 带数据失败、parallel 默认/sequential 声明、文件变更走 withFileMutationQueue；工具不能注销，只能以 hidden 收回；terminate 需同批已完成工具同意",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/docs/extensions.md",
@@ -5246,7 +5212,7 @@
       "id": "E144",
       "page": "01-agent-era-engineering/08-runtime-design-principles.md",
       "claim": "provider/model 是可替换层：统一 LLM API、auth 解析、token/成本追踪、跨 provider handoff 保留上下文",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/ai/README.md",
@@ -5281,7 +5247,7 @@
       "id": "E145",
       "page": "01-agent-era-engineering/08-runtime-design-principles.md",
       "claim": "TUI 是渲染问题：component 渲染按宽度的行数组，行只读、按可见列宽测量，状态变化时 invalidate + requestRender",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/docs/tui.md",
@@ -5316,7 +5282,7 @@
       "id": "E146",
       "page": "01-agent-era-engineering/08-runtime-design-principles.md",
       "claim": "一个 agent core，多界面：interactive/print/JSON/RPC/SDK 共用同一套 agent 与会话机制",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/docs/how-pi-works.md",
@@ -5341,25 +5307,27 @@
     {
       "id": "E138",
       "page": "01-agent-era-engineering/02-quality-by-things-that-can-fail.md",
-      "claim": "p4 评审与 Polish 交替：发现的清理当场修（Fix, don't file），每个复现变成测试",
-      "checkedAt": "v1.8.0",
+      "claim": "p4 评审发现的问题在后续提交里修，评审者的复现变成以规则命名的测试",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "apps/p4/docs/process.md",
           "locator": {
             "kind": "text",
-            "value": "**Fix, don't file:**"
+            "value": "Bugs and design misfits are fixed in follow-up commits; a reviewer's reproduction becomes a test named after its rule."
           },
-          "quote": "Label `Polish`: the findings are fixed, as steps 4 to 8 again (build in your worktree, test, gates, push). **Fix,\ndon't file:** a cleanup found in a Review is done in this Polish, not turned into an issue for later.",
+          "quote": "Bugs and\n   design misfits are fixed in follow-up commits; a reviewer's reproduction becomes a test named after its rule.",
+          "hintLine": 72,
           "volatility": "medium"
         },
         {
-          "path": "apps/p4/docs/process.md",
+          "path": "apps/p4/docs/testing.md",
           "locator": {
             "kind": "text",
-            "value": "Every reproduction a reviewer writes becomes a test, named after the rule it pins."
+            "value": "11. **A reviewer's reproduction becomes a test.** 12. **The mutation check** over the rules you added or changed in the "
           },
-          "quote": "Every reproduction a reviewer writes becomes a test, named after the rule it pins.",
+          "quote": "11. **A reviewer's reproduction becomes a test.**\n12. **The mutation check** over the rules you added or changed in the base, the things layer or the harness (for a\n    plugin, where a rule is subtle), run beside your other work, never holding up a commit:\n    - Add a `Mutation` (`{ rule, file, find, replace, tests, fails, types? }`) to your plugin's `test/mutations.ts`\n      (model: `test/things/mutations.ts`) on the shared runner `test/mutate.ts`. Each `--rule=<rule>` runs in\n      its own copy of p4, so several run side by side.\n    - The runner applies it in the copy (`find` exactly once) and runs `tests` (type-checks them for `types: true`);\n      one must fail and print `fails`, the rule's own assertion message (`\"the workspace's Settings shows its\n      General\"`); a failure elsewhere counts as `ELSEWHERE`, not caught. A `fails` text the passing run prints is refused.\n    - Each case times out at two minutes, as in `npm test`: a mutant that hangs a wait prints its failure.",
+          "hintLine": 140,
           "volatility": "medium"
         }
       ]

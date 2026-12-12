@@ -2,7 +2,7 @@
 
 本语料面向独立开发 Pi 扩展与 Pi package 的仓库，以及研究 AI 时代 agent-friendly 工程组织的架构师与 coding agent，说明怎样理解 agent 时代开发模式的转变，并沿用 Pi 的原生机制组织意图、实现、验证与交付判断。
 
-本目录是一套可独立使用的语料，按逻辑递进组织为四卷：每卷均以 Pi 仓库 `earendil-works/pi` 固定 release tag `v1.8.0`（`867444aa6`）的源码、文档、规则、prompts、skills、workflows 为一手来源，不依赖其它研究材料。Pi 没有声明采用一套统一开发方法，本语料不把综合模型写成官方方法。
+本目录是一套可独立使用的语料，按逻辑递进组织为四卷：每卷均以 Pi 仓库 `earendil-works/pi` 固定 release tag `v1.10.0`（`23b38e60d`）的源码、文档、规则、prompts、skills、workflows 为一手来源，不依赖其它研究材料。Pi 没有声明采用一套统一开发方法，本语料不把综合模型写成官方方法。
 
 ## 统一入口
 
@@ -27,13 +27,13 @@
 
 ## 独立使用与发行
 
-复制本目录的全部内容并保留相对目录结构，即可独立阅读；`verify.mjs` 结构校验零依赖自包含。证据台账的重新生成与对 tag 核验使用仓库根的 `_digested/_evidence/tools/`，因此「核对一手事实」还需要 tag `v1.8.0` 的 checkout 与该工具；离线核对可另备两者。必要术语在卷二[术语页](./02-extension-development/02-terms-and-mental-models.md)解释。
+复制本目录的全部内容并保留相对目录结构，即可独立阅读；`verify.mjs` 结构校验零依赖自包含。证据台账的重新生成与对 tag 核验使用仓库根的 `_digested/_evidence/tools/`，因此「核对一手事实」还需要 tag `v1.10.0` 的 checkout 与该工具；离线核对可另备两者。必要术语在卷二[术语页](./02-extension-development/02-terms-and-mental-models.md)解释。
 
-本语料是 tag `v1.8.0` 的快照，不是 `main` 的实时文档。基线之后的新 release 不在本版正文；升级时按 [`_coverage/`](./_coverage/README.md) 的重审触发路径 re-pin，而不是把工作树现状直接写成基线事实。
+本语料是 tag `v1.10.0` 的快照，不是 `main` 的实时文档。基线之后的新 release 不在本版正文；升级时按 [`_coverage/`](./_coverage/README.md) 的重审触发路径 re-pin，而不是把工作树现状直接写成基线事实。
 
 ## 理解从哪里来
 
-本语料对 Pi 的全部理解只从 [`earendil-works/pi`](https://github.com/earendil-works/pi/tree/v1.8.0) tag `v1.8.0` 的一手内容挖出：源码、`packages/coding-agent/docs/`、`AGENTS.md`、`CONTRIBUTING.md`、`.pi/`、`.github/`、`apps/p4/docs/`、`packages/chord/docs/` 与该 tag 的发布产物形态。目录外链接只指向该 tag（正文引用通过 [`_evidence/render.md`](./_evidence/render.md) 的 `[E###]` 集中落址），因此可以独立发行，同时保留回到原始证据的路径。
+本语料对 Pi 的全部理解只从 [`earendil-works/pi`](https://github.com/earendil-works/pi/tree/v1.10.0) tag `v1.10.0` 的一手内容挖出：源码、`packages/coding-agent/docs/`、`AGENTS.md`、`CONTRIBUTING.md`、`.pi/`、`.github/`、`apps/p4/docs/`、`packages/chord/docs/` 与该 tag 的发布产物形态。目录外链接只指向该 tag（正文引用通过 [`_evidence/render.md`](./_evidence/render.md) 的 `[E###]` 集中落址），因此可以独立发行，同时保留回到原始证据的路径。
 
 ## 目录结构
 
@@ -66,4 +66,4 @@ node _digested/_evidence/tools/verify-evidence.mjs --corpus _pi_extension_agent_
 node _digested/_evidence/tools/check-prose.mjs --repo .
 ```
 
-`verify.mjs` 检查严格 UTF-8、单个结尾换行、Markdown 相对链接与锚点、目录 README、外链只指向 `v1.8.0` 的 Pi 仓库路径，SVG 图示的固有尺寸、无障碍元数据与正文引用完整性，以及正文里的空引用、编号 link label 与目标页一致、`[E###]` 存在且每条 claim 在其注册页被引用、重复事实计数（skill、prompt、check 步数）等于基线。它不核对远端来源内容，语义引文一致性由 `verify-evidence.mjs` 对照 tag `v1.8.0` 核验。
+`verify.mjs` 检查严格 UTF-8、单个结尾换行、Markdown 相对链接与锚点、目录 README、外链只指向 `v1.10.0` 的 Pi 仓库路径，SVG 图示的固有尺寸、无障碍元数据与正文引用完整性，以及正文里的空引用、编号 link label 与目标页一致、`[E###]` 存在且每条 claim 在其注册页被引用、重复事实计数（skill、prompt、check 步数）等于基线。它不核对远端来源内容，语义引文一致性由 `verify-evidence.mjs` 对照 tag `v1.10.0` 核验。

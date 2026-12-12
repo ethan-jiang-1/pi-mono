@@ -4,7 +4,7 @@
       "id": "E001",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "round-trip 测试断言持久化的 JSON 重放出相同的工具声明",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/test/system-prompt-updates.test.ts",
@@ -22,7 +22,7 @@
       "id": "E002",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "faux 的 deferred 状态记录请求模型、待取次数与取消标记",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/ai/src/providers/faux.ts",
@@ -40,7 +40,7 @@
       "id": "E003",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "faux 把工具调用参数按 token 尺寸分块流式推送",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/ai/src/providers/faux.ts",
@@ -58,7 +58,7 @@
       "id": "E004",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "faux 的流最终以完整的 assistant message 结算",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/ai/src/providers/faux.ts",
@@ -76,7 +76,7 @@
       "id": "E005",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "faux 在开始流之前通过 onResponse 回调报告状态与响应头",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/ai/src/providers/faux.ts",
@@ -94,7 +94,7 @@
       "id": "E006",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "faux 在 error/aborted 结算时推 error 事件并结束流，不再推 done",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/ai/src/providers/faux.ts",
@@ -112,7 +112,7 @@
       "id": "E007",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "faux 的模型定义带 maxTokens 上限（示例为 16384）",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/ai/src/providers/faux.ts",
@@ -130,7 +130,7 @@
       "id": "E008",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "SessionManager.open(path, sessionDir?, cwdOverride?) 打开既有会话",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/session-manager.ts",
@@ -148,7 +148,7 @@
       "id": "E009",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "导出会话未给路径时生成带时间戳的 JSONL 文件名",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/session-export.ts",
@@ -166,7 +166,7 @@
       "id": "E010",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "分享会话时把 session.jsonl 以 application/x-ndjson 上传",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/bug-report.ts",
@@ -184,7 +184,7 @@
       "id": "E011",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "migrateV1ToV2 就地补出 id/parentId 树结构",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/session-manager.ts",
@@ -202,7 +202,7 @@
       "id": "E012",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "测试 harness 的 sessionManager 选项用于续接会话或测试 resume",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/test/suite/harness.ts",
@@ -220,7 +220,7 @@
       "id": "E013",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "before_provider_request 钩子可以修改消息后交给模型",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/extensions/types.ts",
@@ -238,7 +238,7 @@
       "id": "E014",
       "page": "13_recorded_session_snapshots/research.md",
       "claim": "round-trip 测试断言工具声明在 JSON 往返后不变",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/test/system-prompt-updates.test.ts",
@@ -256,7 +256,7 @@
       "id": "E015",
       "page": "13_recorded_session_snapshots/research.md",
       "claim": "compaction entry 携带被压缩 system message 的重放状态",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/compaction/compaction.ts",
@@ -274,7 +274,7 @@
       "id": "E016",
       "page": "13_recorded_session_snapshots/research.md",
       "claim": "测试 harness 的选项覆盖 provider、模型与 settings",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/test/suite/harness.ts",
@@ -292,7 +292,7 @@
       "id": "E017",
       "page": "13_recorded_session_snapshots/research.md",
       "claim": "SessionManager.open 用路径打开会话，可覆盖 sessionDir 与 cwd",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/session-manager.ts",
@@ -310,7 +310,7 @@
       "id": "E018",
       "page": "13_recorded_session_snapshots/research.md",
       "claim": "每次 LLM 调用前的钩子可以改写 transcript 消息",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/extensions/types.ts",
@@ -328,7 +328,7 @@
       "id": "E019",
       "page": "13_recorded_session_snapshots/research.md",
       "claim": "emitBeforeProviderRequest 允许扩展替换或保留请求 payload",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/extensions/runner.ts",
@@ -346,7 +346,7 @@
       "id": "E020",
       "page": "13_recorded_session_snapshots/research.md",
       "claim": "SessionHeader 的 version 可缺省，缺省即 v1 旧会话",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/session-manager.ts",
@@ -364,7 +364,7 @@
       "id": "E021",
       "page": "13_recorded_session_snapshots/research.md",
       "claim": "导出未指定路径时用时间戳生成 session JSONL 文件名",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/session-export.ts",
@@ -382,7 +382,7 @@
       "id": "E022",
       "page": "13_recorded_session_snapshots/research.md",
       "claim": "斜杠命令参数解析按首个空白切分",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/src/modes/interactive/interactive-mode.ts",
@@ -400,7 +400,7 @@
       "id": "E023",
       "page": "13_recorded_session_snapshots/research.md",
       "claim": "bug-report 把临时目录里的 session.jsonl 打进诊断包",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/src/modes/interactive/session-share.ts",
@@ -418,7 +418,7 @@
       "id": "E024",
       "page": "13_recorded_session_snapshots/research.md",
       "claim": "分享包把 session.jsonl 作为 application/x-ndjson 上传",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/bug-report.ts",
@@ -436,7 +436,7 @@
       "id": "E025",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`CONTRIBUTING.md#L5-L11`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -454,7 +454,7 @@
       "id": "E026",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`CONTRIBUTING.md#L13-L19`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -472,7 +472,7 @@
       "id": "E027",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`CONTRIBUTING.md#L21-L34`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -490,7 +490,7 @@
       "id": "E028",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`CONTRIBUTING.md#L36-L48`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -508,7 +508,7 @@
       "id": "E029",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`CONTRIBUTING.md#L56-L71`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -526,7 +526,7 @@
       "id": "E030",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`issue-gate.yml#L3-L5`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/issue-gate.yml",
@@ -544,7 +544,7 @@
       "id": "E031",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`issue-gate.yml#L25-L33`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/issue-gate.yml",
@@ -562,7 +562,7 @@
       "id": "E032",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`issue-gate.yml#L102-L116`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/issue-gate.yml",
@@ -580,7 +580,7 @@
       "id": "E033",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`issue-gate.yml#L127-L158`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/issue-gate.yml",
@@ -598,7 +598,7 @@
       "id": "E034",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`pr-gate.yml#L3-L5`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/pr-gate.yml",
@@ -616,7 +616,7 @@
       "id": "E035",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`pr-gate.yml#L19-L29`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/pr-gate.yml",
@@ -634,7 +634,7 @@
       "id": "E036",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`pr-gate.yml#L101-L128`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/pr-gate.yml",
@@ -652,7 +652,7 @@
       "id": "E037",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`approve-contributor.yml#L3-L5`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/approve-contributor.yml",
@@ -670,7 +670,7 @@
       "id": "E038",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`approve-contributor.yml#L27-L60`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/approve-contributor.yml",
@@ -688,7 +688,7 @@
       "id": "E039",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`approve-contributor.yml#L133-L183`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/approve-contributor.yml",
@@ -706,7 +706,7 @@
       "id": "E040",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`issue-gate.yml#L43-L55`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/issue-gate.yml",
@@ -724,7 +724,7 @@
       "id": "E041",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`pr-gate.yml#L44-L56`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/pr-gate.yml",
@@ -742,7 +742,7 @@
       "id": "E042",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`AGENTS.md#L15-L31`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "AGENTS.md",
@@ -760,16 +760,16 @@
       "id": "E043",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`AGENTS.md#L51-L66`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "AGENTS.md",
           "locator": {
             "kind": "text",
-            "value": "## Commands - After code changes (not docs): `npm run check` (full output, no tail). Fix all errors, warnings, and infos before committing. Does not r"
+            "value": "## Commands - After code changes (not docs): `npm run check` (full output, no tail). Fix all errors, warnings, and infos"
           },
-          "quote": "## Commands - After code changes (not docs): `npm run check` (full output, no tail). Fix all errors, warnings, and infos before committing. Does not run tests. - `apps/p2` is outside the root check and the root tests. After p2 changes also run `cd apps/p2 && npm run check`; p2's suite is `cd apps/p2 && npm test` (TUI tests need Node 26, browser tests need `CHROMIUM_BIN`). - Run `npm run build` whenever something needs built output (`dist/`): tests or benchmarks that import built packages, Durable's workerd suite. The full suites of Chord and Durable need it: Chord's tests that start Node processes or bundle with esbuild load workspace packages from `dist/` (the rest run from source by its vitest config), and Durable imports pi-ai's `utils/*`, which have no source export. Never use it to type check or lint: that is `npm run check`, the preferred check. - Never run `npm test` unless requested by the user. - Never run the full vitest suite directly: it includes e2e tests that activate when endpoint/auth env vars are present. For all non-e2e tests, run `./test.sh` from the repo root. It runs `packages/*` only. Otherwise run specific tests from the package root: - Vitest: `node \"$(git rev-parse --show-toplevel)/node_modules/vitest/dist/cli.js\" --run test/specific.test.ts` - `packages/tui` (`node:test`): `node --test test/specific.test.ts` - If you create or modify a test file, run it and iterate on test or implementation until it passes. - For `packages/coding-agent/test/suite/`, use `test/suite/harness.ts` + the faux provider. No real provider APIs, keys, or paid tokens. - When regressions tests for fixing a github issue, add a comment with the github issue number next to the test. - For ad-hoc scripts, `write` them to a temp file (e.g. `/tmp`), run, edit if needed, remove when done. Don't embed multi-line scripts in `bash` commands. - Never commit unless the user asks. ## Dependency and Install Security",
-          "hintLine": 51,
+          "quote": "## Commands\n\n- After code changes (not docs): `npm run check` (full output, no tail). Fix all errors, warnings, and infos before committing. Does not run tests.\n- `apps/p2` is outside the root check and the root tests. After p2 changes also run `cd apps/p2 && npm run check`; p2's suite is `cd apps/p2 && npm test` (TUI tests need Node 26, browser tests need `CHROMIUM_BIN`).\n- A source checkout has no pi-env daemon binary: build it with `npm --prefix packages/env run build:daemon` (Cargo) before running p2 or its file completion tests, and again after changes to `packages/env/daemon`. Without it local sessions have no `@` file completion.\n- Run `npm run build` whenever something needs built output (`dist/`): tests or benchmarks that import built packages, Durable's workerd suite. The full suites of Chord and Durable need it: Chord's tests that start Node processes or bundle with esbuild load workspace packages from `dist/` (the rest run from source by its vitest config), and Durable imports pi-ai's `utils/*`, which have no source export. Never use it to type check or lint: that is `npm run check`, the preferred check.\n- Never run `npm test` unless requested by the user.\n- Never run the full vitest suite directly: it includes e2e tests that activate when endpoint/auth env vars are present. For all non-e2e tests, run `./test.sh` from the repo root. It runs `packages/*` only. Otherwise run specific tests from the package root:\n  - Vitest: `node \"$(git rev-parse --show-toplevel)/node_modules/vitest/dist/cli.js\" --run test/specific.test.ts`\n  - `packages/tui` (`node:test`): `node --test test/specific.test.ts`\n- If you create or modify a test file, run it and iterate on test or implementation until it passes.\n- For `packages/coding-agent/test/suite/`, use `test/suite/harness.ts` + the faux provider. No real provider APIs, keys, or paid tokens.\n- When regressions tests for fixing a github issue, add a comment with the github issue number next to the test.\n- For ad-hoc scripts, `write` them to a temp file (e.g. `/tmp`), run, edit if needed, remove when done. Don't embed multi-line scripts in `bash` commands.\n- Never commit unless the user asks.\n\n## Dependency and Install Security",
+          "hintLine": 52,
           "volatility": "high"
         }
       ]
@@ -778,7 +778,7 @@
       "id": "E044",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`AGENTS.md#L43-L50`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "AGENTS.md",
@@ -796,7 +796,7 @@
       "id": "E045",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`package.json#L20-L27`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "package.json",
@@ -814,7 +814,7 @@
       "id": "E046",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/check-pinned-deps.mjs#L4-L7`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-pinned-deps.mjs",
@@ -832,7 +832,7 @@
       "id": "E047",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/check-pinned-deps.mjs#L24-L34`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-pinned-deps.mjs",
@@ -850,7 +850,7 @@
       "id": "E048",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/check-pinned-deps.mjs#L40-L59`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-pinned-deps.mjs",
@@ -868,7 +868,7 @@
       "id": "E049",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/check-runtime-deps.mjs#L26-L43`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-runtime-deps.mjs",
@@ -886,7 +886,7 @@
       "id": "E050",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/check-runtime-deps.mjs#L45-L80`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-runtime-deps.mjs",
@@ -904,7 +904,7 @@
       "id": "E051",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/check-runtime-deps.mjs#L83-L123`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-runtime-deps.mjs",
@@ -922,7 +922,7 @@
       "id": "E052",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/generate-coding-agent-install-lock.mjs#L278-L375`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/generate-coding-agent-install-lock.mjs",
@@ -940,7 +940,7 @@
       "id": "E053",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/generate-coding-agent-install-lock.mjs#L429-L447`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/generate-coding-agent-install-lock.mjs",
@@ -958,7 +958,7 @@
       "id": "E054",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`.husky/pre-commit#L3-L17`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".husky/pre-commit",
@@ -976,7 +976,7 @@
       "id": "E055",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`.husky/pre-commit#L19-L35`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".husky/pre-commit",
@@ -994,7 +994,7 @@
       "id": "E056",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/check-lockfile-commit.mjs#L5-L6`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-lockfile-commit.mjs",
@@ -1012,7 +1012,7 @@
       "id": "E057",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/check-lockfile-commit.mjs#L77-L103`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-lockfile-commit.mjs",
@@ -1030,7 +1030,7 @@
       "id": "E058",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/check-lockfile-commit.mjs#L117-L120`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-lockfile-commit.mjs",
@@ -1048,7 +1048,7 @@
       "id": "E059",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`ci.yml#L30-L43`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/ci.yml",
@@ -1066,7 +1066,7 @@
       "id": "E060",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`ci.yml#L4-L9`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/ci.yml",
@@ -1084,7 +1084,7 @@
       "id": "E061",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`ci.yml#L14-L45`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/ci.yml",
@@ -1102,7 +1102,7 @@
       "id": "E062",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`package.json#L38-L42`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "package.json",
@@ -1120,7 +1120,7 @@
       "id": "E063",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`packages/agent/package.json#L19-L23`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/agent/package.json",
@@ -1138,7 +1138,7 @@
       "id": "E064",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`packages/coding-agent/package.json#L39-L47`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/package.json",
@@ -1156,7 +1156,7 @@
       "id": "E065",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`packages/tui/package.json#L7-L14`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/tui/package.json",
@@ -1174,7 +1174,7 @@
       "id": "E066",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`ci.yml#L47-L65`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/ci.yml",
@@ -1192,7 +1192,7 @@
       "id": "E067",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`test.sh#L4-L37`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "test.sh",
@@ -1210,7 +1210,7 @@
       "id": "E068",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`test.sh#L39-L64`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "test.sh",
@@ -1228,7 +1228,7 @@
       "id": "E069",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`env.yml#L6-L13`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/env.yml",
@@ -1246,7 +1246,7 @@
       "id": "E070",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`env.yml#L25-L72`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/env.yml",
@@ -1264,7 +1264,7 @@
       "id": "E071",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`env.yml#L74-L127`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/env.yml",
@@ -1282,7 +1282,7 @@
       "id": "E072",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`env.yml#L128-L200`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/env.yml",
@@ -1300,7 +1300,7 @@
       "id": "E073",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`nix.yml#L15-L40`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/nix.yml",
@@ -1318,7 +1318,7 @@
       "id": "E074",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`nix.yml#L120-L151`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/nix.yml",
@@ -1336,7 +1336,7 @@
       "id": "E075",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`npm-audit.yml#L3-L6`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/npm-audit.yml",
@@ -1354,7 +1354,7 @@
       "id": "E076",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`npm-audit.yml#L24-L31`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/npm-audit.yml",
@@ -1372,7 +1372,7 @@
       "id": "E077",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/npm-audit.mjs#L9-L21`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/npm-audit.mjs",
@@ -1390,7 +1390,7 @@
       "id": "E078",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/npm-audit.mjs#L43-L83`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/npm-audit.mjs",
@@ -1408,7 +1408,7 @@
       "id": "E079",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`packages/evals/README.md#L22-L35`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/evals/README.md",
@@ -1426,7 +1426,7 @@
       "id": "E080",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`packages/evals/package.json#L6-L12`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/evals/package.json",
@@ -1444,7 +1444,7 @@
       "id": "E081",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`build-binaries.yml#L131-L208`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/build-binaries.yml",
@@ -1462,7 +1462,7 @@
       "id": "E082",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/check-pinned-deps.mjs#L25-L39`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-pinned-deps.mjs",
@@ -1480,7 +1480,7 @@
       "id": "E083",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/check-pinned-deps.mjs#L48-L56`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-pinned-deps.mjs",
@@ -1498,7 +1498,7 @@
       "id": "E084",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "`packages/coding-agent` 的直接外部依赖以精确版本钉住（exact pin），不是 range",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/package.json",
@@ -1522,7 +1522,7 @@
       "id": "E085",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`package-lock.json#L1-L6`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "package-lock.json",
@@ -1540,7 +1540,7 @@
       "id": "E086",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`package-lock.json#L31-L42`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "package-lock.json",
@@ -1558,7 +1558,7 @@
       "id": "E087",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`ci.yml#L32-L34`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/ci.yml",
@@ -1576,7 +1576,7 @@
       "id": "E088",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/generate-coding-agent-install-lock.mjs#L84-L115`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/generate-coding-agent-install-lock.mjs",
@@ -1594,7 +1594,7 @@
       "id": "E089",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/generate-coding-agent-install-lock.mjs#L17-L19`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/generate-coding-agent-install-lock.mjs",
@@ -1612,7 +1612,7 @@
       "id": "E090",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/generate-coding-agent-install-lock.mjs#L320-L339`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/generate-coding-agent-install-lock.mjs",
@@ -1630,7 +1630,7 @@
       "id": "E091",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/release.mjs#L250-L263`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/release.mjs",
@@ -1648,7 +1648,7 @@
       "id": "E092",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`build-binaries.yml#L363-L376`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/build-binaries.yml",
@@ -1666,7 +1666,7 @@
       "id": "E093",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`ci.yml#L35-L45`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/ci.yml",
@@ -1684,7 +1684,7 @@
       "id": "E094",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`.pi/skills/release.md#L8-L16`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".pi/skills/release.md",
@@ -1702,7 +1702,7 @@
       "id": "E095",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`.pi/skills/release.md#L14-L35`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".pi/skills/release.md",
@@ -1720,7 +1720,7 @@
       "id": "E096",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/release.mjs#L216-L268`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/release.mjs",
@@ -1738,7 +1738,7 @@
       "id": "E097",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/release.mjs#L268-L292`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/release.mjs",
@@ -1756,7 +1756,7 @@
       "id": "E098",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`nix.yml#L3-L13`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/nix.yml",
@@ -1774,7 +1774,7 @@
       "id": "E099",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`nix.yml#L67-L83`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/nix.yml",
@@ -1792,7 +1792,7 @@
       "id": "E100",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`build-binaries.yml#L3-L16`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/build-binaries.yml",
@@ -1810,7 +1810,7 @@
       "id": "E101",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`build-binaries.yml#L52-L121`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/build-binaries.yml",
@@ -1828,7 +1828,7 @@
       "id": "E102",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`build-binaries.yml#L210-L301`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/build-binaries.yml",
@@ -1846,7 +1846,7 @@
       "id": "E103",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`build-binaries.yml#L312-L384`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/build-binaries.yml",
@@ -1864,7 +1864,7 @@
       "id": "E104",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/publish.mjs#L13-L28`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/publish.mjs",
@@ -1882,7 +1882,7 @@
       "id": "E105",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/publish-release-announcement.mjs#L70-L126`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/publish-release-announcement.mjs",
@@ -1900,7 +1900,7 @@
       "id": "E106",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/publish-release-announcement.mjs#L224-L240`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/publish-release-announcement.mjs",
@@ -1918,7 +1918,7 @@
       "id": "E107",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/publish-release-announcement.mjs#L254-L266`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/publish-release-announcement.mjs",
@@ -1936,7 +1936,7 @@
       "id": "E108",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`build-binaries.yml#L427-L455`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/build-binaries.yml",
@@ -1954,7 +1954,7 @@
       "id": "E109",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`build-binaries.yml#L457-L481`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/build-binaries.yml",
@@ -1972,7 +1972,7 @@
       "id": "E110",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`.pi/skills/release.md#L44-L50`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".pi/skills/release.md",
@@ -1980,7 +1980,7 @@
             "kind": "text",
             "value": "Use `npm_config_min_release_age=0` only for the release command. The repo's normal npm age gate can otherwise block the "
           },
-          "quote": "Use `npm_config_min_release_age=0` only for the release command. The repo's normal npm age gate can otherwise block the release lockfile refresh when the current workspace package version was published recently. Review any lockfile or install lock diffs the release creates before push. The release script pins the newest published model catalog for Nix (`nix/model-catalog.json`) and builds the checkout with it as the Nix build does (it fails if that catalog predates main's model changes; publish one first), bumps all package versions, updates changelogs, regenerates release artifacts, runs `npm run check`, commits `Release vX.Y.Z`, tags `vX.Y.Z`, adds fresh `## [Unreleased]` changelog sections, commits `Add [Unreleased] section for next cycle`, then pushes `main` and the tag. Do not rerun the release script after a tag was pushed. 4. **CI verifies and announces the npm release**: pushing the `vX.Y.Z` tag triggers `.github/workflows/build-binaries.yml`. The `publish-npm` job uses npm trusted publishing through GitHub Actions OIDC with environment `npm-publish`; no local `npm publish`, `npm whoami`, OTP, or WebAuthn flow is required. After publishing, `announce-pi-dev-release` verifies every public workspace package resolves at the exact release version and that its npm tarball is available, then writes the verified release marker to R2. `pi.dev/api/latest-version` reads that marker; it must never announce a release from npm before this job succeeds. 5. **CI builds the Nix release**: the tag push also triggers `.github/workflows/nix.yml`, which builds the tagged flake on Linux and macOS and then fast-forwards the `stable` branch to the release commit. `nix run github:earendil-works/pi/stable` runs the latest release. If the Nix build fails, `stable` stays on the previous release; the tag cannot be fixed, so fix `main` and ship the fix in the next release.",
+          "quote": "Use `npm_config_min_release_age=0` only for the release command. The repo's normal npm age gate can otherwise block the release lockfile refresh when the current workspace package version was published recently. Review any lockfile or install lock diffs the release creates before push.\n\n   The release script pins the newest published model catalog for Nix (`nix/model-catalog.json`) and builds the checkout with it as the Nix build does (it fails if that catalog predates main's model changes; publish one first), bumps all package versions, updates changelogs, regenerates release artifacts, runs `npm run check`, commits `Release vX.Y.Z`, tags `vX.Y.Z`, adds fresh `## [Unreleased]` changelog sections, commits `Add [Unreleased] section for next cycle`, then pushes `main` and the tag. Do not rerun the release script after a tag was pushed.",
           "hintLine": 44,
           "volatility": "high"
         }
@@ -1990,7 +1990,7 @@
       "id": "E111",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/publish.mjs#L44-L53`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/publish.mjs",
@@ -2008,7 +2008,7 @@
       "id": "E112",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/publish-release-announcement.mjs#L291-L329`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/publish-release-announcement.mjs",
@@ -2026,7 +2026,7 @@
       "id": "E113",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`nix.yml#L135-L151`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/nix.yml",
@@ -2044,7 +2044,7 @@
       "id": "E114",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`.pi/skills/release.md#L47-L50`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".pi/skills/release.md",
@@ -2052,8 +2052,8 @@
             "kind": "text",
             "value": "4. **CI verifies and announces the npm release**: pushing the `vX.Y.Z` tag triggers `.github/workflows/build-binaries.ym"
           },
-          "quote": "4. **CI verifies and announces the npm release**: pushing the `vX.Y.Z` tag triggers `.github/workflows/build-binaries.yml`. The `publish-npm` job uses npm trusted publishing through GitHub Actions OIDC with environment `npm-publish`; no local `npm publish`, `npm whoami`, OTP, or WebAuthn flow is required. After publishing, `announce-pi-dev-release` verifies every public workspace package resolves at the exact release version and that its npm tarball is available, then writes the verified release marker to R2. `pi.dev/api/latest-version` reads that marker; it must never announce a release from npm before this job succeeds. 5. **CI builds the Nix release**: the tag push also triggers `.github/workflows/nix.yml`, which builds the tagged flake on Linux and macOS and then fast-forwards the `stable` branch to the release commit. `nix run github:earendil-works/pi/stable` runs the latest release. If the Nix build fails, `stable` stays on the previous release; the tag cannot be fixed, so fix `main` and ship the fix in the next release.",
-          "hintLine": 47,
+          "quote": "4. **CI verifies and announces the npm release**: pushing the `vX.Y.Z` tag triggers `.github/workflows/build-binaries.yml`. The `publish-npm` job uses npm trusted publishing through GitHub Actions OIDC with environment `npm-publish`; no local `npm publish`, `npm whoami`, OTP, or WebAuthn flow is required. After publishing, `announce-pi-dev-release` verifies every public workspace package resolves at the exact release version and that its npm tarball is available, then writes the verified release marker to R2. `pi.dev/api/latest-version` reads that marker; it must never announce a release from npm before this job succeeds.\n\n   Once `@earendil-works/pi-env@X.Y.Z` is on npm, move the macOS app's pi-env daemon pins to it, so p4-mac packages the new daemons: on a Mac, follow the header of `apps/p4-mac/scripts/pi-env-daemons.txt` (`npm pack`, then `scripts/pi-env-daemons.sh` on the unpacked package, under a `version X.Y.Z` line), commit `fix(p4-mac): pi-env's daemons pinned to X.Y.Z` and push. Until then p4-mac keeps packaging the previous release's daemons; nothing fails.\n\n5. **CI builds the Nix release**: the tag push also triggers `.github/workflows/nix.yml`, which builds the tagged flake on Linux and macOS and then fast-forwards the `stable` branch to the release commit. `nix run github:earendil-works/pi/stable` runs the latest release. If the Nix build fails, `stable` stays on the previous release; the tag cannot be fixed, so fix `main` and ship the fix in the next release.",
+          "hintLine": 48,
           "volatility": "high"
         }
       ]
@@ -2062,7 +2062,7 @@
       "id": "E115",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`build-binaries.yml#L279-L293`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/build-binaries.yml",
@@ -2080,7 +2080,7 @@
       "id": "E116",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`publish-model-catalog.yml#L1-L33`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/publish-model-catalog.yml",
@@ -2098,7 +2098,7 @@
       "id": "E117",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`publish-model-catalog.yml#L38-L75`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/publish-model-catalog.yml",
@@ -2116,7 +2116,7 @@
       "id": "E118",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`publish-model-catalog.yml#L41-L81`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/publish-model-catalog.yml",
@@ -2134,7 +2134,7 @@
       "id": "E119",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/publish-model-catalog.mjs#L25-L34`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/publish-model-catalog.mjs",
@@ -2152,7 +2152,7 @@
       "id": "E120",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/publish-model-catalog.mjs#L290-L324`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/publish-model-catalog.mjs",
@@ -2170,7 +2170,7 @@
       "id": "E121",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`check-lockfile-commit.mjs#L77-L120`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-lockfile-commit.mjs",
@@ -2188,7 +2188,7 @@
       "id": "E122",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`ci.yml#L13-L65`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/ci.yml",
@@ -2206,7 +2206,7 @@
       "id": "E123",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/check-pinned-deps.mjs#L25-L56`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-pinned-deps.mjs",
@@ -2224,7 +2224,7 @@
       "id": "E124",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`build-binaries.yml#L427-L481`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/build-binaries.yml",
@@ -2242,7 +2242,7 @@
       "id": "E125",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/publish-release-announcement.mjs#L105-L126`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/publish-release-announcement.mjs",
@@ -2260,7 +2260,7 @@
       "id": "E126",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`publish-model-catalog.yml#L74-L147`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/publish-model-catalog.yml",
@@ -2278,7 +2278,7 @@
       "id": "E127",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/check-entry-graphs.mjs#L4-L12`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-entry-graphs.mjs",
@@ -2296,7 +2296,7 @@
       "id": "E128",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/check-entry-graphs.mjs#L11-L12`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-entry-graphs.mjs",
@@ -2314,7 +2314,7 @@
       "id": "E129",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/check-entry-graphs.mjs#L20-L30`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-entry-graphs.mjs",
@@ -2332,7 +2332,7 @@
       "id": "E130",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/check-entry-graphs.mjs#L53-L74`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-entry-graphs.mjs",
@@ -2350,7 +2350,7 @@
       "id": "E131",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/check-entry-graphs.mjs#L32-L50`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-entry-graphs.mjs",
@@ -2368,7 +2368,7 @@
       "id": "E132",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/check-entry-graphs.mjs#L107-L147`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-entry-graphs.mjs",
@@ -2386,7 +2386,7 @@
       "id": "E133",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/durable/package.json#L8-L69`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/durable/package.json",
@@ -2404,7 +2404,7 @@
       "id": "E134",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/chord/package.json#L8-L34`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/chord/package.json",
@@ -2422,7 +2422,7 @@
       "id": "E135",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/durable/test/storage-runtime-boundary.test.ts#L25-L47`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/durable/test/storage-runtime-boundary.test.ts",
@@ -2440,7 +2440,7 @@
       "id": "E136",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：browser smoke：durable 与选择性 provider",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-browser-smoke.mjs",
@@ -2458,7 +2458,7 @@
       "id": "E137",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/durable-browser-smoke-entry.ts#L1-L8`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/durable-browser-smoke-entry.ts",
@@ -2476,7 +2476,7 @@
       "id": "E138",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/agent-treeshake-smoke-entry.ts#L1-L13`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/agent-treeshake-smoke-entry.ts",
@@ -2494,7 +2494,7 @@
       "id": "E139",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/check-runtime-deps.mjs#L26-L43`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-runtime-deps.mjs",
@@ -2512,7 +2512,7 @@
       "id": "E140",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/check-runtime-deps.mjs#L45-L80`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-runtime-deps.mjs",
@@ -2530,7 +2530,7 @@
       "id": "E141",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/check-runtime-deps.mjs#L105-L123`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-runtime-deps.mjs",
@@ -2548,7 +2548,7 @@
       "id": "E142",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/check-runtime-deps.test.mjs#L27-L34`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-runtime-deps.test.mjs",
@@ -2566,7 +2566,7 @@
       "id": "E143",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/check-runtime-deps.test.mjs#L57-L71`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-runtime-deps.test.mjs",
@@ -2584,7 +2584,7 @@
       "id": "E144",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/check-runtime-deps.test.mjs#L89-L100`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-runtime-deps.test.mjs",
@@ -2602,7 +2602,7 @@
       "id": "E145",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/check-runtime-deps.test.mjs#L73-L87`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-runtime-deps.test.mjs",
@@ -2620,7 +2620,7 @@
       "id": "E146",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/agent/src/types.ts#L193-L224`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/agent/src/types.ts",
@@ -2638,7 +2638,7 @@
       "id": "E147",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/agent/src/agent-loop.ts#L377-L407`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/agent/src/agent-loop.ts",
@@ -2656,7 +2656,7 @@
       "id": "E148",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/ai/src/types.ts#L748-L772`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/ai/src/types.ts",
@@ -2674,7 +2674,7 @@
       "id": "E149",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/ai/src/utils/transcript.ts#L25-L33`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/ai/src/utils/transcript.ts",
@@ -2692,7 +2692,7 @@
       "id": "E150",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/ai/src/utils/transcript.ts#L57-L65`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/ai/src/utils/transcript.ts",
@@ -2710,7 +2710,7 @@
       "id": "E151",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/ai/src/utils/transcript.ts#L68-L120`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/ai/src/utils/transcript.ts",
@@ -2728,7 +2728,7 @@
       "id": "E152",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/ai/src/api/transform-messages.ts#L59-L74`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/ai/src/api/transform-messages.ts",
@@ -2746,7 +2746,7 @@
       "id": "E153",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/ai/src/api/transform-messages.ts#L92-L145`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/ai/src/api/transform-messages.ts",
@@ -2764,7 +2764,7 @@
       "id": "E154",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/ai/test/transform-messages-copilot-openai-to-anthropic.test.ts#L49-L88`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/ai/test/transform-messages-copilot-openai-to-anthropic.test.ts",
@@ -2782,7 +2782,7 @@
       "id": "E155",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/ai/test/transform-messages-copilot-openai-to-anthropic.test.ts#L96-L151`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/ai/test/transform-messages-copilot-openai-to-anthropic.test.ts",
@@ -2800,7 +2800,7 @@
       "id": "E156",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/agent/src/agent-loop.ts#L694-L705`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/agent/src/agent-loop.ts",
@@ -2818,7 +2818,7 @@
       "id": "E157",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/agent/src/agent-loop.ts#L820-L940`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/agent/src/agent-loop.ts",
@@ -2836,7 +2836,7 @@
       "id": "E158",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/agent/src/agent-loop.ts#L586-L660`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/agent/src/agent-loop.ts",
@@ -2854,7 +2854,7 @@
       "id": "E159",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/agent/test/agent-loop.test.ts#L627-L719`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/agent/test/agent-loop.test.ts",
@@ -2872,7 +2872,7 @@
       "id": "E160",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/agent/test/agent-loop.test.ts#L826-L906`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/agent/test/agent-loop.test.ts",
@@ -2890,7 +2890,7 @@
       "id": "E161",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/ai/src/types.ts#L753-L785`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/ai/src/types.ts",
@@ -2908,7 +2908,7 @@
       "id": "E162",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/ai/test/faux-provider.test.ts#L457-L531`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/ai/test/faux-provider.test.ts",
@@ -2926,7 +2926,7 @@
       "id": "E163",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/ai/test/faux-provider.test.ts#L533-L605`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/ai/test/faux-provider.test.ts",
@@ -2944,7 +2944,7 @@
       "id": "E164",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/agent/test/agent.test.ts#L487-L550`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/agent/test/agent.test.ts",
@@ -2962,7 +2962,7 @@
       "id": "E165",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/agent/test/agent.test.ts#L376-L447`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/agent/test/agent.test.ts",
@@ -2980,7 +2980,7 @@
       "id": "E166",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/chord/README.md#L3-L8`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/chord/README.md",
@@ -2998,7 +2998,7 @@
       "id": "E167",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/chord/README.md#L44-L74`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/chord/README.md",
@@ -3016,7 +3016,7 @@
       "id": "E168",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/chord/README.md#L78-L80`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/chord/README.md",
@@ -3034,7 +3034,7 @@
       "id": "E169",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/chord/test/boundary.test.ts#L10-L33`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/chord/test/boundary.test.ts",
@@ -3052,7 +3052,7 @@
       "id": "E170",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/telemetry/README.md#L3-L13`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/telemetry/README.md",
@@ -3070,7 +3070,7 @@
       "id": "E171",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/telemetry/README.md#L118-L132`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/telemetry/README.md",
@@ -3088,7 +3088,7 @@
       "id": "E172",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/telemetry/src/testing/conformance.ts#L60-L84`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/telemetry/src/testing/conformance.ts",
@@ -3106,7 +3106,7 @@
       "id": "E173",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/telemetry/src/testing/conformance.ts#L184-L244`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/telemetry/src/testing/conformance.ts",
@@ -3124,7 +3124,7 @@
       "id": "E174",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/telemetry/src/testing/conformance.ts#L246-L313`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/telemetry/src/testing/conformance.ts",
@@ -3142,7 +3142,7 @@
       "id": "E175",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/telemetry/README.md#L385-L391`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/telemetry/README.md",
@@ -3160,7 +3160,7 @@
       "id": "E176",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/durable/README.md#L1-L7`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/durable/README.md",
@@ -3178,7 +3178,7 @@
       "id": "E177",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/durable/README.md#L69-L99`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/durable/README.md",
@@ -3196,7 +3196,7 @@
       "id": "E178",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/durable/README.md#L145-L162`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/durable/README.md",
@@ -3214,16 +3214,16 @@
       "id": "E179",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/durable/README.md#L535-L567`",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/durable/README.md",
           "locator": {
             "kind": "text",
-            "value": "It behaves like any other input"
+            "value": "It behaves like any other input: it starts a run, steers, follows up, or rejects, and is answered. While queued, its inb"
           },
-          "quote": "It behaves like any other input: it starts a run, steers, follows up, or rejects, and is answered. While queued, its inbox item carries the entry. The kind must not start with `pi.`.",
-          "hintLine": 535,
+          "quote": "It behaves like any other input: it starts a run, steers, follows up, or rejects, and is answered. While queued, its inbox item carries the entry. Kinds starting with `pi.` are reserved for pi core (Durable and the pi app built on it) by convention; name yours under a prefix of your own.",
+          "hintLine": 697,
           "volatility": "high"
         }
       ]
@@ -3232,7 +3232,7 @@
       "id": "E180",
       "page": "12_pi_philosophy/review.md",
       "claim": "新贡献者的 issue/PR 默认自动关闭，维护者按节奏复审重开",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -3250,7 +3250,7 @@
       "id": "E181",
       "page": "12_pi_philosophy/review.md",
       "claim": "较大的设计变更走 RFC，公开的只是一部分",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -3268,7 +3268,7 @@
       "id": "E182",
       "page": "12_pi_philosophy/review.md",
       "claim": "根的 check 命令串起 biome、依赖、类型、入口图、install-lock 与 browser smoke",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "package.json",
@@ -3286,7 +3286,7 @@
       "id": "E183",
       "page": "12_pi_philosophy/review.md",
       "claim": "release 脚本在收尾时把 [Unreleased] 段落改名并输出提示",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/release.mjs",
@@ -3304,7 +3304,7 @@
       "id": "E184",
       "page": "12_pi_philosophy/review.md",
       "claim": "主 CI 的 build-check-test 在单个 Linux runner 上跑 checkout/build/check/test",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/ci.yml",
@@ -3322,7 +3322,7 @@
       "id": "E185",
       "page": "12_pi_philosophy/review.md",
       "claim": "issue 量超过维护者能实时负责的量，是自动关闭的政策理由",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -3340,7 +3340,7 @@
       "id": "E186",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：issue 分析 prompt",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".pi/prompts/is.md",
@@ -3358,7 +3358,7 @@
       "id": "E187",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：issue-analysis 工作流",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/issue-analysis.yml",
@@ -3376,7 +3376,7 @@
       "id": "E188",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：输出",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/issue-analysis.yml",
@@ -3394,7 +3394,7 @@
       "id": "E189",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：import-repro 扩展",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".pi/extensions/import-repro.ts",
@@ -3412,7 +3412,7 @@
       "id": "E190",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：入口图检查",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-entry-graphs.mjs",
@@ -3430,7 +3430,7 @@
       "id": "E191",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：当前预算",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-entry-graphs.mjs",
@@ -3448,7 +3448,7 @@
       "id": "E192",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：#6363 回归测试",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/test/suite/regressions/6363-agent-settled-event.test.ts",
@@ -3466,7 +3466,7 @@
       "id": "E193",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：agent_end handler 排入 follow-up",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/test/suite/regressions/6363-agent-settled-event.test.ts",
@@ -3484,7 +3484,7 @@
       "id": "E194",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：waitForIdle",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/test/suite/regressions/6363-agent-settled-event.test.ts",
@@ -3502,7 +3502,7 @@
       "id": "E195",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：faux harness",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/test/suite/harness.ts",
@@ -3510,8 +3510,8 @@
             "kind": "text",
             "value": "export async function createHarness(options: HarnessOptions = {}): Promise<Harness> { const tempDir = createTempDir(); c"
           },
-          "quote": "export async function createHarness(options: HarnessOptions = {}): Promise<Harness> { const tempDir = createTempDir(); const fauxProvider: FauxProviderRegistration = registerFauxProvider({ provider: options.provider, models: options.models, }); fauxProvider.setResponses([]); const model = fauxProvider.getModel(); const toolMap = options.tools ? Object.fromEntries(options.tools.map((tool) => [tool.name, tool])) : undefined; const withConfiguredAuth = options.withConfiguredAuth ?? true; const extensionRunnerRef: { current?: ExtensionRunner } = {}; const sessionManager = options.sessionManager ?? SessionManager.inMemory(); const settingsManager = SettingsManager.inMemory(options.settings); const authStorage = AuthStorage.inMemory(); if (withConfiguredAuth) { await authStorage.modify(model.provider, async () => ({ type: \"api_key\", key: \"faux-key\" })); } const modelsPath = options.modelsJson === undefined ? undefined : join(tempDir, \"models.json\"); if (modelsPath) writeFileSync(modelsPath, JSON.stringify(options.modelsJson)); const modelRegistry = modelsPath ? await createModelRegistry(authStorage, modelsPath) : await createInMemoryModelRegistry(authStorage); if (withConfiguredAuth) { modelRegistry.registerProvider(model.provider, { baseUrl: model.baseUrl, apiKey: \"faux-key\", api: fauxProvider.api, models: fauxProvider.models.map((registeredModel) => ({ id: registeredModel.id, name: registeredModel.name, api: registeredModel.api, reasoning: registeredModel.reasoning, input: registeredModel.input, inputLimits: registeredModel.inputLimits, cost: registeredModel.cost, contextWindow: registeredModel.contextWindow, maxTokens: registeredModel.maxTokens, baseUrl: registeredModel.baseUrl, })), }); } const agent = new Agent({ getApiKey: () => (withConfiguredAuth ? \"faux-key\" : undefined), streamFn: streamSimple, initialState: { model, systemPrompt: \"\", tools: [], }, convertToLlm, onPayload: async (payload) => { const runner = extensionRunnerRef.current; if (!runner?.hasHandlers(\"before_provider_request\")) { return payload; } return runner.emitBeforeProviderRequest(payload); }, onResponse: async (response) => { const runner = extensionRunnerRef.current; if (!runner?.hasHandlers(\"after_provider_response\")) { return; } await runner.emit({ type: \"after_provider_response\", status: response.status, headers: response.headers, }); }, transformContext: async (messages: AgentMessage[]) => { const runner = extensionRunnerRef.current; if (!runner) return messages; return runner.emitContext(messages); }, }); const extensionsResult = options.extensionFactories ? await createTestExtensionsResult(options.extensionFactories, tempDir) : undefined; const resourceLoader = options.resourceLoader ?? createTestResourceLoader(extensionsResult ? { extensionsResult } : undefined); const session = new AgentSession({ agent, sessionManager, settingsManager, cwd: tempDir, modelRuntime: getModelRuntime(modelRegistry), resourceLoader, baseToolsOverride: toolMap, initialActiveToolNames: options.initialActiveToolNames, usesDefaultTools: options.initialActiveToolNames === undefined, allowedToolNames: options.allowedToolNames, excludedToolNames: options.excludedToolNames, extensionRunnerRef, }); const events: AgentSessionEvent[] = [];",
-          "hintLine": 150,
+          "quote": "export async function createHarness(options: HarnessOptions = {}): Promise<Harness> {\n\tconst tempDir = createTempDir();\n\tconst fauxProvider: FauxProviderRegistration = registerFauxProvider({\n\t\tprovider: options.provider,\n\t\tmodels: options.models,\n\t});\n\tfauxProvider.setResponses([]);\n\tconst model = fauxProvider.getModel();\n\tconst toolMap = options.tools ? Object.fromEntries(options.tools.map((tool) => [tool.name, tool])) : undefined;\n\tconst withConfiguredAuth = options.withConfiguredAuth ?? true;\n\tconst extensionRunnerRef: { current?: ExtensionRunner } = {};\n\n\tconst sessionManager = options.sessionManager ?? SessionManager.inMemory();\n\tconst settingsManager = SettingsManager.inMemory(options.settings);\n\n\tconst authStorage = AuthStorage.inMemory();\n\tif (withConfiguredAuth) {\n\t\tawait authStorage.modify(model.provider, async () => ({ type: \"api_key\", key: \"faux-key\" }));\n\t}\n\tconst modelsPath = options.modelsJson === undefined ? undefined : join(tempDir, \"models.json\");\n\tif (modelsPath) writeFileSync(modelsPath, JSON.stringify(options.modelsJson));\n\tconst modelRegistry = modelsPath\n\t\t? await createModelRegistry(authStorage, modelsPath)\n\t\t: await createInMemoryModelRegistry(authStorage);\n\tif (withConfiguredAuth) {\n\t\tmodelRegistry.registerProvider(model.provider, {\n\t\t\tbaseUrl: model.baseUrl,\n\t\t\tapiKey: \"faux-key\",\n\t\t\tapi: fauxProvider.api,\n\t\t\tmodels: fauxProvider.models.map((registeredModel) => ({\n\t\t\t\tid: registeredModel.id,\n\t\t\t\tname: registeredModel.name,\n\t\t\t\tapi: registeredModel.api,\n\t\t\t\treasoning: registeredModel.reasoning,\n\t\t\t\tinput: registeredModel.input,\n\t\t\t\tinputLimits: registeredModel.inputLimits,\n\t\t\t\tcost: registeredModel.cost,\n\t\t\t\tcontextWindow: registeredModel.contextWindow,\n\t\t\t\tmaxTokens: registeredModel.maxTokens,\n\t\t\t\tbaseUrl: registeredModel.baseUrl,\n\t\t\t\trank: registeredModel.rank,\n\t\t\t\tlabel: registeredModel.label,\n\t\t\t})),\n\t\t});\n\t}\n\n\tconst agent = new Agent({\n\t\tgetApiKey: () => (withConfiguredAuth ? \"faux-key\" : undefined),\n\t\tstreamFn: streamSimple,\n\t\tinitialState: {\n\t\t\tmodel,\n\t\t\tsystemPrompt: \"\",\n\t\t\ttools: [],\n\t\t},\n\t\tconvertToLlm,\n\t\tonPayload: async (payload) => {\n\t\t\tconst runner = extensionRunnerRef.current;\n\t\t\tif (!runner?.hasHandlers(\"before_provider_request\")) {\n\t\t\t\treturn payload;\n\t\t\t}\n\t\t\treturn runner.emitBeforeProviderRequest(payload);\n\t\t},\n\t\tonResponse: async (response) => {\n\t\t\tconst runner = extensionRunnerRef.current;\n\t\t\tif (!runner?.hasHandlers(\"after_provider_response\")) {\n\t\t\t\treturn;\n\t\t\t}\n\t\t\tawait runner.emit({\n\t\t\t\ttype: \"after_provider_response\",\n\t\t\t\tstatus: response.status,\n\t\t\t\theaders: response.headers,\n\t\t\t});\n\t\t},\n\t\ttransformContext: async (messages: AgentMessage[]) => {\n\t\t\tconst runner = extensionRunnerRef.current;\n\t\t\tif (!runner) return messages;\n\t\t\treturn runner.emitContext(messages);\n\t\t},\n\t});\n\tconst extensionsResult = options.extensionFactories\n\t\t? await createTestExtensionsResult(options.extensionFactories, tempDir)\n\t\t: undefined;\n\tconst resourceLoader =\n\t\toptions.resourceLoader ?? createTestResourceLoader(extensionsResult ? { extensionsResult } : undefined);\n\n\tconst session = new AgentSession({\n\t\tagent,\n\t\tsessionManager,\n\t\tsettingsManager,\n\t\tcwd: tempDir,\n\t\tmodelRuntime: getModelRuntime(modelRegistry),\n\t\tresourceLoader,\n\t\tbaseToolsOverride: toolMap,\n\t\tinitialActiveToolNames: options.initialActiveToolNames,\n\t\tusesDefaultTools: options.initialActiveToolNames === undefined,\n\t\tallowedToolNames: options.allowedToolNames,\n\t\texcludedToolNames: options.excludedToolNames,\n\t\textensionRunnerRef,\n\t});\n\n\tconst events: AgentSessionEvent[] = [];",
+          "hintLine": 151,
           "volatility": "high"
         }
       ]
@@ -3520,7 +3520,7 @@
       "id": "E196",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：扩展案例",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/evals/evals/extensions.docs.eval.ts",
@@ -3538,7 +3538,7 @@
       "id": "E197",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：任务计划",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/evals/src/plan.ts",
@@ -3556,7 +3556,7 @@
       "id": "E198",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：pair resolution",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/evals/src/report.ts",
@@ -3574,7 +3574,7 @@
       "id": "E199",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：测试",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/evals/test/comparison.test.ts",
@@ -3592,7 +3592,7 @@
       "id": "E200",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：零分测试",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/evals/test/report.test.ts",
@@ -3610,7 +3610,7 @@
       "id": "E201",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：release 脚本",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/release.mjs",
@@ -3628,7 +3628,7 @@
       "id": "E202",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：tag publish job",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": ".github/workflows/build-binaries.yml",
@@ -3646,7 +3646,7 @@
       "id": "E203",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：README",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "README.md",
@@ -3664,7 +3664,7 @@
       "id": "E204",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：publish helper",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/publish.mjs",
@@ -3682,7 +3682,7 @@
       "id": "E205",
       "page": "12_pi_philosophy/research.md",
       "claim": "证据：README:15–21",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "README.md",
@@ -3700,7 +3700,7 @@
       "id": "E206",
       "page": "12_pi_philosophy/research.md",
       "claim": "证据：CONTRIBUTING:7–11",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -3718,7 +3718,7 @@
       "id": "E207",
       "page": "12_pi_philosophy/research.md",
       "claim": "证据：README:21",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "README.md",
@@ -3736,7 +3736,7 @@
       "id": "E208",
       "page": "12_pi_philosophy/research.md",
       "claim": "证据：AgentSession:1918–1943",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/agent-session.ts",
@@ -3754,7 +3754,7 @@
       "id": "E209",
       "page": "12_pi_philosophy/research.md",
       "claim": "证据：reload 重绑定按 _extensionsBound 重发 session_start:3867–3872",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/agent-session.ts",
@@ -3772,7 +3772,7 @@
       "id": "E210",
       "page": "12_pi_philosophy/research.md",
       "claim": "证据：package.json:20–27",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "package.json",
@@ -3790,7 +3790,7 @@
       "id": "E211",
       "page": "12_pi_philosophy/research.md",
       "claim": "证据：tsconfig:56–57",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "tsconfig.json",
@@ -3808,7 +3808,7 @@
       "id": "E212",
       "page": "12_pi_philosophy/research.md",
       "claim": "证据：runtime-deps 负例测试:27–34",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "scripts/check-runtime-deps.test.mjs",
@@ -3826,16 +3826,16 @@
       "id": "E213",
       "page": "12_pi_philosophy/research.md",
       "claim": "证据：settings:44",
-      "checkedAt": "v1.8.0",
+      "checkedAt": "v1.10.0",
       "sources": [
         {
           "path": "packages/coding-agent/docs/settings.md",
           "locator": {
             "kind": "text",
-            "value": "| `codemode.inlineBudget` | number | `3000` | Estimated tokens (characters / 4) the `codemode` tool's description may sp"
+            "value": "| `codemode.inlineBudget` | number | `0` | Estimated tokens (characters / 4) the `codemode` prompt section may spend on "
           },
-          "quote": "| `codemode.inlineBudget` | number | `3000` | Estimated tokens (characters / 4) the `codemode` tool's description may spend on tool declarations. Tools that do not fit are left out and found with `searchTools()`. `0` lists only namespaces. |",
-          "hintLine": 44,
+          "quote": "| `codemode.inlineBudget` | number | `0` | Estimated tokens (characters / 4) the `codemode` prompt section may spend on tool declarations. Tools that do not fit are named, or only their namespace is listed, and scripts look up their APIs with `api()`. |",
+          "hintLine": 47,
           "volatility": "high"
         }
       ]

@@ -62,7 +62,7 @@ re-pin 的**机械替换部分**只改了 362 条外链的 tag 段，并修掉�
 
 ## 结构约束
 
-- 正文结构规则由 [`verify.mjs`](../verify.mjs) 强制：严格 UTF-8、恰好一个结尾换行、语料内相对链接与锚点有效、外链只指向当前基线 tag 的 Pi 仓库路径（`BASELINE_TAG`，见 `verify.mjs`）、每个目录有 README、SVG 图示的固有尺寸与无障碍元数据、图示与正文引用双向完整；另检查空引用、链接 label 与目标编号一致、claim 覆盖与 skill 计数。
+- 正文结构规则由 [`verify.mjs`](../verify.mjs) 强制：严格 UTF-8、恰好一个结尾换行、语料内相对链接与锚点有效、外链只指向当前基线 tag 的 Pi 仓库路径（`BASELINE_TAG`，见 `verify.mjs`）、每个目录有 README、SVG 图示的固有尺寸与无障碍元数据、图示与正文引用双向完整；另检查空引用、链接 label 与目标编号一致、claim 覆盖与重复事实计数（skill、prompt、check 步数）。
 - `verify.mjs` **不核对远端内容**：它无法发现"链接指向的文件在上游被改名/删除"或"引文与 tag 不符"。本轮 6 处结构性越界锚点与 21 处内容性漂移都属于这一类，必须靠对 tag 的静态核对发现。
 - 每卷的图示由该卷自己的 `figures/README.md` 清单管理（文件与对应正文页），不跨卷共享图。
 - 陈述四分类（运行时事实／主仓要求／扩展仓建议／仓库自定）由正文维护，机器不可校验。
@@ -457,8 +457,8 @@ re-pin 的**机械替换部分**只改了 362 条外链的 tag 段，并修掉�
 
 ### 三、结构门禁
 
-- `verify.mjs` 新增四类检查：空引用、编号 link label 与目标页一致、`[E###]` 存在且每条 claim 在其注册页被引用、skill 计数等于基线 5。
-- `verify.test.mjs` 为这些检查加了五个拒绝用例（空引用、错 label、未知 claim、死 claim、错 skill 计数）。
+- `verify.mjs` 新增四类检查：空引用、编号 link label 与目标页一致、`[E###]` 存在且每条 claim 在其注册页被引用、重复事实计数等于基线（skill 5、prompt 7、check 9 步；计数为 1 的泛指不计入）。
+- `verify.test.mjs` 为这些检查加了七个拒绝用例（空引用、错 label、未知 claim、死 claim、错 skill 计数、错 prompt 计数、错 check 步数）。
 - 台账：145 条 / 430 源，`verify-evidence.mjs` 0 stale；`verify.mjs` 95 文件全绿；`verify.test.mjs` 全绿；`check-prose.mjs` 0 违规。
 
 ### 四、re-pin 勘察（未执行）

@@ -154,5 +154,25 @@ function mutate(name, fn) {
 	assert.ok(errors.some((e) => e.includes("skill count 四 (4) does not match baseline 5")), `expected skill-count rejection, got: ${errors.join("; ")}`);
 }
 
+// 13. Stale prompt count is rejected.
+{
+	const dir = mutate("prompt-count", (d) => {
+		const file = join(d, "03-repo-harness", "02-prompts-as-procedural-contracts.md");
+		writeFileSync(file, `${readFileSync(file, "utf8")}\n测试：八个 prompt\n`);
+	});
+	const { errors } = verifyCorpus(dir);
+	assert.ok(errors.some((e) => e.includes("prompt count 八 (8) does not match baseline 7")), `expected prompt-count rejection, got: ${errors.join("; ")}`);
+}
+
+// 14. Stale check step count is rejected.
+{
+	const dir = mutate("check-steps", (d) => {
+		const file = join(d, "04-sdlc-reference", "03-check-pipeline.md");
+		writeFileSync(file, `${readFileSync(file, "utf8")}\n测试：npm run check 是 10 步检查链\n`);
+	});
+	const { errors } = verifyCorpus(dir);
+	assert.ok(errors.some((e) => e.includes("check 步数 count 10 (10) does not match baseline 9")), `expected check-step rejection, got: ${errors.join("; ")}`);
+}
+
 console.log("All verify.mjs acceptance and rejection tests pass.");
 console.log(`Temporary copies retained at: ${work}`);

@@ -15,7 +15,8 @@
  *   in the corpus has a README.md.
  * - Content pages: no empty inline references (e.g. `见 ）`), numbered link
  *   labels match the target page number, `[E###]` references exist and every
- *   registered claim is cited on its page, and skill counts match the baseline.
+ *   registered claim is cited on its page, and repeated fact counts (skills,
+ *   prompts, check steps) match the baseline.
  *
  * Not checked: remote content, semantic accuracy, visual layout.
  * Node built-ins only; locates the corpus from this file's own location.
@@ -48,7 +49,26 @@ const EMPTY_REF_PATTERNS = [
 	{ re: /（\s+）/, message: "empty parentheses" },
 	{ re: /在\s{2,}读/, message: "missing source after 在" },
 ];
-const SKILL_COUNT = 5;
+/**
+ * Repeated corpus facts that drift silently across pages. Each entry names the
+ * baseline count at the pinned tag; a count of 1 is treated as a generic
+ * reference ("一个 skill") rather than a claim about the total.
+ */
+const COUNT_FACTS = [
+	{ label: "skill", expected: 5, re: /([一二三四五六七八九十]|\d+)\s*个\s*skill/gi },
+	{
+		label: "prompt",
+		expected: 7,
+		re: /([一二三四五六七八九十]|\d+)\s*个\s*(?:prompt|提示词)/gi,
+		skipLine: (line) => line.includes("路由到"),
+	},
+	{
+		label: "check 步数",
+		expected: 9,
+		re: /([一二三四五六七八九十]|\d+)\s*步/gi,
+		skipLine: (line) => !line.includes("check"),
+	},
+];
 const CHINESE_DIGITS = new Map([
 	["一", 1],
 	["二", 2],
@@ -202,12 +222,25 @@ function checkClaims(rel, text, claims, errors) {
 	}
 }
 
-function checkSkillCounts(rel, text, errors) {
-	for (const match of text.matchAll(/([一二三四五六七八九十]|\d+)\s*个\s*skill/gi)) {
-		const count = parseCount(match[1]);
-		// "一个 skill" is a generic reference, not the corpus total.
-		if (count !== 1 && count !== SKILL_COUNT) {
-			errors.push(`${rel}: skill count ${match[1]} (${count}) does not match baseline ${SKILL_COUNT}`);
+function checkCountFacts(rel, text, errors) {
+	const lines = text.split("\n");
+	let inFence = false;
+	for (let index = 0; index < lines.length; index++) {
+		const line = lines[index];
+		if (line.trimStart().startsWith("```")) {
+			inFence = !inFence;
+			continue;
+		}
+		if (inFence) continue;
+		for (const fact of COUNT_FACTS) {
+			if (fact.skipLine?.(line)) continue;
+			for (const match of line.matchAll(fact.re)) {
+				const count = parseCount(match[1]);
+				if (count === 1) continue;
+				if (count !== fact.expected) {
+					errors.push(`${rel}:${index + 1}: ${fact.label} count ${match[1]} (${count}) does not match baseline ${fact.expected}`);
+				}
+			}
 		}
 	}
 }
@@ -242,7 +275,7 @@ function checkFile(path, errors, claims, root) {
 		checkEmptyReferences(rel, text, errors);
 		checkLinkLabels(rel, stripCodeFences(text), errors);
 		checkClaims(rel, text, claims, errors);
-		checkSkillCounts(rel, text, errors);
+		checkCountFacts(rel, text, errors);
 	}
 
 	for (const match of stripCodeFences(text).matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)) {

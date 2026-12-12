@@ -66,4 +66,4 @@ node _digested/_evidence/tools/verify-evidence.mjs --corpus _pi_extension_agent_
 node _digested/_evidence/tools/check-prose.mjs --repo .
 ```
 
-`verify.mjs` 检查严格 UTF-8、单个结尾换行、Markdown 相对链接与锚点、目录 README、外链只指向 `v1.8.0` 的 Pi 仓库路径，SVG 图示的固有尺寸、无障碍元数据与正文引用完整性，以及正文里的空引用、编号 link label 与目标页一致、`[E###]` 存在且每条 claim 在其注册页被引用、skill 计数等于基线。它不核对远端来源内容，语义引文一致性由 `verify-evidence.mjs` 对照 tag `v1.8.0` 核验。
+`verify.mjs` 检查严格 UTF-8、单个结尾换行、Markdown 相对链接与锚点、目录 README、外链只指向 `v1.8.0` 的 Pi 仓库路径，SVG 图示的固有尺寸、无障碍元数据与正文引用完整性，以及正文里的空引用、编号 link label 与目标页一致、`[E###]` 存在且每条 claim 在其注册页被引用、重复事实计数（skill、prompt、check 步数）等于基线。它不核对远端来源内容，语义引文一致性由 `verify-evidence.mjs` 对照 tag `v1.8.0` 核验。

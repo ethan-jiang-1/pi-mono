@@ -16,7 +16,7 @@ pi-mono 用三层机制控制「仓库变大、变慢、变得没人能维护」
 >
 > —
 
-它紧接着说明理由：核心的存在意义就是最小且可被 extension 影响与操纵，但连扩展的 hook point 也应经充分讨论，避免不可维护的膨胀与复杂交互。这不是审美偏好，而是把「每进核心的一份代码都是全体用户的永久维护负债」制度化。资源类型地图（见 [04](../02-extension-development/03-extension-points-map.md)）是这条纪律的另一面：正因为核心拒绝吸收新能力，才需要一张完整、稳定的扩展点地图。
+它紧接着说明理由：核心的存在意义就是最小且可被 extension 影响与操纵，但连扩展的 hook point 也应经充分讨论，避免不可维护的膨胀与复杂交互。这不是审美偏好，而是把「每进核心的一份代码都是全体用户的永久维护负债」制度化。资源类型地图（见 [03](../02-extension-development/03-extension-points-map.md)）是这条纪律的另一面：正因为核心拒绝吸收新能力，才需要一张完整、稳定的扩展点地图。
 
 [E111](../_evidence/render.md#e111)
 
@@ -75,7 +75,7 @@ pi-mono 用三层机制控制「仓库变大、变慢、变得没人能维护」
 
 - **组装成本**：第三方 package 可以执行扩展代码、其 skills 可以指示模型运行程序，因此安装前须审阅源码——「Review third-party package source before installing it. Review project package declarations before granting project trust.」。信任不是假设，是用户动作。
 - **升级成本**：lockstep 版本纪律（全包同版本、一起升级，见 [03](./03-repo-skills.md)）把「多包版本矩阵」这个升级成本源直接消除。
-- **上下文成本**：skills 只把名字、描述与路径放进系统提示、完整指令按需加载（见 [03](./03-repo-skills.md)）；会话 compaction 与 `context_edit` 控制历史进入模型上下文的体积（见 [05](./04-session-inspectability.md)）。宿主提供的包（`@earendil-works/pi-ai`、`@earendil-works/pi-agent-core`、`@earendil-works/pi-coding-agent`、`@earendil-works/pi-tui`、`typebox`）声明为 `peerDependencies` 且禁止打包，否则在编译 ESM 下会绕过 Pi 的模块映射、制造重复类与注册表。
+- **上下文成本**：skills 只把名字、描述与路径放进系统提示、完整指令按需加载（见 [03](./03-repo-skills.md)）；会话 compaction 与 `context_edit` 控制历史进入模型上下文的体积（见 [04](./04-session-inspectability.md)）。宿主提供的包（`@earendil-works/pi-ai`、`@earendil-works/pi-agent-core`、`@earendil-works/pi-coding-agent`、`@earendil-works/pi-tui`、`typebox`）声明为 `peerDependencies` 且禁止打包，否则在编译 ESM 下会绕过 Pi 的模块映射、制造重复类与注册表。
 
 [E114](../_evidence/render.md#e114)
 

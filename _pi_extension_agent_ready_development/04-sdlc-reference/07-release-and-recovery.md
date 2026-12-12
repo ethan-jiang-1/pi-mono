@@ -40,8 +40,8 @@ pi-mono 的发布不是「一条命令把包推到 npm」，而是一条跨本�
 `scripts/release.mjs` 的文件头把流程列为十步，实际执行顺序与之对应：
 
 1. 检查 npm 版本（需 npm 11+，v1.6.1 起：旧 npm 写 lockfile 会丢 `libc` 字段）与工作树干净，有未提交改动即退出。
-2. **先验证所有公开 workspace 包已在 npm 注册**，再动工作树；缺注册的包直接列出并失败（，调用点 ）。
-3. **pin 最新已发布的模型目录并用它构建**（v1.3.0 起，不再是 `--if-stale` 的「顺手刷新」）：`pinAndBuildWithNewestModelCatalog()` 无条件 pin → `hydrateModelCatalogBytes` → `npm run build:offline`；失败会恢复已提交的 pin，并提示「先发布一版目录」（实现 ）。理由：Nix 构建必须用 release 时代最新的模型数据，而 pin 一旦随 tag 落地就不可改。
+2. **先验证所有公开 workspace 包已在 npm 注册**，再动工作树；缺注册的包直接列出并失败（见 `release.mjs` 的调用点）。
+3. **pin 最新已发布的模型目录并用它构建**（v1.3.0 起，不再是 `--if-stale` 的「顺手刷新」）：`pinAndBuildWithNewestModelCatalog()` 无条件 pin → `hydrateModelCatalogBytes` → `npm run build:offline`；失败会恢复已提交的 pin，并提示「先发布一版目录」（实现见 `release.mjs`）。理由：Nix 构建必须用 release 时代最新的模型数据，而 pin 一旦随 tag 落地就不可改。
 4. bump 或设置显式版本，并清理 npm version 留下的陈旧 workspace lock 条目、刷新 lockfile、`npm ci --ignore-scripts` 重新水合。
 5. 把各包 `[Unreleased]` 替换为 `## [version] - date`。
 6. 重生成发布产物：`generate:models`、`check:model-data`、`install-lock:coding-agent`。
@@ -58,7 +58,7 @@ pi-mono 的发布不是「一条命令把包推到 npm」，而是一条跨本�
 
 ## 发布后：CI 的六个阶段
 
-推 tag 触发 `.github/workflows/build-binaries.yml`（也支持手动 `workflow_dispatch` 并带 `source_ref` 用于发布恢复，）。工作流头部声明了顺序理由（**主仓要求**）：
+推 tag 触发 `.github/workflows/build-binaries.yml`（也支持手动 `workflow_dispatch` 并带 `source_ref` 用于发布恢复，见 `build-binaries.yml`）。工作流头部声明了顺序理由（**主仓要求**）：
 
 > Keep the public GitHub Release publication last. Binary assets are staged in a draft release first; cleanup removes the draft if later publishing fails.
 
@@ -78,7 +78,7 @@ pi-mono 的发布不是「一条命令把包推到 npm」，而是一条跨本�
 
 [E029](../_evidence/render.md#e029)
 
-第 5 阶段的行为细节值得单列（**主仓要求**）：`publish-release-announcement.mjs` 会遍历所有公开包要求版本恰为发布版本，带重试地校验 npm 元数据与 tarball 可访问，再写 immutable 的 `releases/v1/releases/<version>.json` 与 installer 产物（均带 `if-none-match: *`，已存在时 release record 打印一行、installer 对象静默跳过），最后推进 `latest.json` 指针。指针推进用乐观锁：读当前 ETag，以 `--if-match` 写入，最多 5 次，并且**只在目标版本高于当前版本时前进**（`compareReleaseVersions(...) <= 0` 即返回未推进，）。immutable 对象用 `max-age=31536000`，`latest.json` 用 `no-store`。
+第 5 阶段的行为细节值得单列（**主仓要求**）：`publish-release-announcement.mjs` 会遍历所有公开包要求版本恰为发布版本，带重试地校验 npm 元数据与 tarball 可访问，再写 immutable 的 `releases/v1/releases/<version>.json` 与 installer 产物（均带 `if-none-match: *`，已存在时 release record 打印一行、installer 对象静默跳过），最后推进 `latest.json` 指针。指针推进用乐观锁：读当前 ETag，以 `--if-match` 写入，最多 5 次，并且**只在目标版本高于当前版本时前进**（`compareReleaseVersions(...) <= 0` 即返回未推进，见 `publish-release-announcement.mjs`）。immutable 对象用 `max-age=31536000`，`latest.json` 用 `no-store`。
 
 [E030](../_evidence/render.md#e030)
 
@@ -90,7 +90,7 @@ pi-mono 的发布不是「一条命令把包推到 npm」，而是一条跨本�
 
 发布管线的恢复策略是「修好再重跑失败的 job」，而不是回滚已推的 tag 或已发布的包。支撑这一点的是三处显式幂等：
 
-1. **npm 发布可重跑**。`publish.mjs` 对每个包先查 `npm view <name>@<version>`（`isPublished()`，），已发布的包只打印跳过、不进 `npm publish` 循环，未发布的才以 `--provenance --ignore-scripts` 发布。
+1. **npm 发布可重跑**。`publish.mjs` 对每个包先查 `npm view <name>@<version>`（`isPublished()`，见 `publish.mjs`），已发布的包只打印跳过、不进 `npm publish` 循环，未发布的才以 `--provenance --ignore-scripts` 发布。
 
    > **v1.2.0 改形**：`publish.mjs` 由 **110** 行缩为 64 行（`wc -l` 实测：v0.86.1 / v1.0.0 / v1.0.3 / `98d2e1947` 均为 110 行，v1.2.0 为 64 行；原写 108 行不成立于任何 tag）——打包与 tarball 校验移入 `scripts/package-artifacts.mjs`（`produceArtifactSet()`），`npm` 调用移入 `scripts/npm-command.mjs`（`execNpmSync()`），本脚本只剩编排。因此"已发布则只做 `npm pack --dry-run` 内容校验"这一表述在 v1.2.0 不再准确：内容校验现在由 `package-artifacts.mjs` 承担，`publish.mjs` 只按 `published` 布尔分流。
 2. **公告可重跑**。release record 与 installer 对象都用 `if-none-match: *` 写入，已存在时 release record 打印一行、installer 对象静默跳过；`latest.json` 指针用 ETag 条件写并有「不降级」判断（见上节）。

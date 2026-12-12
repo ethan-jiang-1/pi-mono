@@ -54,7 +54,7 @@ pi-mono 对没来过的 coding agent 的全部入口合同由两个文件承担�
 
 **规则已收紧**：规则从「外部依赖」扩到「所有 registry 依赖（含内部 workspace 包）」；`scripts/check-pinned-deps.mjs` 已删掉内部包豁免，仓库内实测无 `^`。另有一条与模型相关的规则：生成数据目录 `packages/ai/src/providers/data/` 已 gitignore，「never stage it, and don't look for it in git history」（[E022](../_evidence/render.md#e022)）。
 
-**扩展仓建议**：至少固定两件事——registry 依赖 exact pin 策略（含内部包），以及「agent 不得自行新增带安装脚本的依赖」的规则；扩展仓若向用户分发 package，依赖面就是攻击面（见 [07](../02-extension-development/04-monorepo-taxonomy.md)）。
+**扩展仓建议**：至少固定两件事——registry 依赖 exact pin 策略（含内部包），以及「agent 不得自行新增带安装脚本的依赖」的规则；扩展仓若向用户分发 package，依赖面就是攻击面（见 [04](../02-extension-development/04-monorepo-taxonomy.md)）。
 
 ## Git 多会话规则
 
@@ -80,7 +80,7 @@ pi-mono 对没来过的 coding agent 的全部入口合同由两个文件承担�
 
 ## 贡献哲学与门槛
 
-`CONTRIBUTING.md` 的哲学段定义了核心范围纪律（主仓要求，详见 [06](./05-scope-discipline-and-cost-contracts.md)）：
+`CONTRIBUTING.md` 的哲学段定义了核心范围纪律（主仓要求，详见 [05](./05-scope-discipline-and-cost-contracts.md)）：
 
 > First things first: **pi's core is minimal**.
 >

@@ -61,7 +61,7 @@ pi-mono 的测试不是一个套件而是四层机制：运行隔离（test.sh�
 两个 Docker 变体从**同一批本地 workspace tarball** 安装，`without_docs` 只删去 coding-agent 的 `README.md`、`CHANGELOG.md`、`docs/`、`examples/` 与默认 system prompt 中的文档路由段；runner 先计划全部 `(case, variant, model, runNumber)` 任务再逐臂执行，配对要求两臂各恰好产出一个分数，任何 pair 被阻塞就扣发总体 lift 并以非零退出。文档评估默认只暴露 `read`/`write`/`edit`/`grep`/`find`/`ls` 工具，不暴露 shell 与 web search；README 同时声明 Docker 网络隔离不能证明 agent 写的代码绝不上网。全部评估需要 `PI_PROVIDER`/`PI_MODEL`。
 
 **能证明**：在受控配对下「文档存在与否」对任务通过率的方向性影响。
-**不能证明**：单次运行的稳定性（README 明言 "One repetition cannot establish stability"，）；也不随普通 CI 运行（[04 页](04-ci-matrix.md)）。
+**不能证明**：单次运行的稳定性（README 明言 "One repetition cannot establish stability"，见 `packages/evals/README.md`）；也不随普通 CI 运行（[04 页](04-ci-matrix.md)）。
 
 [E047](../_evidence/render.md#e047)
 

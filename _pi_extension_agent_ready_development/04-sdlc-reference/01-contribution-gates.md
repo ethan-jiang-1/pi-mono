@@ -56,7 +56,7 @@ PR 的前置条件（**主仓要求**）：
 
 ### pr-gate.yml
 
-只在 `pull_request_target` 的 `opened` 事件触发。放行条件：受信 bot（`dependabot[bot]`、`sentry[bot]`、`claude[bot]`、`robopipi[bot]`，比 issue-gate 多 `robopipi[bot]`）；`admin`/`maintain`/`write` 协作者；批准文件中 capability **恰为 `pr`**（`issue` 不够，）。不满足则评论并关闭 PR。
+只在 `pull_request_target` 的 `opened` 事件触发。放行条件：受信 bot（`dependabot[bot]`、`sentry[bot]`、`claude[bot]`、`robopipi[bot]`，比 issue-gate 多 `robopipi[bot]`）；`admin`/`maintain`/`write` 协作者；批准文件中 capability **恰为 `pr`**（`issue` 不够，见 `pr-gate.yml`）。不满足则评论并关闭 PR。
 
 [E062](../_evidence/render.md#e062)
 
@@ -76,8 +76,8 @@ PR 的前置条件（**主仓要求**）：
 
   
   `pi -ne` 即 no-extensions 启动（**运行时事实**）：禁用扩展发现与内建扩展地启动 pi（显式 `-e` 路径仍可用），用于区分「核心 bug」与「用户扩展引发的问题」。复现步骤字段要求 "Minimal steps to trigger the bug."——最小复现是模板必填项，不是可选项。
-- **contribution.yml**：变更/功能提案模板，自我定位为「新贡献者提交 PR 前的必经步骤」（"Propose a change or feature (required for new contributors before submitting a PR)"，）——提案在 issue 区发生、先于开 PR。
-- **package-report.yml**：报告 pi.dev 上列出的有问题 package（"Report a problematic Pi package listed on pi.dev"，），打 `package-report` 标签并要求给出 npm 包名与版本——第三方 package 生态的问题走独立入口，不与核心 bug 混流。
+- **contribution.yml**：变更/功能提案模板，自我定位为「新贡献者提交 PR 前的必经步骤」（"Propose a change or feature (required for new contributors before submitting a PR)"，见 `contribution.yml`）——提案在 issue 区发生、先于开 PR。
+- **package-report.yml**：报告 pi.dev 上列出的有问题 package（"Report a problematic Pi package listed on pi.dev"，见 `package-report.yml`），打 `package-report` 标签并要求给出 npm 包名与版本——第三方 package 生态的问题走独立入口，不与核心 bug 混流。
 - **config.yml**：禁用空白 issue，把使用问题引去 Discord。
 
 [E064](../_evidence/render.md#e064)

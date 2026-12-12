@@ -53,7 +53,7 @@ re-pin 的**机械替换部分**只改了 362 条外链的 tag 段，并修掉�
 
 | 上游变化 | 需要复核的页 |
 |---|---|
-| 新 release tag 发布 | 全语料：逐页复核机制事实与行号，不能只替换 URL。基线版本号只在 `_digested/README.md` 与各 `_evidence/corpus.json` 声明，页内不重复 |
+| 新 release tag 发布 | 全语料：逐页复核机制事实与行号，不能只替换 URL。基线版本号只在根 README、各卷 README、`_evidence/corpus.json` 与 `_coverage` 声明，编号正文页不重复 |
 | `ExtensionAPI` / `extensions/types.ts` 变化 | 卷一全部；卷三的扩展点地图 |
 | packages.md 发现规则、`pi` manifest、host 提供包清单变化 | 卷一新仓起步、术语页；卷三扩展点地图 |
 | `.pi/` prompts/skills 增减或合同变化 | 卷三对应页 |
@@ -62,7 +62,7 @@ re-pin 的**机械替换部分**只改了 362 条外链的 tag 段，并修掉�
 
 ## 结构约束
 
-- 正文结构规则由 [`verify.mjs`](../verify.mjs) 强制：严格 UTF-8、恰好一个结尾换行、语料内相对链接与锚点有效、外链只指向 `v1.4.0` 的 Pi 仓库路径（`BASELINE_TAG`，`verify.mjs:26`）、每个目录有 README、SVG 图示的固有尺寸与无障碍元数据、图示与正文引用双向完整。
+- 正文结构规则由 [`verify.mjs`](../verify.mjs) 强制：严格 UTF-8、恰好一个结尾换行、语料内相对链接与锚点有效、外链只指向当前基线 tag 的 Pi 仓库路径（`BASELINE_TAG`，见 `verify.mjs`）、每个目录有 README、SVG 图示的固有尺寸与无障碍元数据、图示与正文引用双向完整；另检查空引用、链接 label 与目标编号一致、claim 覆盖与 skill 计数。
 - `verify.mjs` **不核对远端内容**：它无法发现"链接指向的文件在上游被改名/删除"或"引文与 tag 不符"。本轮 6 处结构性越界锚点与 21 处内容性漂移都属于这一类，必须靠对 tag 的静态核对发现。
 - 每卷的图示由该卷自己的 `figures/README.md` 清单管理（文件与对应正文页），不跨卷共享图。
 - 陈述四分类（运行时事实／主仓要求／扩展仓建议／仓库自定）由正文维护，机器不可校验。
@@ -436,3 +436,27 @@ re-pin 的**机械替换部分**只改了 362 条外链的 tag 段，并修掉�
   - `02-extension-development/02, 03, 04`：补齐「五个不在 README 表里的包」（加入 `pi-schema`）、`typebox` 新代码推荐导入写法，并清理 `03` 过期漂移注记。
 - **全量 SVG 升级与补齐**：四卷合计 **43 张 SVG**（卷一 19 张、卷二 8 张、卷三 7 张、卷四 9 张），旧 7 张（原标 `v1.2.0` 且含箭头/文字压界缺陷）全部重绘修复，其余各页逐页补齐；新增与重绘的 24 张 SVG 全部用 `rsvg-convert` 转为 PNG 经视觉检查确认无溢出或重叠。
 - **台账与正文卫生**：新增 `E127`–`E131`，消除正文中的裸 `v1.8.0` 链接；`verify.mjs`、`verify.test.mjs`、`verify-evidence.mjs` 与 `check-prose.mjs`（语料段）全部通过。
+
+## 0022 轮：收口 claim-first 空引用、补技术判断与结构门禁
+
+基线不变（`v1.8.0`）。本轮针对外部 review 的两个判断：语料把「团队怎样用 agent 开发」写扎实了，但「Pi 作为 agent harness 为什么成立」缺一层；同时 0021 重构后有一批未收尾的 claim-first 空引用。
+
+### 一、正文收口
+
+- **空引用**：卷二 00/01/02 与卷四 00/01/02/03/04/05/07 共 31 行、40+ 处 `见 ）`、`（，`、`，）`、`见 、` 等残留，全部补回来源名（`sdk.md`、`how-pi-works.md`、`skills.md`、`packages.md`、`settings.md`、`extensions.md`、`compaction.md`、`cli.md` 等）。
+- **计数漂移**：`02-extension-development/02-terms-and-mental-models.md` 的「四个 skill」改为「五个 skill」（`v1.8.0` 的 `.pi/skills/` 为五个）。
+- **卷四自相矛盾**：`04-sdlc-reference/README.md` 的 v1.0.3→v1.2.0 delta 补上 `tests`（`env-tests` 的改名续存体），与 `04-ci-matrix.md` 的订正一致。
+- **交叉引用**：修正 0021 重构后的 7 处编号错（`03-repo-harness/01` 的 `[07]`/`[06]`、`03-repo-harness/02` 与 `05` 的 `[04]`、`03-repo-harness/05` 的 `[05]`、术语页的「卷三 05 页」「卷二 05 页」）。
+- **死 claim**：`E130` 在 `01-agent-era-engineering/04-rewrite-is-cheap.md` 补上引用；卷一 02–05 新增 `E132`–`E140`，覆盖双模型评审的 Fix/复现、计划先行、人的控制点、准入缓冲、决策编号、向后兼容、数据边界与 p4 git 纪律。
+
+### 二、新增技术判断页
+
+- 新增 `01-agent-era-engineering/08-runtime-design-principles.md` 与 `figures/runtime-design-principles.svg`，补上 run 状态机、上下文工程、一个 core 多界面、工具合同、provider/model 可替换、安全边界在 OS 六条技术判断；新增 `E141`–`E146`。
+- 卷一 README、卷一 00-index、根 00-index 与 `figures/README.md` 同步页数/图数（9 页 + 20 图）。
+- 新图 `runtime-design-principles.svg` 已用 `rsvg-convert` 渲染为 PNG 并目检，无文字溢出、重叠或截断。
+
+### 三、结构门禁
+
+- `verify.mjs` 新增四类检查：空引用、编号 link label 与目标页一致、`[E###]` 存在且每条 claim 在其注册页被引用、skill 计数等于基线 5。
+- `verify.test.mjs` 为这些检查加了五个拒绝用例（空引用、错 label、未知 claim、死 claim、错 skill 计数）。
+- 台账：145 条 / 430 源，`verify-evidence.mjs` 0 stale；`verify.mjs` 95 文件全绿；`verify.test.mjs` 全绿；`check-prose.mjs` 0 违规。

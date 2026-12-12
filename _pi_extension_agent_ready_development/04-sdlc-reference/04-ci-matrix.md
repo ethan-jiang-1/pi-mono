@@ -17,7 +17,7 @@ pi-mono 的质量检查不是单一「全仓检查」按钮，而是按事件与
 
   其中 `pi-env` 的 Rust daemon 构建步骤在 `test` 矩阵中仅对 `other` 档执行（`if: matrix.name == 'other'`，`npm run build:daemon --workspace packages/env`），确保 `packages/env` 的测试不会跑到一个未构建的 daemon 上。
 
-- **mcp-conformance**（独立 Linux runner，）：工作流内注释说明其性质：
+- **mcp-conformance**（独立 Linux runner，见 `ci.yml`）：工作流内注释说明其性质：
 
   > Runs pi's MCP client from source against the pinned official conformance suite and fails on regressions against packages/coding-agent/test/mcp-conformance/baseline.json.
 
@@ -26,7 +26,7 @@ pi-mono 的质量检查不是单一「全仓检查」按钮，而是按事件与
 
 [E035](../_evidence/render.md#e035)
 
-根 `npm test` 的构成：先 `node --test scripts/*.test.mjs scripts/*.test.ts`（脚本自身的单测），再 `npm run test --workspace packages --if-present`（当前基线现文；旧写法 `--workspaces`）。因此每个 workspace 包自己的 `test` 脚本都随主 CI 执行——包括 `packages/evals` 的基础单测（它的 `test` 是 `vitest run --config vitest.test.config.ts`，，与需要真实模型的 `eval`/`eval:host`/`eval:docs` 脚本是两回事，）。
+根 `npm test` 的构成：先 `node --test scripts/*.test.mjs scripts/*.test.ts`（脚本自身的单测），再 `npm run test --workspace packages --if-present`（当前基线现文；旧写法 `--workspaces`）。因此每个 workspace 包自己的 `test` 脚本都随主 CI 执行——包括 `packages/evals` 的基础单测（它的 `test` 是 `vitest run --config vitest.test.config.ts`，与需要真实模型的 `eval`/`eval:host`/`eval:docs` 脚本是两回事，见 `packages/evals/package.json`）。
 
 [E036](../_evidence/render.md#e036)
 
@@ -69,7 +69,7 @@ pi-mono 的质量检查不是单一「全仓检查」按钮，而是按事件与
 
 - 触发：CI 成功后（workflow_run，限 main）、命中相关路径的 PR（只 generate）、工作日 UTC 8–13 点每小时的 schedule、手动。
 - **generate** job：`npm ci --ignore-scripts`、生成 JSON、`check:model-catalog` 校验、**`check:model-catalog-compat`（近期新增）**、上传 artifact——PR 上只到这一步。兼容检查取最新 npm release 的 tag 源码 + tarball 的 `dist/providers/data`，叠上新目录后对那版 pi-ai 跑 `tsc`；它需要 `fetch-depth: 0`，release 早于 `MINIMUM_PI_VERSION` 时跳过。**这是「已发布客户端会直接读到新目录」的防线**。
-- **publish** job：需要 schedule/workflow_run 或手动且 `inputs.publish=true`；另有 Europe/Vienna 工作日 10:00–15:00 的发布窗口限制，schedule 只允许 10/12/14 点（手动 publish 可越过，）。发布脚本（`scripts/publish-model-catalog.mjs`）拒绝：缺 `anthropic`/`openai`/`openrouter` 任一必需 provider、provider shard 与全量目录不一致、重复 model identity、legacy 目录不是 chat 投影、chat 模型数少于 500；以全量目录的 SHA-256 作为 revision；revision 已是当前时不重复上传，先传 immutable revision 对象、最后传 no-store index。
+- **publish** job：需要 schedule/workflow_run 或手动且 `inputs.publish=true`；另有 Europe/Vienna 工作日 10:00–15:00 的发布窗口限制，schedule 只允许 10/12/14 点（手动 publish 可越过，见 `publish-model-catalog.yml`）。发布脚本（`scripts/publish-model-catalog.mjs`）拒绝：缺 `anthropic`/`openai`/`openrouter` 任一必需 provider、provider shard 与全量目录不一致、重复 model identity、legacy 目录不是 chat 投影、chat 模型数少于 500；以全量目录的 SHA-256 作为 revision；revision 已是当前时不重复上传，先传 immutable revision 对象、最后传 no-store index。
 
 [E040](../_evidence/render.md#e040)
 
@@ -81,7 +81,7 @@ pi-mono 的质量检查不是单一「全仓检查」按钮，而是按事件与
 2. Nix build、flake check、`stable` fast-forward（路径触发的 PR + tag + schedule + workflow_run）；
 3. npm production audit 与 registry 签名校验（每日 schedule/手动）；
 4. 发布二进制的多平台 smoke、npm 发布、packed consumer 安装验证（tag 管线，见 [07 页](07-release-and-recovery.md)）；
-5. 真实模型行为评估（`npm run eval`/`eval:host`/`eval:docs`，需要 `PI_PROVIDER`/`PI_MODEL`，主 CI 命令清单里没有它们，）；
+5. 真实模型行为评估（`npm run eval`/`eval:host`/`eval:docs`，需要 `PI_PROVIDER`/`PI_MODEL`，主 CI 命令清单里没有它们，见 `packages/evals/README.md`）；
 
 [E041](../_evidence/render.md#e041)
 6. `.husky/pre-commit` 与 lockfile commit gate（本地 hook，见 [03 页](03-check-pipeline.md)）。

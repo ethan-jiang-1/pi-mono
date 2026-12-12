@@ -12,18 +12,18 @@
 | coding-agent（`pi-coding-agent`） | 交互 CLI 与 SDK：`AgentSession`、`SessionManager`、`ResourceLoader`、内置工具 | 扩展运行在这一层，不在 agent core |
 | 扩展运行时 | 加载扩展 factory、派发事件、管理注册表（`/reload` 命令触发重载） | reload 会替换整个扩展运行时，旧运行时的状态不可复用 |
 
-`createAgentSession()` 创建的会话拥有一段对话、模型与工具、排队消息、压缩状态和扩展运行时；`dispose()` 中止工作并使扩展上下文失效（运行时事实，见 ）。Pi 官方的架构总览见 ：会话协调模型请求、工具执行、上下文组装与会话存储；interactive、print、JSON、RPC 与 SDK 各界面共用同一套 agent 与会话机制。
+`createAgentSession()` 创建的会话拥有一段对话、模型与工具、排队消息、压缩状态和扩展运行时；`dispose()` 中止工作并使扩展上下文失效（运行时事实，见 `sdk.md`）。Pi 官方的架构总览见 `how-pi-works.md`：会话协调模型请求、工具执行、上下文组装与会话存储；interactive、print、JSON、RPC 与 SDK 各界面共用同一套 agent 与会话机制。
 
 [E115](../_evidence/render.md#e115)
 
 ## 二、资源类型：扩展、skill、prompt template、package
 
 - **扩展**：TypeScript 模块，默认导出接收 `ExtensionAPI` 的 factory。承载需要执行代码的能力：工具、命令、事件处理器、provider、MCP server、虚拟模型、渲染。运行在 Pi 进程内，拥有与用户相同的操作系统权限——只加载信任来源（运行时事实）。
-- **skill**：含 `SKILL.md` 的目录（可移植形态）；skills 目录根下的单个 Markdown 文件也被接受，pi-mono 自用的四个 skill 就是单文件形态。启动时只把 name、description 与路径加进系统提示；任务匹配时模型才读完整指令。可捆绑 scripts/references/assets。`description` 决定路由，要同时写「做什么」和「何时用」。`/skill:name` 强制加载；`disable-model-invocation` 关闭自动选择（运行时事实，见 ）。
+- **skill**：含 `SKILL.md` 的目录（可移植形态）；skills 目录根下的单个 Markdown 文件也被接受，pi-mono 自用的五个 skill 就是单文件形态。启动时只把 name、description 与路径加进系统提示；任务匹配时模型才读完整指令。可捆绑 scripts/references/assets。`description` 决定路由，要同时写「做什么」和「何时用」。`/skill:name` 强制加载；`disable-model-invocation` 关闭自动选择（运行时事实，见 `skills.md`）。
 
 [E116](../_evidence/render.md#e116)
-- **prompt template**：Markdown 文件变成 `/` 命令；文件名即命令名。支持位置参数与默认值展开。没有执行行为（运行时事实，见 ）。
-- **package**：把上述资源（加 themes）作为一个单位经 npm/git/本地路径分发。约定目录或 `pi` manifest；经 `pi install` 写入 settings；npm 包用 `pi-package` keyword 进 gallery（运行时事实，见 ）。
+- **prompt template**：Markdown 文件变成 `/` 命令；文件名即命令名。支持位置参数与默认值展开。没有执行行为（运行时事实，见 `prompt-templates.md`）。
+- **package**：把上述资源（加 themes）作为一个单位经 npm/git/本地路径分发。约定目录或 `pi` manifest；经 `pi install` 写入 settings；npm 包用 `pi-package` keyword 进 gallery（运行时事实，见 `packages.md`）。
 
 判别口径：需要可执行行为 → 扩展；需要领域方法+配套文件 → skill；固定提示命令 → template；多资源一体分发 → package。
 
@@ -36,11 +36,11 @@
 
 ## 四、事件与生命周期
 
-一次 run 的顺序：输入 → `before_agent_start` → 模型/消息/工具事件 → `agent_end`。自动重试、恢复、压缩、排队工作可在 `agent_end` 后继续；`agent_before_settle` 是最后的可行动边界（可追加条目并请求一次继续）；`agent_settled` 最终且仅通知。宿主要知道「不会自动继续了」应等 `agent_settled`（运行时事实，见 ）。
+一次 run 的顺序：输入 → `before_agent_start` → 模型/消息/工具事件 → `agent_end`。自动重试、恢复、压缩、排队工作可在 `agent_end` 后继续；`agent_before_settle` 是最后的可行动边界（可追加条目并请求一次继续）；`agent_settled` 最终且仅通知。宿主要知道「不会自动继续了」应等 `agent_settled`（运行时事实，见 `extensions.md` 的生命周期节）。
 
 [E117](../_evidence/render.md#e117)
 
-handler 按扩展加载与注册顺序运行；不同事件的能力不同（通知、变换、替换、取消），用声明类型而不是猜测返回值的作用。压缩前另有 `session_before_compact` 钩子：扩展可提供自定义摘要（条目记 `fromHook: true`）并把生成摘要的 LLM `usage` 计入会话统计（运行时事实，见 ）。
+handler 按扩展加载与注册顺序运行；不同事件的能力不同（通知、变换、替换、取消），用声明类型而不是猜测返回值的作用。压缩前另有 `session_before_compact` 钩子：扩展可提供自定义摘要（条目记 `fromHook: true`）并把生成摘要的 LLM `usage` 计入会话统计（运行时事实，见 `compaction.md`）。
 
 [E118](../_evidence/render.md#e118)
 
@@ -59,11 +59,11 @@ handler 按扩展加载与注册顺序运行；不同事件的能力不同（通
 
 ## 六、会话词汇
 
-- **SessionManager**：拥有持久化或内存中的条目树与活动叶子。分支改变叶子而不删除废弃分支——废弃分支代表替代历史，重建分支敏感状态用 `getBranch()`，不要重放全部文件条目（运行时事实，见 与 ）。
+- **SessionManager**：拥有持久化或内存中的条目树与活动叶子。分支改变叶子而不删除废弃分支——废弃分支代表替代历史，重建分支敏感状态用 `getBranch()`，不要重放全部文件条目（运行时事实，见 `sdk.md` 的会话存储节与 `extensions.md` 的状态节）。
 
 [E119](../_evidence/render.md#e119)
 - **session JSONL**：持久化合同，记录消息、prompt/工具声明变化、压缩等事实。账本可检查，但不等于逐字节网络记录或重放保证。
-- **内建接续命令**：`--continue`/`--resume` 与 `/resume`/`/new` 选择会话；`/tree` 在会话内移动、`/fork` 从早先消息开出新会话、`/clone` 复制当前分支为新会话；`/import <path>` 导入并续接一个 JSONL 会话文件；`/export`/`/share` 导出 HTML/JSONL 或上传取回查看链接（运行时事实，见 与 ；完整命令表见卷三 05 页）。
+- **内建接续命令**：`--continue`/`--resume` 与 `/resume`/`/new` 选择会话；`/tree` 在会话内移动、`/fork` 从早先消息开出新会话、`/clone` 复制当前分支为新会话；`/import <path>` 导入并续接一个 JSONL 会话文件；`/export`/`/share` 导出 HTML/JSONL 或上传取回查看链接（运行时事实，见 `sessions.md` 与 `slash-commands.md`；完整命令表见[卷三 04 页](../03-repo-harness/04-session-inspectability.md)）。
 
 [E120](../_evidence/render.md#e120)
 - **steer / followUp**：会话流式中发送消息必须显式选择插入当前 run（steer）或跟随其后（followUp）；不选择会被拒绝而不是猜测。
@@ -77,7 +77,7 @@ handler 按扩展加载与注册顺序运行；不同事件的能力不同（通
 ## 八、验证词汇
 
 - **faux provider**：`@earendil-works/pi-ai/compat` 导出的脚本化 provider，为断言事件顺序与状态合同提供确定响应，不碰真实 API、key、网络。
-- **真实交互验证**（本语料命名）：启动 Pi、提交真实 prompt、收到真实回复；「仅启动不算通过」的标准来自主仓 release smoke 条款（见卷二 05 页）。
+- **真实交互验证**（本语料命名）：启动 Pi、提交真实 prompt、收到真实回复；「仅启动不算通过」的标准来自主仓 release smoke 条款（见[卷四 05 页](../04-sdlc-reference/05-testing-layers.md)）。
 - **干净安装验证**（本语料命名）：在干净 agent dir 安装 package 后复验可观察行为；机制来自 `pi install` 与 settings 的资源过滤。
 - **MCP conformance**：pi-mono 对 MCP 客户端按 pinned 官方套件做的回归检查，属于主仓机制。
 
@@ -88,6 +88,6 @@ handler 按扩展加载与注册顺序运行；不同事件的能力不同（通
 - **四类陈述**：运行时事实／主仓要求／扩展仓建议／仓库自定，见根 [README](../README.md)。
 - **交付判断**：本语料对「外部结果、影响面、验证结果与未验证项的交付记录」的命名（阶梯第 7 级、变更路径第 7 步）；Pi 文档无此术语，最近的原生锚点是 release skill 的 smoke 通过标准与主仓验证义务。
 - **Pi-native**：本语料的组织用词，意为「从 Pi 一手机制归纳」，用于区分语料综合与 Pi 官方定义，不是 Pi 术语。
-- **验证分层**：本语料对验证方式按观察对象分工的归纳（[总览](./00-index.md)第 5 步）；Pi 原生的对应物是主仓的四层测试（卷二 05 页）。
+- **验证分层**：本语料对验证方式按观察对象分工的归纳（[总览](./00-index.md)第 5 步）；Pi 原生的对应物是主仓的四层测试（[卷四 05 页](../04-sdlc-reference/05-testing-layers.md)）。
 - **会话账本**：本语料对 session JSONL「可读、可分支、可续接的工作记录」属性的比喻；Pi 的正式词是 session/session file。
 - **程序性合同 / 会话可检视性**：卷三两页的标题视角命名（prompts 作为可版本化的工作合同、会话作为可检视的工作记录），是分析透镜而非 Pi 术语。

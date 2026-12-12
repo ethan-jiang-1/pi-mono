@@ -96,5 +96,63 @@ function mutate(name, fn) {
 	assert.ok(errors.some((e) => e.includes("orphan.svg: figure is not referenced")), `expected orphan-figure rejection, got: ${errors.join("; ")}`);
 }
 
+// 8. Empty inline reference is rejected.
+{
+	const dir = mutate("empty-ref", (d) => {
+		const file = join(d, "02-extension-development", "00-index.md");
+		writeFileSync(file, `${readFileSync(file, "utf8")}\n测试：见 ）\n`);
+	});
+	const { errors } = verifyCorpus(dir);
+	assert.ok(errors.some((e) => e.includes("empty reference after 见")), `expected empty-ref rejection, got: ${errors.join("; ")}`);
+}
+
+// 9. Numbered link label that disagrees with the target page is rejected.
+{
+	const dir = mutate("link-label", (d) => {
+		const file = join(d, "03-repo-harness", "01-agent-entry-rules.md");
+		writeFileSync(file, readFileSync(file, "utf8").replace("[05](./05-scope-discipline-and-cost-contracts.md)", "[06](./05-scope-discipline-and-cost-contracts.md)"));
+	});
+	const { errors } = verifyCorpus(dir);
+	assert.ok(errors.some((e) => e.includes("link label [06] does not match target page 05")), `expected link-label rejection, got: ${errors.join("; ")}`);
+}
+
+// 10. Unknown [E###] reference is rejected.
+{
+	const dir = mutate("unknown-claim", (d) => {
+		const file = join(d, "02-extension-development", "00-index.md");
+		writeFileSync(file, `${readFileSync(file, "utf8")}\n[E999](../_evidence/render.md#e999)\n`);
+	});
+	const { errors } = verifyCorpus(dir);
+	assert.ok(errors.some((e) => e.includes("unknown claim [E999]")), `expected unknown-claim rejection, got: ${errors.join("; ")}`);
+}
+
+// 11. A registered claim that its page never cites is rejected.
+{
+	const dir = mutate("orphan-claim", (d) => {
+		const file = join(d, "_evidence", "claims.json");
+		const data = JSON.parse(readFileSync(file, "utf8"));
+		data.entries.push({
+			id: "E999",
+			page: "01-agent-era-engineering/03-where-investment-moves.md",
+			claim: "test",
+			checkedAt: BASELINE_TAG,
+			sources: [],
+		});
+		writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
+	});
+	const { errors } = verifyCorpus(dir);
+	assert.ok(errors.some((e) => e.includes("claim [E999] is registered for this page but not cited")), `expected orphan-claim rejection, got: ${errors.join("; ")}`);
+}
+
+// 12. Stale skill count is rejected.
+{
+	const dir = mutate("skill-count", (d) => {
+		const file = join(d, "02-extension-development", "02-terms-and-mental-models.md");
+		writeFileSync(file, `${readFileSync(file, "utf8")}\n测试：四个 skill\n`);
+	});
+	const { errors } = verifyCorpus(dir);
+	assert.ok(errors.some((e) => e.includes("skill count 四 (4) does not match baseline 5")), `expected skill-count rejection, got: ${errors.join("; ")}`);
+}
+
 console.log("All verify.mjs acceptance and rejection tests pass.");
 console.log(`Temporary copies retained at: ${work}`);

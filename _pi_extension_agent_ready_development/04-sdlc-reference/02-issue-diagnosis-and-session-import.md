@@ -34,7 +34,7 @@ pi-mono 把「诊断一个 issue」定义成两份合同：agent 侧行为合同
 
 ## CI 执行链：issue-analysis.yml
 
-触发方式：给 issue 加 `pi-analyze` 标签，或 staff 成员评论 `@issuron analyze`（可带 `#run-on-linux/windows/mac` 选择 runner，注释见 ）。
+触发方式：给 issue 加 `pi-analyze` 标签，或 staff 成员评论 `@issuron analyze`（可带 `#run-on-linux/windows/mac` 选择 runner，注释见 `issue-analysis.yml` 头部）。
 
 [E067](../_evidence/render.md#e067)
 
@@ -47,7 +47,7 @@ pi-mono 把「诊断一个 issue」定义成两份合同：agent 侧行为合同
 1. 创建高熵工作目录 `pi-ci-<32 位十六进制随机>` 并 checkout 到其中——目录名全局唯一，使 session 中记录的 cwd 成为可识别、可重写的字符串。
 2. 安装 Node 22、系统依赖（fd、ripgrep）与 `npm ci --ignore-scripts`、`npm run build`。
 3. 从 `pi-analyze` environment 的 secret 写出专用 `auth.json`；注释明确要求该登录专用于此工作流，因为 OpenAI Codex 每次刷新都轮换 refresh token，与开发机共享会导致互相失效。
-4. 以 `node packages/coding-agent/src/cli.ts -p --approve --session-dir <临时目录> --model openai-codex/gpt-5.5 --thinking high "/is <issue URL>"` 运行真实模型诊断（，模型与 thinking 档位是环境变量 ）。即：CI 里跑的就是 pi CLI 本身（以 `-p` 非交互模式运行），`/is` 作为 prompt 输入。
+4. 以 `node packages/coding-agent/src/cli.ts -p --approve --session-dir <临时目录> --model openai-codex/gpt-5.5 --thinking high "/is <issue URL>"` 运行真实模型诊断（模型与 thinking 档位是环境变量）。即：CI 里跑的就是 pi CLI 本身（以 `-p` 非交互模式运行），`/is` 作为 prompt 输入。
 5. 把 session `.jsonl` 用 `pi --export` 转成 HTML，两个文件一起上传为 **secret gist**，并生成 `https://pi.dev/session/#<gist-id>` 分享 URL。
 6. 回评论：分析摘要（取最后一条 assistant 消息，截断到 55000 字符）+ gist 链接 + `pi "/ir <gist-id>"` 本地接续指令。
 7. 失败时也尽力导出部分 session 并评论失败原因；最后无论成败都移除 `pi-analyze` 标签。刷新后的 `auth.json` 会被写回 secret，避免凭据过期。

@@ -27,7 +27,9 @@
 
 ## 独立使用与发行
 
-复制本目录的全部内容并保留相对目录结构，即可独立阅读和验证；不需要 pi-mono 的其它研究目录。必要术语在卷二[术语页](./02-extension-development/02-terms-and-mental-models.md)解释。核对一手事实需要访问 tag `v1.8.0` 的 Pi 仓库；离线核对可另备该版本的 checkout。
+复制本目录的全部内容并保留相对目录结构，即可独立阅读；`verify.mjs` 结构校验零依赖自包含。证据台账的重新生成与对 tag 核验使用仓库根的 `_digested/_evidence/tools/`，因此「核对一手事实」还需要 tag `v1.8.0` 的 checkout 与该工具；离线核对可另备两者。必要术语在卷二[术语页](./02-extension-development/02-terms-and-mental-models.md)解释。
+
+本语料是 tag `v1.8.0` 的快照，不是 `main` 的实时文档。基线之后的新 release 不在本版正文；升级时按 [`_coverage/`](./_coverage/README.md) 的重审触发路径 re-pin，而不是把工作树现状直接写成基线事实。
 
 ## 理解从哪里来
 
@@ -64,4 +66,4 @@ node _digested/_evidence/tools/verify-evidence.mjs --corpus _pi_extension_agent_
 node _digested/_evidence/tools/check-prose.mjs --repo .
 ```
 
-`verify.mjs` 检查严格 UTF-8、单个结尾换行、Markdown 相对链接与锚点、目录 README、外链只指向 `v1.8.0` 的 Pi 仓库路径，以及 SVG 图示的固有尺寸、无障碍元数据与正文引用完整性。它不核对远端来源内容，语义引文一致性由 `verify-evidence.mjs` 对照 tag `v1.8.0` 核验。
+`verify.mjs` 检查严格 UTF-8、单个结尾换行、Markdown 相对链接与锚点、目录 README、外链只指向 `v1.8.0` 的 Pi 仓库路径，SVG 图示的固有尺寸、无障碍元数据与正文引用完整性，以及正文里的空引用、编号 link label 与目标页一致、`[E###]` 存在且每条 claim 在其注册页被引用、skill 计数等于基线。它不核对远端来源内容，语义引文一致性由 `verify-evidence.mjs` 对照 tag `v1.8.0` 核验。

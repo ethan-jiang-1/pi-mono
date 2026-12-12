@@ -13,8 +13,11 @@
  *   (role="img", <title>, <desc>), root <svg> element.
  * - Every figure is referenced by at least one Markdown page; every directory
  *   in the corpus has a README.md.
+ * - Content pages: no empty inline references (e.g. `见 ）`), numbered link
+ *   labels match the target page number, `[E###]` references exist and every
+ *   registered claim is cited on its page, and skill counts match the baseline.
  *
- * Not checked: remote content, semantic accuracy, prose quality, visual layout.
+ * Not checked: remote content, semantic accuracy, visual layout.
  * Node built-ins only; locates the corpus from this file's own location.
  */
 
@@ -29,6 +32,35 @@ const PINNED_EXTERNAL = new RegExp(
 	`^https://github\\.com/earendil-works/pi/(?:blob|tree)/${BASELINE_TAG.replace(/\./g, "\\.")}(?:/|$)`,
 );
 const STRICT_DECODER = new TextDecoder("utf-8", { fatal: true, ignoreBOM: false });
+const CONTENT_DIRS = new Set([
+	"01-agent-era-engineering",
+	"02-extension-development",
+	"03-repo-harness",
+	"04-sdlc-reference",
+]);
+const EMPTY_REF_PATTERNS = [
+	{ re: /见\s*）/, message: "empty reference after 见" },
+	{ re: /见\s*、/, message: "empty reference after 见、" },
+	{ re: /（\s*[，,、]\s*）/, message: "empty parenthetical" },
+	{ re: /[，,]\s*）/, message: "empty clause before ）" },
+	{ re: /，，/, message: "doubled comma" },
+	{ re: /、\s*）/, message: "empty item before ）" },
+	{ re: /（\s+）/, message: "empty parentheses" },
+	{ re: /在\s{2,}读/, message: "missing source after 在" },
+];
+const SKILL_COUNT = 5;
+const CHINESE_DIGITS = new Map([
+	["一", 1],
+	["二", 2],
+	["三", 3],
+	["四", 4],
+	["五", 5],
+	["六", 6],
+	["七", 7],
+	["八", 8],
+	["九", 9],
+	["十", 10],
+]);
 
 function listFiles(dir) {
 	const out = [];
@@ -97,8 +129,8 @@ function stripCodeFences(markdown) {
 		.lines.join("\n");
 }
 
-function checkSvg(path, errors) {
-	const rel = relative(CORPUS_ROOT, path);
+function checkSvg(path, errors, root) {
+	const rel = relative(root, path);
 	const text = readFileSync(path, "utf8");
 	const trimmed = text.trim();
 	if (!trimmed.startsWith("<svg ") || !trimmed.endsWith("</svg>")) {
@@ -112,8 +144,76 @@ function checkSvg(path, errors) {
 	if (!text.includes("<desc")) errors.push(`${rel}: SVG missing <desc> (accessibility metadata)`);
 }
 
-function checkFile(path, errors) {
-	const rel = relative(CORPUS_ROOT, path);
+function isContentPage(rel) {
+	const top = rel.split(/[\\/]/)[0];
+	return CONTENT_DIRS.has(top) && rel.endsWith(".md");
+}
+
+function parseCount(value) {
+	if (/^\d+$/.test(value)) return Number(value);
+	if (value === "十") return 10;
+	if (value.length === 2 && value[0] === "十") return 10 + (CHINESE_DIGITS.get(value[1]) ?? NaN);
+	if (value.length === 2 && value[1] === "十") return (CHINESE_DIGITS.get(value[0]) ?? NaN) * 10;
+	return CHINESE_DIGITS.get(value) ?? NaN;
+}
+
+function checkEmptyReferences(rel, text, errors) {
+	const lines = text.split("\n");
+	let inFence = false;
+	for (let index = 0; index < lines.length; index++) {
+		const line = lines[index];
+		if (line.trimStart().startsWith("```")) {
+			inFence = !inFence;
+			continue;
+		}
+		if (inFence) continue;
+		for (const { re, message } of EMPTY_REF_PATTERNS) {
+			if (re.test(line)) errors.push(`${rel}:${index + 1}: ${message}: ${line.trim()}`);
+		}
+	}
+}
+
+function checkLinkLabels(rel, text, errors) {
+	const link = /(?<!!)\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+	for (const match of text.matchAll(link)) {
+		const label = match[1].trim();
+		if (!/^\d{2}$/.test(label)) continue;
+		const target = match[2];
+		if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith("#")) continue;
+		const pathPart = target.split("#", 1)[0];
+		const base = pathPart.split(/[\\/]/).pop() ?? "";
+		const targetNumber = /^(\d{2})-/.exec(base);
+		if (targetNumber && targetNumber[1] !== label) {
+			errors.push(`${rel}: link label [${label}] does not match target page ${targetNumber[1]} (${target})`);
+		}
+	}
+}
+
+function checkClaims(rel, text, claims, errors) {
+	if (!claims.available) return;
+	const cited = new Set();
+	for (const match of text.matchAll(/\[(E\d+)\]/g)) {
+		const id = match[1];
+		cited.add(id);
+		if (!claims.ids.has(id)) errors.push(`${rel}: unknown claim [${id}]`);
+	}
+	for (const id of claims.byPage.get(rel) ?? []) {
+		if (!cited.has(id)) errors.push(`${rel}: claim [${id}] is registered for this page but not cited`);
+	}
+}
+
+function checkSkillCounts(rel, text, errors) {
+	for (const match of text.matchAll(/([一二三四五六七八九十]|\d+)\s*个\s*skill/gi)) {
+		const count = parseCount(match[1]);
+		// "一个 skill" is a generic reference, not the corpus total.
+		if (count !== 1 && count !== SKILL_COUNT) {
+			errors.push(`${rel}: skill count ${match[1]} (${count}) does not match baseline ${SKILL_COUNT}`);
+		}
+	}
+}
+
+function checkFile(path, errors, claims, root) {
+	const rel = relative(root, path);
 	let bytes;
 	try {
 		bytes = readFileSync(path);
@@ -133,10 +233,17 @@ function checkFile(path, errors) {
 	else if (text.endsWith("\n\n")) errors.push(`${rel}: more than one trailing newline`);
 
 	if (path.endsWith(".svg")) {
-		checkSvg(path, errors);
+		checkSvg(path, errors, root);
 		return;
 	}
 	if (!path.endsWith(".md")) return;
+
+	if (isContentPage(rel)) {
+		checkEmptyReferences(rel, text, errors);
+		checkLinkLabels(rel, stripCodeFences(text), errors);
+		checkClaims(rel, text, claims, errors);
+		checkSkillCounts(rel, text, errors);
+	}
 
 	for (const match of stripCodeFences(text).matchAll(/!\[[^\]]*\]\(([^)\s]+)\)/g)) {
 		const target = match[1];
@@ -181,13 +288,41 @@ function checkFile(path, errors) {
 		}
 		if (fragment !== undefined && resolved.endsWith(".md")) {
 			const slugs = headingSlugs(STRICT_DECODER.decode(readFileSync(resolved)));
-			if (!slugs.has(fragment)) errors.push(`${rel}: anchor #${fragment} not found in ${relative(CORPUS_ROOT, resolved)}`);
+			if (!slugs.has(fragment)) errors.push(`${rel}: anchor #${fragment} not found in ${relative(root, resolved)}`);
 		}
 	}
 }
 
+function loadClaims(root) {
+	const file = join(root, "_evidence", "claims.json");
+	const empty = { available: false, ids: new Set(), byPage: new Map(), duplicates: [], missingPages: [] };
+	if (!existsSync(file)) return empty;
+	const data = JSON.parse(readFileSync(file, "utf8"));
+	const entries = Array.isArray(data) ? data : Array.isArray(data.entries) ? data.entries : [];
+	const ids = new Set();
+	const byPage = new Map();
+	const duplicates = [];
+	const missingPages = [];
+	for (const entry of entries) {
+		const id = entry?.id;
+		const page = entry?.page;
+		if (typeof id !== "string" || !/^E\d+$/.test(id)) continue;
+		if (ids.has(id)) duplicates.push(id);
+		ids.add(id);
+		if (typeof page !== "string") continue;
+		if (!existsSync(join(root, page))) missingPages.push({ id, page });
+		const list = byPage.get(page) ?? [];
+		list.push(id);
+		byPage.set(page, list);
+	}
+	return { available: true, ids, byPage, duplicates, missingPages };
+}
+
 export function verifyCorpus(root = CORPUS_ROOT) {
 	const errors = [];
+	const claims = loadClaims(root);
+	for (const id of claims.duplicates) errors.push(`_evidence/claims.json: duplicate claim id ${id}`);
+	for (const { id, page } of claims.missingPages) errors.push(`_evidence/claims.json: claim ${id} points to missing page ${page}`);
 	for (const dir of listDirs(root)) {
 		try {
 			if (!statSync(join(dir, "README.md")).isFile()) {
@@ -199,7 +334,7 @@ export function verifyCorpus(root = CORPUS_ROOT) {
 	}
 	const files = listFiles(root);
 	for (const file of files) {
-		checkFile(file, errors);
+		checkFile(file, errors, claims, root);
 	}
 	const referenced = new Set();
 	for (const file of files) {

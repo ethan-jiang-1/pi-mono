@@ -3086,3 +3086,403 @@ AGENTS.md 的 Conversational Style、Code Quality、Chord v2 Code Style、Review
   ```
 
 核验：`v1.8.0`
+
+## 01-agent-era-engineering/03-where-investment-moves.md
+
+### E132
+
+计划先行：p4 在动工前把计划与开放决策写进 issue；指南错误在同一次提交修复；Chord 要求实现者与评审者通读规格与 design.md
+
+- [`apps/p4/docs/process.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/process.md) — text: `**The plan, as a comment on the item issue,** before building`
+
+  ```text
+  3. **The plan, as a comment on the item issue,** before building (a sub-issue per part where the package is large):
+  ```
+
+- [`apps/p4/docs/process.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/process.md) — text: `the open decisions, each as problem, example, options, recommendation.`
+
+  ```text
+     - the open decisions, each as problem, example, options, recommendation.
+  ```
+
+- [`packages/chord/docs/slices.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/chord/docs/slices.md) — text: `Implementers and reviewers read`
+
+  ```text
+  Implementers and reviewers read the slice spec, the feature map below and the whole of `design.md` in full, and check the work against all three; a slice spec's section citations are for orientation, not a reading limit (owner, 2026-10-22).
+  ```
+
+- [`apps/p4/docs/process.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/process.md) — text: `At every step: a guide that was wrong or silent is fixed in the commit that shows it`
+
+  ```text
+  At every step: a guide that was wrong or silent is fixed in the commit that shows it, and a mistake you made and its fix go into `chord-practices.md`, "Mistakes we made".
+  ```
+
+核验：`v1.8.0`
+
+### E133
+
+人的控制点：计划/决策、评审后的 sign-off、真机验收；agent 不做决定；阶段标签由推进者更新
+
+- [`apps/p4/docs/process.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/process.md) — text: `**The agent never decides.** It asks its user, one decision at a time`
+
+  ```text
+  **The agent never decides.** It asks its user, one decision at a time: the problem, a concrete example, the   options, a recommendation. Work that depends on the answer waits. The answer goes into the Linear issue at once.
+  ```
+
+- [`apps/p4/docs/process.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/process.md) — text: `The stage of a package is a label in the group "Pi stage", one at a time, set on the item issue.`
+
+  ```text
+  The stage of a package is a label in the group "Pi stage", one at a time, set on the item issue. Every package starts in Design. Whoever moves the package changes the label in the same moment and says why in a comment on the issue.
+  ```
+
+- [`apps/p4/docs/process.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/process.md) — text: `Whoever pushed posts a short video (UI) or a 5-minute explainer (non-UI work)`
+
+  ```text
+  Whoever pushed posts a short video (UI) or a 5-minute explainer (non-UI work) on the Linear issue and in      #packages on Discord. The explainer shows the real code and the files touched; it assumes no access to the      source.
+  ```
+
+- [`apps/p4/docs/process.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/process.md) — text: `People with the devices test the UI by hand: Safari on iOS, Firefox on Android, Chrome on Android.`
+
+  ```text
+  People with the devices test the UI by hand: Safari on iOS, Firefox on Android, Chrome on Android. They note on      the issue what they used and found.
+  ```
+
+核验：`v1.8.0`
+
+### E134
+
+准入是审阅缓冲：auto-close 与静默关闭把维护者时间当稀缺资源
+
+- [`CONTRIBUTING.md`](https://github.com/earendil-works/pi/blob/v1.8.0/CONTRIBUTING.md) — text: `A reply is maintenance work too.`
+
+  ```text
+  A reply is maintenance work too. Low-signal issues, unclear reports, duplicates, and issues that do not follow this guide may be closed without discussion. This keeps time available for reproducible bugs, thoughtful requests, and contributors who have done the work to make their report actionable.
+  ```
+
+- [`CONTRIBUTING.md`](https://github.com/earendil-works/pi/blob/v1.8.0/CONTRIBUTING.md) — text: `Auto-closing creates a buffer so maintainers can review the tracker on their own schedule`
+
+  ```text
+  Auto-closing creates a buffer so maintainers can review the tracker on their own schedule and reopen the issues that meet the quality bar.
+  ```
+
+核验：`v1.8.0`
+
+### E135
+
+决策被编号记录，且一物一名：208 条决策与 names.md
+
+- [`apps/p4/docs/things-decisions.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/things-decisions.md) — text: `items 1 to 208, newest last`
+
+  ```text
+  The decisions behind the target API (`target-api.md`), items 1 to 208, newest last, with who decided and why.
+  ```
+
+- [`apps/p4/docs/names.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/names.md) — text: `One name per thing, used the same way in plugins, contracts, pane kinds, code and docs`
+
+  ```text
+  One name per thing, used the same way in plugins, contracts, pane kinds, code and docs (owner, 2026-11-14). A plugin is named after the one thing it owns; its contracts and its pane kind carry that name.
+  ```
+
+核验：`v1.8.0`
+
+## 01-agent-era-engineering/04-rewrite-is-cheap.md
+
+### E136
+
+AGENTS.md：不保兼容、删除前先问、不得为修旧类型删功能
+
+- [`AGENTS.md`](https://github.com/earendil-works/pi/blob/v1.8.0/AGENTS.md) — text: `Do not preserve backward compatibility unless the user asks for it.`
+
+  ```text
+  Do not preserve backward compatibility unless the user asks for it.
+  ```
+
+- [`AGENTS.md`](https://github.com/earendil-works/pi/blob/v1.8.0/AGENTS.md) — text: `Always ask before removing functionality or code that appears intentional.`
+
+  ```text
+  Always ask before removing functionality or code that appears intentional.
+  ```
+
+- [`AGENTS.md`](https://github.com/earendil-works/pi/blob/v1.8.0/AGENTS.md) — text: `Never remove or downgrade code to fix type errors from outdated deps; upgrade the dep instead.`
+
+  ```text
+  Never remove or downgrade code to fix type errors from outdated deps; upgrade the dep instead.
+  ```
+
+核验：`v1.8.0`
+
+### E137
+
+p4 的数据兼容边界：首次长期部署前原地改，之后迁移；p2 只作灵感；不手搓已有原语
+
+- [`apps/p4/docs/process.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/process.md) — text: `p2 is inspiration only: no p2 code, structure or file layout is carried over.`
+
+  ```text
+  **p2 is inspiration only: no p2 code, structure or file layout is carried    over.**
+  ```
+
+- [`apps/p4/docs/process.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/process.md) — text: `until p4's first lasting deploy`
+
+  ```text
+  **Stored data:** until p4's first lasting deploy (the team's own p4;    p4.mariozechner.at, where every landing deploys, is an ephemeral test instance whose data is wiped whenever that is    simpler) p4's tables, documents and contracts change in place at version 1; from that deploy stored data survives    updates, and a change of a table's or a document's shape is a new version with a migration, tested, a contract's a    new version; the migrations are collapsed once before the first release
+  ```
+
+- [`apps/p4/docs/process.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/process.md) — text: `Never build the primitive by hand inside your plugin.`
+
+  ```text
+  Never build the primitive by hand inside your plugin.
+  ```
+
+核验：`v1.8.0`
+
+## 01-agent-era-engineering/05-concurrency-and-decision-rights.md
+
+### E139
+
+p4 的 git 纪律：自有 worktree、显式路径、禁破坏性命令、冲突先问、不用 closing words
+
+- [`apps/p4/docs/process.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/process.md) — text: `You build in a git worktree of your own, made from `origin/main``
+
+  ```text
+  You build in a git worktree of your own, made from `origin/main` (`git worktree add --detach ../p4-<package> origin/main`), never in the shared checkout; other sessions push to main beside you:
+  ```
+
+- [`apps/p4/docs/process.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/process.md) — text: `push with `git push origin HEAD:main`; never force.`
+
+  ```text
+  push with `git push origin HEAD:main`; never force.
+  ```
+
+- [`apps/p4/docs/process.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/process.md) — text: `Never `git add -A`, `git add .`, `git stash`, `git reset --hard`, `git checkout .`, `git clean -fd`,`
+
+  ```text
+  Never `git add -A`, `git add .`, `git stash`, `git reset --hard`, `git checkout .`, `git clean -fd`,
+  ```
+
+- [`apps/p4/docs/process.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/process.md) — text: `A conflict in a file you did not change: stop and ask.`
+
+  ```text
+  A conflict in a file you did not change: stop and ask.
+  ```
+
+- [`apps/p4/docs/process.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/process.md) — text: `Never use Linear's closing words with a key (`fixes`, `closes`, `resolves` and their forms)`
+
+  ```text
+  Never use Linear's closing words with a key (`fixes`, `closes`, `resolves` and their forms): the integration would
+  ```
+
+核验：`v1.8.0`
+
+### E140
+
+基础文件改动须写成问题/例子/最小改动并等待；Chord 与 Durable 不在包 worktree 里改
+
+- [`apps/p4/docs/process.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/process.md) — text: `When your package needs a change there, write it up`
+
+  ```text
+  When your package needs a change there, write it up:  1. the problem: what your package cannot do without it; 2. a concrete example: the call, the case or the trace that shows it; 3. the change: the smallest one, in which file, and what else it affects.
+  ```
+
+- [`apps/p4/docs/process.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/process.md) — text: `never changed in a package's worktree. The write-up becomes a Linear issue for Mario`
+
+  ```text
+  - **Chord and Durable:** never changed in a package's worktree. The write-up becomes a Linear issue for Mario (a   missing primitive: a follow, a changing set, a lease), and the work that depends on it waits. Never build the   primitive by hand inside your plugin.
+  ```
+
+核验：`v1.8.0`
+
+## 01-agent-era-engineering/08-runtime-design-principles.md
+
+### E141
+
+agent loop 是一次 run 的状态机：消息进入 active branch，组装 system prompt/active branch/tools/model settings，流式回复、执行工具、记录结果，再决定是否进入下一 turn；steering 与 follow-up 有明确插入点
+
+- [`packages/coding-agent/docs/how-pi-works.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/how-pi-works.md) — heading: `Agent loop`
+
+  ```text
+  ## Agent loop
+  ```
+
+- [`packages/coding-agent/docs/how-pi-works.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/how-pi-works.md) — text: `A submitted message is added to the active branch. Pi builds a model request from the system prompt, active branch, available tools, and model settings`
+
+  ```text
+  A submitted message is added to the active branch. Pi builds a model request from the system prompt, active branch, available tools, and model settings, then sends it through the selected provider.
+  ```
+
+- [`packages/coding-agent/docs/how-pi-works.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/how-pi-works.md) — text: `The provider streams an assistant response, which can contain text and tool calls.`
+
+  ```text
+  The provider streams an assistant response, which can contain text and tool calls. Pi records the response, executes each tool call, and records the results. That completes one turn.
+  ```
+
+- [`packages/coding-agent/docs/how-pi-works.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/how-pi-works.md) — text: `Steering messages enter after the current assistant turn.`
+
+  ```text
+  Steering messages enter after the current assistant turn. Follow-up messages enter after the agent has finished its pending work. Aborting stops the current run and returns queued messages to the editor.
+  ```
+
+核验：`v1.8.0`
+
+### E142
+
+上下文是有限资源：超阈值或 /compact 触发压缩，按 keepRecentTokens 找切点、摘要旧消息、追加 CompactionEntry、从 firstKeptEntryId 重建上下文；原始条目保留
+
+- [`packages/coding-agent/docs/compaction.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/compaction.md) — heading: `When It Triggers`
+
+  ```text
+  ### When It Triggers
+  ```
+
+- [`packages/coding-agent/docs/compaction.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/compaction.md) — text: `**Find cut point**`
+
+  ```text
+  1. **Find cut point**: Walk backwards through the finalized session projection, accumulating token estimates until `keepRecentTokens` (default 20k, configurable in `~/.pi/agent/settings.json` or `<project-dir>/.pi/settings.json`) is reached
+  ```
+
+- [`packages/coding-agent/docs/compaction.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/compaction.md) — text: `Save `CompactionEntry` with summary and `firstKeptEntryId``
+
+  ```text
+  4. **Append entry**: Save `CompactionEntry` with summary and `firstKeptEntryId`
+  ```
+
+- [`packages/coding-agent/docs/how-pi-works.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/how-pi-works.md) — text: `Compaction inserts a summary entry that replaces older messages in subsequent model requests.`
+
+  ```text
+  Compaction inserts a summary entry that replaces older messages in subsequent model requests. The original entries remain in the session tree.
+  ```
+
+核验：`v1.8.0`
+
+### E143
+
+工具是合同：嵌套调用并计 usage、isError 带数据失败、parallel 默认/sequential 声明、文件变更走 withFileMutationQueue；工具不能注销，只能以 hidden 收回；terminate 需同批已完成工具同意
+
+- [`packages/coding-agent/docs/extensions.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/extensions.md) — heading: `Custom Tools`
+
+  ```text
+  ## Custom Tools
+  ```
+
+- [`packages/coding-agent/docs/extensions.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/extensions.md) — text: `**Usage accounting:** If a tool makes nested LLM calls, return their combined `Usage` as `usage`.`
+
+  ```text
+  **Usage accounting:** If a tool makes nested LLM calls, return their combined `Usage` as `usage`. Pi persists it on the tool result and includes it in footer, `/session`, and RPC session totals. `tool_result` handlers can inspect or replace this value.
+  ```
+
+- [`packages/coding-agent/docs/extensions.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/extensions.md) — text: `**Signaling errors:** To mark a tool execution as failed, throw an error from `execute`, or return a result with `isError: true`.`
+
+  ```text
+  **Signaling errors:** To mark a tool execution as failed, throw an error from `execute`, or return a result with `isError: true`. Both report an error result to the LLM; a returned result also keeps `details` and `structuredContent` for rendering and scripts. Other returned values never set the error flag.
+  ```
+
+- [`packages/coding-agent/docs/extensions.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/extensions.md) — text: `**Execution mode:** Tool calls from one assistant message run in parallel by default.`
+
+  ```text
+  **Execution mode:** Tool calls from one assistant message run in parallel by default. Set `executionMode: "sequential"` when a tool must not run concurrently with other calls, for example because it shares mutable in-memory state.
+  ```
+
+- [`packages/coding-agent/docs/extensions.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/extensions.md) — text: `If your custom tool mutates files, use `withFileMutationQueue()``
+
+  ```text
+  If your custom tool mutates files, use `withFileMutationQueue()` so it participates in the same per-file queue as built-in `edit` and `write`. This matters because tool calls run in parallel by default. Without the queue, two tools can read the same old file contents, compute different updates, and then whichever write lands last overwrites the other.
+  ```
+
+- [`packages/coding-agent/docs/extensions.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/extensions.md) — text: ``hidden`: registered but unreachable. Re-register a tool with `exposure: "hidden"` to withdraw it, since tools cannot be unregistered.`
+
+  ```text
+  `hidden`: registered but unreachable. Re-register a tool with `exposure: "hidden"` to withdraw it, since tools cannot be unregistered.
+  ```
+
+- [`packages/coding-agent/docs/extensions.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/extensions.md) — text: `stop after this tool batch when every finalized tool result`
+
+  ```text
+  // Optional: stop after this tool batch when every finalized tool result       // in the batch also returns terminate: true.
+  ```
+
+核验：`v1.8.0`
+
+### E144
+
+provider/model 是可替换层：统一 LLM API、auth 解析、token/成本追踪、跨 provider handoff 保留上下文
+
+- [`packages/ai/README.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/ai/README.md) — text: `Unified LLM API with provider collections, automatic auth resolution, token and cost tracking`
+
+  ```text
+  Unified LLM API with provider collections, automatic auth resolution, token and cost tracking, and simple context persistence and hand-off to other models mid-session.
+  ```
+
+- [`packages/ai/README.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/ai/README.md) — heading: `Cross-Provider Handoffs`
+
+  ```text
+  ## Cross-Provider Handoffs
+  ```
+
+- [`packages/ai/README.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/ai/README.md) — text: `The library supports seamless handoffs between different LLM providers within the same conversation.`
+
+  ```text
+  The library supports seamless handoffs between different LLM providers within the same conversation. This allows you to switch models mid-conversation while preserving context, including text, tool calls, and tool results.
+  ```
+
+核验：`v1.8.0`
+
+### E145
+
+TUI 是渲染问题：component 渲染按宽度的行数组，行只读、按可见列宽测量，状态变化时 invalidate + requestRender
+
+- [`packages/coding-agent/docs/tui.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/tui.md) — text: `A component renders an array of terminal lines for an available width.`
+
+  ```text
+  A component renders an array of terminal lines for an available width. It can optionally handle keyboard and mouse input, and it must invalidate cached output when its state or theme-dependent content changes.
+  ```
+
+- [`packages/coding-agent/docs/tui.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/tui.md) — text: `Treat lines returned by `render()` as read-only`
+
+  ```text
+  Treat lines returned by `render()` as read-only, including `super.render()` in a subclass. Built-in components such as `Container`, `Box`, `Text`, and `Markdown` return the same cached array while nothing changed, so modifying it in place corrupts later frames.
+  ```
+
+- [`packages/coding-agent/docs/tui.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/tui.md) — text: `Every rendered line must fit within the supplied width.`
+
+  ```text
+  Every rendered line must fit within the supplied width. Measure visible terminal columns rather than string length because ANSI escapes, wide characters, emoji, and combining characters change display width.
+  ```
+
+核验：`v1.8.0`
+
+### E146
+
+一个 agent core，多界面：interactive/print/JSON/RPC/SDK 共用同一套 agent 与会话机制
+
+- [`packages/coding-agent/docs/how-pi-works.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/how-pi-works.md) — heading: `Interfaces`
+
+  ```text
+  ## Interfaces
+  ```
+
+- [`packages/coding-agent/docs/how-pi-works.md`](https://github.com/earendil-works/pi/blob/v1.8.0/packages/coding-agent/docs/how-pi-works.md) — text: `All interfaces use the same agent and session mechanisms.`
+
+  ```text
+  All interfaces use the same agent and session mechanisms.
+  ```
+
+核验：`v1.8.0`
+
+## 01-agent-era-engineering/02-quality-by-things-that-can-fail.md
+
+### E138
+
+p4 评审与 Polish 交替：发现的清理当场修（Fix, don't file），每个复现变成测试
+
+- [`apps/p4/docs/process.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/process.md) — text: `**Fix, don't file:**`
+
+  ```text
+  Label `Polish`: the findings are fixed, as steps 4 to 8 again (build in your worktree, test, gates, push). **Fix, don't file:** a cleanup found in a Review is done in this Polish, not turned into an issue for later.
+  ```
+
+- [`apps/p4/docs/process.md`](https://github.com/earendil-works/pi/blob/v1.8.0/apps/p4/docs/process.md) — text: `Every reproduction a reviewer writes becomes a test, named after the rule it pins.`
+
+  ```text
+  Every reproduction a reviewer writes becomes a test, named after the rule it pins.
+  ```
+
+核验：`v1.8.0`

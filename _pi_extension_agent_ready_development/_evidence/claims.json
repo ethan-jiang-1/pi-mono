@@ -4793,6 +4793,576 @@
         }
       ],
       "checkedAt": "v1.8.0"
+    },
+    {
+      "id": "E132",
+      "page": "01-agent-era-engineering/03-where-investment-moves.md",
+      "claim": "计划先行：p4 在动工前把计划与开放决策写进 issue；指南错误在同一次提交修复；Chord 要求实现者与评审者通读规格与 design.md",
+      "checkedAt": "v1.8.0",
+      "sources": [
+        {
+          "path": "apps/p4/docs/process.md",
+          "locator": {
+            "kind": "text",
+            "value": "**The plan, as a comment on the item issue,** before building"
+          },
+          "quote": "3. **The plan, as a comment on the item issue,** before building (a sub-issue per part where the package is large):",
+          "volatility": "medium"
+        },
+        {
+          "path": "apps/p4/docs/process.md",
+          "locator": {
+            "kind": "text",
+            "value": "the open decisions, each as problem, example, options, recommendation."
+          },
+          "quote": "   - the open decisions, each as problem, example, options, recommendation.",
+          "volatility": "medium"
+        },
+        {
+          "path": "packages/chord/docs/slices.md",
+          "locator": {
+            "kind": "text",
+            "value": "Implementers and reviewers read"
+          },
+          "quote": "Implementers and reviewers read\nthe slice spec, the feature map below and the whole of `design.md` in full, and check the work against all three; a\nslice spec's section citations are for orientation, not a reading limit (owner, 2026-10-22).",
+          "volatility": "medium"
+        },
+        {
+          "path": "apps/p4/docs/process.md",
+          "locator": {
+            "kind": "text",
+            "value": "At every step: a guide that was wrong or silent is fixed in the commit that shows it"
+          },
+          "quote": "At every step: a guide that was wrong or silent is fixed in the commit that shows it, and a mistake you made and its fix go into `chord-practices.md`, \"Mistakes\nwe made\".",
+          "volatility": "medium"
+        }
+      ]
+    },
+    {
+      "id": "E133",
+      "page": "01-agent-era-engineering/03-where-investment-moves.md",
+      "claim": "人的控制点：计划/决策、评审后的 sign-off、真机验收；agent 不做决定；阶段标签由推进者更新",
+      "checkedAt": "v1.8.0",
+      "sources": [
+        {
+          "path": "apps/p4/docs/process.md",
+          "locator": {
+            "kind": "text",
+            "value": "**The agent never decides.** It asks its user, one decision at a time"
+          },
+          "quote": "**The agent never decides.** It asks its user, one decision at a time: the problem, a concrete example, the\n  options, a recommendation. Work that depends on the answer waits. The answer goes into the Linear issue at once.",
+          "volatility": "medium"
+        },
+        {
+          "path": "apps/p4/docs/process.md",
+          "locator": {
+            "kind": "text",
+            "value": "The stage of a package is a label in the group \"Pi stage\", one at a time, set on the item issue."
+          },
+          "quote": "The stage of a package is a label in the group \"Pi stage\", one at a time, set on the item issue. Every package starts\nin Design. Whoever moves the package changes the label in the same moment and says why in a comment on the issue.",
+          "volatility": "medium"
+        },
+        {
+          "path": "apps/p4/docs/process.md",
+          "locator": {
+            "kind": "text",
+            "value": "Whoever pushed posts a short video (UI) or a 5-minute explainer (non-UI work)"
+          },
+          "quote": "Whoever pushed posts a short video (UI) or a 5-minute explainer (non-UI work) on the Linear issue and in\n     #packages on Discord. The explainer shows the real code and the files touched; it assumes no access to the\n     source.",
+          "volatility": "medium"
+        },
+        {
+          "path": "apps/p4/docs/process.md",
+          "locator": {
+            "kind": "text",
+            "value": "People with the devices test the UI by hand: Safari on iOS, Firefox on Android, Chrome on Android."
+          },
+          "quote": "People with the devices test the UI by hand: Safari on iOS, Firefox on Android, Chrome on Android. They note on\n     the issue what they used and found.",
+          "volatility": "medium"
+        }
+      ]
+    },
+    {
+      "id": "E134",
+      "page": "01-agent-era-engineering/03-where-investment-moves.md",
+      "claim": "准入是审阅缓冲：auto-close 与静默关闭把维护者时间当稀缺资源",
+      "checkedAt": "v1.8.0",
+      "sources": [
+        {
+          "path": "CONTRIBUTING.md",
+          "locator": {
+            "kind": "text",
+            "value": "A reply is maintenance work too."
+          },
+          "quote": "A reply is maintenance work too. Low-signal issues, unclear reports, duplicates, and issues that do not follow this guide may be closed without discussion. This keeps time available for reproducible bugs, thoughtful requests, and contributors who have done the work to make their report actionable.",
+          "volatility": "medium"
+        },
+        {
+          "path": "CONTRIBUTING.md",
+          "locator": {
+            "kind": "text",
+            "value": "Auto-closing creates a buffer so maintainers can review the tracker on their own schedule"
+          },
+          "quote": "Auto-closing creates a buffer so maintainers can review the tracker on their own schedule and reopen the issues that meet the quality bar.",
+          "volatility": "medium"
+        }
+      ]
+    },
+    {
+      "id": "E135",
+      "page": "01-agent-era-engineering/03-where-investment-moves.md",
+      "claim": "决策被编号记录，且一物一名：208 条决策与 names.md",
+      "checkedAt": "v1.8.0",
+      "sources": [
+        {
+          "path": "apps/p4/docs/things-decisions.md",
+          "locator": {
+            "kind": "text",
+            "value": "items 1 to 208, newest last"
+          },
+          "quote": "The decisions behind the target API (`target-api.md`), items 1 to 208, newest last, with who decided and why.",
+          "volatility": "medium"
+        },
+        {
+          "path": "apps/p4/docs/names.md",
+          "locator": {
+            "kind": "text",
+            "value": "One name per thing, used the same way in plugins, contracts, pane kinds, code and docs"
+          },
+          "quote": "One name per thing, used the same way in plugins, contracts, pane kinds, code and docs (owner, 2026-11-14). A plugin\nis named after the one thing it owns; its contracts and its pane kind carry that name.",
+          "volatility": "medium"
+        }
+      ]
+    },
+    {
+      "id": "E136",
+      "page": "01-agent-era-engineering/04-rewrite-is-cheap.md",
+      "claim": "AGENTS.md：不保兼容、删除前先问、不得为修旧类型删功能",
+      "checkedAt": "v1.8.0",
+      "sources": [
+        {
+          "path": "AGENTS.md",
+          "locator": {
+            "kind": "text",
+            "value": "Do not preserve backward compatibility unless the user asks for it."
+          },
+          "quote": "Do not preserve backward compatibility unless the user asks for it.",
+          "volatility": "medium"
+        },
+        {
+          "path": "AGENTS.md",
+          "locator": {
+            "kind": "text",
+            "value": "Always ask before removing functionality or code that appears intentional."
+          },
+          "quote": "Always ask before removing functionality or code that appears intentional.",
+          "volatility": "medium"
+        },
+        {
+          "path": "AGENTS.md",
+          "locator": {
+            "kind": "text",
+            "value": "Never remove or downgrade code to fix type errors from outdated deps; upgrade the dep instead."
+          },
+          "quote": "Never remove or downgrade code to fix type errors from outdated deps; upgrade the dep instead.",
+          "volatility": "medium"
+        }
+      ]
+    },
+    {
+      "id": "E137",
+      "page": "01-agent-era-engineering/04-rewrite-is-cheap.md",
+      "claim": "p4 的数据兼容边界：首次长期部署前原地改，之后迁移；p2 只作灵感；不手搓已有原语",
+      "checkedAt": "v1.8.0",
+      "sources": [
+        {
+          "path": "apps/p4/docs/process.md",
+          "locator": {
+            "kind": "text",
+            "value": "p2 is inspiration only: no p2 code, structure or file layout is carried over."
+          },
+          "quote": "**p2 is inspiration only: no p2 code, structure or file layout is carried\n   over.**",
+          "volatility": "medium"
+        },
+        {
+          "path": "apps/p4/docs/process.md",
+          "locator": {
+            "kind": "text",
+            "value": "until p4's first lasting deploy"
+          },
+          "quote": "**Stored data:** until p4's first lasting deploy (the team's own p4;\n   p4.mariozechner.at, where every landing deploys, is an ephemeral test instance whose data is wiped whenever that is\n   simpler) p4's tables, documents and contracts change in place at version 1; from that deploy stored data survives\n   updates, and a change of a table's or a document's shape is a new version with a migration, tested, a contract's a\n   new version; the migrations are collapsed once before the first release",
+          "volatility": "medium"
+        },
+        {
+          "path": "apps/p4/docs/process.md",
+          "locator": {
+            "kind": "text",
+            "value": "Never build the primitive by hand inside your plugin."
+          },
+          "quote": "Never build the primitive by hand inside your plugin.",
+          "volatility": "medium"
+        }
+      ]
+    },
+    {
+      "id": "E139",
+      "page": "01-agent-era-engineering/05-concurrency-and-decision-rights.md",
+      "claim": "p4 的 git 纪律：自有 worktree、显式路径、禁破坏性命令、冲突先问、不用 closing words",
+      "checkedAt": "v1.8.0",
+      "sources": [
+        {
+          "path": "apps/p4/docs/process.md",
+          "locator": {
+            "kind": "text",
+            "value": "You build in a git worktree of your own, made from `origin/main`"
+          },
+          "quote": "You build in a git worktree of your own, made from `origin/main` (`git worktree add --detach ../p4-<package>\norigin/main`), never in the shared checkout; other sessions push to main beside you:",
+          "volatility": "medium"
+        },
+        {
+          "path": "apps/p4/docs/process.md",
+          "locator": {
+            "kind": "text",
+            "value": "push with `git push origin HEAD:main`; never force."
+          },
+          "quote": "push with `git push origin HEAD:main`; never force.",
+          "volatility": "medium"
+        },
+        {
+          "path": "apps/p4/docs/process.md",
+          "locator": {
+            "kind": "text",
+            "value": "Never `git add -A`, `git add .`, `git stash`, `git reset --hard`, `git checkout .`, `git clean -fd`,"
+          },
+          "quote": "Never `git add -A`, `git add .`, `git stash`, `git reset --hard`, `git checkout .`, `git clean -fd`,",
+          "volatility": "medium"
+        },
+        {
+          "path": "apps/p4/docs/process.md",
+          "locator": {
+            "kind": "text",
+            "value": "A conflict in a file you did not change: stop and ask."
+          },
+          "quote": "A conflict in a file you did not change: stop and ask.",
+          "volatility": "medium"
+        },
+        {
+          "path": "apps/p4/docs/process.md",
+          "locator": {
+            "kind": "text",
+            "value": "Never use Linear's closing words with a key (`fixes`, `closes`, `resolves` and their forms)"
+          },
+          "quote": "Never use Linear's closing words with a key (`fixes`, `closes`, `resolves` and their forms): the integration would",
+          "volatility": "medium"
+        }
+      ]
+    },
+    {
+      "id": "E140",
+      "page": "01-agent-era-engineering/05-concurrency-and-decision-rights.md",
+      "claim": "基础文件改动须写成问题/例子/最小改动并等待；Chord 与 Durable 不在包 worktree 里改",
+      "checkedAt": "v1.8.0",
+      "sources": [
+        {
+          "path": "apps/p4/docs/process.md",
+          "locator": {
+            "kind": "text",
+            "value": "When your package needs a change there, write it up"
+          },
+          "quote": "When your package needs a change there, write it up:\n\n1. the problem: what your package cannot do without it;\n2. a concrete example: the call, the case or the trace that shows it;\n3. the change: the smallest one, in which file, and what else it affects.",
+          "volatility": "medium"
+        },
+        {
+          "path": "apps/p4/docs/process.md",
+          "locator": {
+            "kind": "text",
+            "value": "never changed in a package's worktree. The write-up becomes a Linear issue for Mario"
+          },
+          "quote": "- **Chord and Durable:** never changed in a package's worktree. The write-up becomes a Linear issue for Mario (a\n  missing primitive: a follow, a changing set, a lease), and the work that depends on it waits. Never build the\n  primitive by hand inside your plugin.",
+          "volatility": "medium"
+        }
+      ]
+    },
+    {
+      "id": "E141",
+      "page": "01-agent-era-engineering/08-runtime-design-principles.md",
+      "claim": "agent loop 是一次 run 的状态机：消息进入 active branch，组装 system prompt/active branch/tools/model settings，流式回复、执行工具、记录结果，再决定是否进入下一 turn；steering 与 follow-up 有明确插入点",
+      "checkedAt": "v1.8.0",
+      "sources": [
+        {
+          "path": "packages/coding-agent/docs/how-pi-works.md",
+          "locator": {
+            "kind": "heading",
+            "value": "Agent loop"
+          },
+          "quote": "## Agent loop",
+          "volatility": "medium"
+        },
+        {
+          "path": "packages/coding-agent/docs/how-pi-works.md",
+          "locator": {
+            "kind": "text",
+            "value": "A submitted message is added to the active branch. Pi builds a model request from the system prompt, active branch, available tools, and model settings"
+          },
+          "quote": "A submitted message is added to the active branch. Pi builds a model request from the system prompt, active branch, available tools, and model settings, then sends it through the selected provider.",
+          "volatility": "medium"
+        },
+        {
+          "path": "packages/coding-agent/docs/how-pi-works.md",
+          "locator": {
+            "kind": "text",
+            "value": "The provider streams an assistant response, which can contain text and tool calls."
+          },
+          "quote": "The provider streams an assistant response, which can contain text and tool calls. Pi records the response, executes each tool call, and records the results. That completes one turn.",
+          "volatility": "medium"
+        },
+        {
+          "path": "packages/coding-agent/docs/how-pi-works.md",
+          "locator": {
+            "kind": "text",
+            "value": "Steering messages enter after the current assistant turn."
+          },
+          "quote": "Steering messages enter after the current assistant turn. Follow-up messages enter after the agent has finished its pending work. Aborting stops the current run and returns queued messages to the editor.",
+          "volatility": "medium"
+        }
+      ]
+    },
+    {
+      "id": "E142",
+      "page": "01-agent-era-engineering/08-runtime-design-principles.md",
+      "claim": "上下文是有限资源：超阈值或 /compact 触发压缩，按 keepRecentTokens 找切点、摘要旧消息、追加 CompactionEntry、从 firstKeptEntryId 重建上下文；原始条目保留",
+      "checkedAt": "v1.8.0",
+      "sources": [
+        {
+          "path": "packages/coding-agent/docs/compaction.md",
+          "locator": {
+            "kind": "heading",
+            "value": "When It Triggers"
+          },
+          "quote": "### When It Triggers",
+          "volatility": "medium"
+        },
+        {
+          "path": "packages/coding-agent/docs/compaction.md",
+          "locator": {
+            "kind": "text",
+            "value": "**Find cut point**"
+          },
+          "quote": "1. **Find cut point**: Walk backwards through the finalized session projection, accumulating token estimates until `keepRecentTokens` (default 20k, configurable in `~/.pi/agent/settings.json` or `<project-dir>/.pi/settings.json`) is reached",
+          "volatility": "medium"
+        },
+        {
+          "path": "packages/coding-agent/docs/compaction.md",
+          "locator": {
+            "kind": "text",
+            "value": "Save `CompactionEntry` with summary and `firstKeptEntryId`"
+          },
+          "quote": "4. **Append entry**: Save `CompactionEntry` with summary and `firstKeptEntryId`",
+          "volatility": "medium"
+        },
+        {
+          "path": "packages/coding-agent/docs/how-pi-works.md",
+          "locator": {
+            "kind": "text",
+            "value": "Compaction inserts a summary entry that replaces older messages in subsequent model requests."
+          },
+          "quote": "Compaction inserts a summary entry that replaces older messages in subsequent model requests. The original entries remain in the session tree.",
+          "volatility": "medium"
+        }
+      ]
+    },
+    {
+      "id": "E143",
+      "page": "01-agent-era-engineering/08-runtime-design-principles.md",
+      "claim": "工具是合同：嵌套调用并计 usage、isError 带数据失败、parallel 默认/sequential 声明、文件变更走 withFileMutationQueue；工具不能注销，只能以 hidden 收回；terminate 需同批已完成工具同意",
+      "checkedAt": "v1.8.0",
+      "sources": [
+        {
+          "path": "packages/coding-agent/docs/extensions.md",
+          "locator": {
+            "kind": "heading",
+            "value": "Custom Tools"
+          },
+          "quote": "## Custom Tools",
+          "volatility": "medium"
+        },
+        {
+          "path": "packages/coding-agent/docs/extensions.md",
+          "locator": {
+            "kind": "text",
+            "value": "**Usage accounting:** If a tool makes nested LLM calls, return their combined `Usage` as `usage`."
+          },
+          "quote": "**Usage accounting:** If a tool makes nested LLM calls, return their combined `Usage` as `usage`. Pi persists it on the tool result and includes it in footer, `/session`, and RPC session totals. `tool_result` handlers can inspect or replace this value.",
+          "volatility": "medium"
+        },
+        {
+          "path": "packages/coding-agent/docs/extensions.md",
+          "locator": {
+            "kind": "text",
+            "value": "**Signaling errors:** To mark a tool execution as failed, throw an error from `execute`, or return a result with `isError: true`."
+          },
+          "quote": "**Signaling errors:** To mark a tool execution as failed, throw an error from `execute`, or return a result with `isError: true`. Both report an error result to the LLM; a returned result also keeps `details` and `structuredContent` for rendering and scripts. Other returned values never set the error flag.",
+          "volatility": "medium"
+        },
+        {
+          "path": "packages/coding-agent/docs/extensions.md",
+          "locator": {
+            "kind": "text",
+            "value": "**Execution mode:** Tool calls from one assistant message run in parallel by default."
+          },
+          "quote": "**Execution mode:** Tool calls from one assistant message run in parallel by default. Set `executionMode: \"sequential\"` when a tool must not run concurrently with other calls, for example because it shares mutable in-memory state.",
+          "volatility": "medium"
+        },
+        {
+          "path": "packages/coding-agent/docs/extensions.md",
+          "locator": {
+            "kind": "text",
+            "value": "If your custom tool mutates files, use `withFileMutationQueue()`"
+          },
+          "quote": "If your custom tool mutates files, use `withFileMutationQueue()` so it participates in the same per-file queue as built-in `edit` and `write`. This matters because tool calls run in parallel by default. Without the queue, two tools can read the same old file contents, compute different updates, and then whichever write lands last overwrites the other.",
+          "volatility": "medium"
+        },
+        {
+          "path": "packages/coding-agent/docs/extensions.md",
+          "locator": {
+            "kind": "text",
+            "value": "`hidden`: registered but unreachable. Re-register a tool with `exposure: \"hidden\"` to withdraw it, since tools cannot be unregistered."
+          },
+          "quote": "`hidden`: registered but unreachable. Re-register a tool with `exposure: \"hidden\"` to withdraw it, since tools cannot be unregistered.",
+          "volatility": "medium"
+        },
+        {
+          "path": "packages/coding-agent/docs/extensions.md",
+          "locator": {
+            "kind": "text",
+            "value": "stop after this tool batch when every finalized tool result"
+          },
+          "quote": "// Optional: stop after this tool batch when every finalized tool result\n      // in the batch also returns terminate: true.",
+          "volatility": "medium"
+        }
+      ]
+    },
+    {
+      "id": "E144",
+      "page": "01-agent-era-engineering/08-runtime-design-principles.md",
+      "claim": "provider/model 是可替换层：统一 LLM API、auth 解析、token/成本追踪、跨 provider handoff 保留上下文",
+      "checkedAt": "v1.8.0",
+      "sources": [
+        {
+          "path": "packages/ai/README.md",
+          "locator": {
+            "kind": "text",
+            "value": "Unified LLM API with provider collections, automatic auth resolution, token and cost tracking"
+          },
+          "quote": "Unified LLM API with provider collections, automatic auth resolution, token and cost tracking, and simple context persistence and hand-off to other models mid-session.",
+          "volatility": "medium"
+        },
+        {
+          "path": "packages/ai/README.md",
+          "locator": {
+            "kind": "heading",
+            "value": "Cross-Provider Handoffs"
+          },
+          "quote": "## Cross-Provider Handoffs",
+          "volatility": "medium"
+        },
+        {
+          "path": "packages/ai/README.md",
+          "locator": {
+            "kind": "text",
+            "value": "The library supports seamless handoffs between different LLM providers within the same conversation."
+          },
+          "quote": "The library supports seamless handoffs between different LLM providers within the same conversation. This allows you to switch models mid-conversation while preserving context, including text, tool calls, and tool results.",
+          "volatility": "medium"
+        }
+      ]
+    },
+    {
+      "id": "E145",
+      "page": "01-agent-era-engineering/08-runtime-design-principles.md",
+      "claim": "TUI 是渲染问题：component 渲染按宽度的行数组，行只读、按可见列宽测量，状态变化时 invalidate + requestRender",
+      "checkedAt": "v1.8.0",
+      "sources": [
+        {
+          "path": "packages/coding-agent/docs/tui.md",
+          "locator": {
+            "kind": "text",
+            "value": "A component renders an array of terminal lines for an available width."
+          },
+          "quote": "A component renders an array of terminal lines for an available width. It can optionally handle keyboard and mouse input, and it must invalidate cached output when its state or theme-dependent content changes.",
+          "volatility": "medium"
+        },
+        {
+          "path": "packages/coding-agent/docs/tui.md",
+          "locator": {
+            "kind": "text",
+            "value": "Treat lines returned by `render()` as read-only"
+          },
+          "quote": "Treat lines returned by `render()` as read-only, including `super.render()` in a subclass. Built-in components such as `Container`, `Box`, `Text`, and `Markdown` return the same cached array while nothing changed, so modifying it in place corrupts later frames.",
+          "volatility": "medium"
+        },
+        {
+          "path": "packages/coding-agent/docs/tui.md",
+          "locator": {
+            "kind": "text",
+            "value": "Every rendered line must fit within the supplied width."
+          },
+          "quote": "Every rendered line must fit within the supplied width. Measure visible terminal columns rather than string length because ANSI escapes, wide characters, emoji, and combining characters change display width.",
+          "volatility": "medium"
+        }
+      ]
+    },
+    {
+      "id": "E146",
+      "page": "01-agent-era-engineering/08-runtime-design-principles.md",
+      "claim": "一个 agent core，多界面：interactive/print/JSON/RPC/SDK 共用同一套 agent 与会话机制",
+      "checkedAt": "v1.8.0",
+      "sources": [
+        {
+          "path": "packages/coding-agent/docs/how-pi-works.md",
+          "locator": {
+            "kind": "heading",
+            "value": "Interfaces"
+          },
+          "quote": "## Interfaces",
+          "volatility": "medium"
+        },
+        {
+          "path": "packages/coding-agent/docs/how-pi-works.md",
+          "locator": {
+            "kind": "text",
+            "value": "All interfaces use the same agent and session mechanisms."
+          },
+          "quote": "All interfaces use the same agent and session mechanisms.",
+          "volatility": "medium"
+        }
+      ]
+    },
+    {
+      "id": "E138",
+      "page": "01-agent-era-engineering/02-quality-by-things-that-can-fail.md",
+      "claim": "p4 评审与 Polish 交替：发现的清理当场修（Fix, don't file），每个复现变成测试",
+      "checkedAt": "v1.8.0",
+      "sources": [
+        {
+          "path": "apps/p4/docs/process.md",
+          "locator": {
+            "kind": "text",
+            "value": "**Fix, don't file:**"
+          },
+          "quote": "Label `Polish`: the findings are fixed, as steps 4 to 8 again (build in your worktree, test, gates, push). **Fix,\ndon't file:** a cleanup found in a Review is done in this Polish, not turned into an issue for later.",
+          "volatility": "medium"
+        },
+        {
+          "path": "apps/p4/docs/process.md",
+          "locator": {
+            "kind": "text",
+            "value": "Every reproduction a reviewer writes becomes a test, named after the rule it pins."
+          },
+          "quote": "Every reproduction a reviewer writes becomes a test, named after the rule it pins.",
+          "volatility": "medium"
+        }
+      ]
     }
   ]
 }

@@ -7,7 +7,7 @@ _pi_extension_agent_ready_development/
 ├── README.md                      # 语料总览、基线、验证命令
 ├── 00-index.md                    # 本页：三类读者速通路线与四卷职责总图
 ├── AGENTS.md                      # 四卷互斥边界与引用/配图硬约束
-├── 01-agent-era-engineering/      # 卷一（8 页 + 19 图）：Agent 时代开发思想与通用落地路线
+├── 01-agent-era-engineering/      # 卷一（9 页 + 20 图）：Agent 时代开发思想、技术判断与通用落地路线
 ├── 02-extension-development/      # 卷二（5 页 + 8 图）：独立 Pi 扩展/Package 开发、扩展点地图与包依赖面
 ├── 03-repo-harness/               # 卷三（6 页 + 7 图）：pi-mono 自身如何组织 AGENTS/prompts/skills/会话/成本合同
 ├── 04-sdlc-reference/             # 卷四（9 页 + 9 图）：pi-mono 主仓准入、check、CI、测试、评审、发布精确条款
@@ -26,7 +26,7 @@ _pi_extension_agent_ready_development/
 
 ## 四卷怎样分工（不重复同一份事实）
 
-- **[01 · Agent 时代工程思想](./01-agent-era-engineering/README.md)** 讲**为什么与跨仓可迁移判断**：规则读者变成零上下文 agent 后，质量、投资重心、重写经济性、多会话并发与决策权怎么重塑，以及在什么证据下成立、在哪里失效。
+- **[01 · Agent 时代工程思想](./01-agent-era-engineering/README.md)** 讲**为什么与跨仓可迁移判断**：规则读者变成零上下文 agent 后，质量、投资重心、重写经济性、多会话并发与决策权怎么重塑，以及在什么证据下成立、在哪里失效；并用一页补上 Pi runtime 的六个技术判断（run、上下文、界面、工具、provider、安全）。
 - **[02 · 扩展与 Package 开发](./02-extension-development/README.md)** 讲**独立扩展仓要用的 Pi 接口与开发路径**：把原本散在两卷里的变更路径、术语、扩展点地图（`ExtensionAPI` / MCP / Codemode / VirtualModel）与 12 包依赖面收拢到一个入口。
 - **[03 · Pi 仓库 Development Harness](./03-repo-harness/README.md)** 讲**pi-mono 自身如何接待 coding agent**：只看仓库自我组织机制（`AGENTS.md` 16 节结构、7 个 prompts、5 个 skills、JSONL v3 会话树与 `/ir`、最小核心与入口图预算）。
 - **[04 · SDLC Reference](./04-sdlc-reference/README.md)** 讲**pi-mono 主仓流程的精确条款与适用边界**：贡献 gate、`issue-analysis` CI 流水线、`check` 9 步、CI 矩阵、四层测试、人机评审分工、lockstep 发布与 `build-binaries.yml` 恢复。

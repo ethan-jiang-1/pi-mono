@@ -1,6 +1,6 @@
 # Agent 时代思想层图示
 
-本目录只保存 `agent-era-thinking/` 正文使用的 SVG 图示，不向其它卷提供共享图。
+本目录只保存 `01-agent-era-engineering/` 正文使用的 SVG 图示，不向其它卷提供共享图。
 
 ## 主入口
 
@@ -29,3 +29,4 @@
 | `prompt-role-contracts.svg` | [`../05-concurrency-and-decision-rights.md`](../05-concurrency-and-decision-rights.md)（四、行为合同） |
 | `evidence-confidence.svg` | [`../06-limits-and-counter-evidence.md`](../06-limits-and-counter-evidence.md)（证据不足） |
 | `adoption-path.svg` | [`../07-adoption-path.md`](../07-adoption-path.md) |
+| `runtime-design-principles.svg` | [`../08-runtime-design-principles.md`](../08-runtime-design-principles.md)（问题） |

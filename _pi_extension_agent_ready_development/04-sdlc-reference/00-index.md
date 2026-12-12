@@ -37,8 +37,8 @@
 |---|---|
 | 贡献者资格（谁可发 issue/PR） | `.github/APPROVED_CONTRIBUTORS`，由  在维护者 `lgtmi`/`lgtm` 评论后自动改写，以 `github-actions[bot]` 身份提交 |
 | coding-agent 安装依赖树 | `packages/coding-agent/install-lock/`，由生成器校验（[03 页](03-check-pipeline.md)） |
-| Nix 模型目录 pin | `nix/model-catalog.json`（ 注释声明 tag 不可改 pin） |
-| 每包变更记录 | `packages/*/CHANGELOG.md` 的 `[Unreleased]` 段，贡献者不得编辑（位置与段落结构见 ；编辑禁令见 ） |
+| Nix 模型目录 pin | `nix/model-catalog.json`（`nix.yml` 注释声明 tag 不可改 pin） |
+| 每包变更记录 | `packages/*/CHANGELOG.md` 的 `[Unreleased]` 段，贡献者不得编辑（位置与段落结构见 `AGENTS.md` 的 Changelog 节；编辑禁令见 `CONTRIBUTING.md`） |
 | MCP 兼容基线 | `packages/coding-agent/test/mcp-conformance/baseline.json` |
 
 [E123](../_evidence/render.md#e123)

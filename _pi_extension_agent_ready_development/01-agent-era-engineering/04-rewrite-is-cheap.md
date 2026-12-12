@@ -18,7 +18,7 @@ pi-mono 的几条规则合起来表达同一个立场：**让当前代码只表�
 
 > Never remove or downgrade code to fix type errors from outdated deps; upgrade the dep instead.
 
-前一条让接口随设计前进；后一条防止 agent 用「删掉功能」绕过问题。
+前一条让接口随设计前进；后一条防止 agent 用「删掉功能」绕过问题（[E136](../_evidence/render.md#e136)）。
 
 ### 但删之前要问
 
@@ -26,7 +26,7 @@ pi-mono 的几条规则合起来表达同一个立场：**让当前代码只表�
 
 > Always ask before removing functionality or code that appears intentional.
 
-这不矛盾。便宜的是**重写**，不是**无意识的删除**。agent 看不到代码为什么存在，所以「看起来是故意的」就要问人。重写被允许，是因为有人拥有这个决定。
+这不矛盾。便宜的是**重写**，不是**无意识的删除**。agent 看不到代码为什么存在，所以「看起来是故意的」就要问人。重写被允许，是因为有人拥有这个决定（[E136](../_evidence/render.md#e136)）。
 
 ### 垂直切片代替自底向上
 
@@ -38,7 +38,7 @@ pi-mono 的几条规则合起来表达同一个立场：**让当前代码只表�
 
 > A **slice** is the thinnest end-to-end path through every layer a feature needs, so every API has a real caller from the first line. Later slices extend earlier code; reworking it when a real need appears is expected, guessing ahead is not.
 
-这点对 agent 尤其关键。agent 擅长生成通用、完整的抽象层，却不知道有没有人需要。切片强制每个 API 从第一行起就有真实调用者，抽象只在真实需要出现时才长出来。「预判未来需求」被明确禁止，「真需要出现时重做」被明确允许。
+这点对 agent 尤其关键。agent 擅长生成通用、完整的抽象层，却不知道有没有人需要。切片强制每个 API 从第一行起就有真实调用者，抽象只在真实需要出现时才长出来。「预判未来需求」被明确禁止，「真需要出现时重做」被明确允许（[E130](../_evidence/render.md#e130)）。
 
 ### 旧版只当灵感
 
@@ -46,11 +46,11 @@ pi-mono 的几条规则合起来表达同一个立场：**让当前代码只表�
 
 > p2 is inspiration only: no p2 code, structure or file layout is carried over.
 
-重做的时候不带走旧代码，只带走教训。同时 p2 的功能被逐项标为「现在做、转交其它包、提议丢弃」，丢弃要由拥有者决定。
+重做的时候不带走旧代码，只带走教训。同时 p2 的功能被逐项标为「现在做、转交其它包、提议丢弃」，丢弃要由拥有者决定（[E137](../_evidence/render.md#e137)）。
 
 ### 重写的成本边界由「数据何时有价值」决定
 
-`process.md` 对存储数据的规定：在 p4 的第一次长期部署之前，表、文档、契约在版本 1 原地改；从那次部署起，数据要在更新后保留，形状变化必须有新版本加迁移，并且有测试；首次发布前再把迁移合并一次。也就是说：**数据没有价值之前，随便改；一旦有人依赖，才付兼容的成本。**
+`process.md` 对存储数据的规定：在 p4 的第一次长期部署之前，表、文档、契约在版本 1 原地改；从那次部署起，数据要在更新后保留，形状变化必须有新版本加迁移，并且有测试；首次发布前再把迁移合并一次。也就是说：**数据没有价值之前，随便改；一旦有人依赖，才付兼容的成本**（[E137](../_evidence/render.md#e137)）。
 
 ### 删掉的东西要真的删掉
 
@@ -62,7 +62,7 @@ pi-mono 的几条规则合起来表达同一个立场：**让当前代码只表�
 
 > Never build the primitive by hand inside your plugin.
 
-「Mistakes we made」里有一行：会话锁自建，而 Chord 已有 `processLock`，修法是「先查 Chord」。重写自由与「复用既有机制」是同时成立的。
+「Mistakes we made」里有一行：会话锁自建，而 Chord 已有 `processLock`，修法是「先查 Chord」（[E130](../_evidence/render.md#e130)）。重写自由与「复用既有机制」是同时成立的（[E137](../_evidence/render.md#e137)）。
 
 ![数据兼容义务的三个阶段与动作的三种许可](./figures/rewrite-economics.svg)
 

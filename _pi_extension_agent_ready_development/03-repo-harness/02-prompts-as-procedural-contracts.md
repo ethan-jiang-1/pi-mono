@@ -8,7 +8,7 @@
 
 [E099](../_evidence/render.md#e099)
 
-prompt template 的机制本身是运行时事实：Markdown 文件成为 `/` 命令、文件名即命令名，参数经 `$ARGUMENTS`/`$@` 等替换进入提示。资源类型的判别见 [04](../02-extension-development/03-extension-points-map.md)。
+prompt template 的机制本身是运行时事实：Markdown 文件成为 `/` 命令、文件名即命令名，参数经 `$ARGUMENTS`/`$@` 等替换进入提示。资源类型的判别见 [03](../02-extension-development/03-extension-points-map.md)。
 
 [E092](../_evidence/render.md#e092)
 

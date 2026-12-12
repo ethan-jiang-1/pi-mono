@@ -24,7 +24,7 @@
 
 `apps/p4/docs/process.md` 的 Design 阶段要求在动工前把计划写成 issue 评论（或描述），内容包括：旧功能哪些保留、哪些迁移、哪些提议丢弃；扩展点；运行路径（服务端、会话 worker、页面各跑什么，并追踪一次请求）；要创建或修改的文件；契约；**逐条测试用例**和性能目标；开放决策，每个写成「问题、例子、选项、推荐」。
 
-只有计划完整、开放决策已定，才进入 Implementation。agent 的速度意味着「开工后再想」的代价被放大：错误的方向会被快速、大量地实现出来。
+只有计划完整、开放决策已定，才进入 Implementation。agent 的速度意味着「开工后再想」的代价被放大：错误的方向会被快速、大量地实现出来（[E132](../_evidence/render.md#e132)）。
 
 `packages/chord/docs/slices.md` 同样要求每个 slice 先有一页规格并经 owner 批准，才派 builder 去做。
 
@@ -34,7 +34,7 @@ Builder 与 reviewer 都必须「in full」通读 README 列出的指南、目�
 
 > Implementers and reviewers read the slice spec, the feature map below and the whole of `design.md` in full, and check the work against all three; a slice spec's section citations are for orientation, not a reading limit
 
-文档因此不是「给人参考」，而是 agent 的上下文。所以流程要求：指南错了或沉默了，**同一次提交修复**。每个 slice 还要新增一个可运行示例 `test/examples/NN-topic.ts`，既给 owner 跑着看，也给用户作参考；示例是会被执行的文档，不会无声腐烂。
+文档因此不是「给人参考」，而是 agent 的上下文。所以流程要求：指南错了或沉默了，**同一次提交修复**。每个 slice 还要新增一个可运行示例 `test/examples/NN-topic.ts`，既给 owner 跑着看，也给用户作参考；示例是会被执行的文档，不会无声腐烂（[E132](../_evidence/render.md#e132)）。
 
 ## 3. 人的时间集中在三个控制点
 
@@ -46,19 +46,23 @@ Builder 与 reviewer 都必须「in full」通读 README 列出的指南、目�
 2. **评审后**：看讲解视频或 5 分钟说明，向实现者提问，确认其理解代码。
 3. **真实世界**：在真机、真浏览器上验。agent 的测试再多，也不替代设备上的人手测试。
 
+这三个控制点与「agent 不做决定」的提问协议见 `process.md` 的 Who decides 与 Sign-off（[E133](../_evidence/render.md#e133)）。
+
 ## 4. 准入成为一等工序
 
 `CONTRIBUTING.md` 的 Contribution Gate、`pr-gate.yml`、`issue-gate.yml`、`APPROVED_CONTRIBUTORS` 把「谁的输入值得花维护者时间」变成自动化流程。传统开源项目欢迎一切 PR；这里把维护者注意力当稀缺资源收费。这不是对 AI 的敌意，而是对**量**的防御：
 
 > A reply is maintenance work too.
 
+（[E134](../_evidence/render.md#e134)）
+
 ## 5. 跟踪粒度：用 issue 阶段标签代替会议
 
-p4 在 Linear 里给每个包一个阶段标签：`Design → Implementation → Review ↔ Polish`，谁推动阶段，谁同一刻改标签并在 issue 评论里写原因。仓库不靠站会同步状态，因为推进者是 agent，状态必须在机器可读的地方。
+p4 在 Linear 里给每个包一个阶段标签：`Design → Implementation → Review ↔ Polish`，谁推动阶段，谁同一刻改标签并在 issue 评论里写原因。仓库不靠站会同步状态，因为推进者是 agent，状态必须在机器可读的地方（[E133](../_evidence/render.md#e133)）。
 
 ## 6. 决策被编号和代谢
 
-`apps/p4/docs/things-decisions.md` 记录了 208 条决策，`names.md` 规定「一物一名」，用词要在代码、契约、文本中保持一致。对 agent 来说，同物异名意味着检索失败和误解；决策编号让「为什么这样」可以被找到，而不是靠记忆。
+`apps/p4/docs/things-decisions.md` 记录了 208 条决策，`names.md` 规定「一物一名」，用词要在代码、契约、文本中保持一致。对 agent 来说，同物异名意味着检索失败和误解；决策编号让「为什么这样」可以被找到，而不是靠记忆（[E135](../_evidence/render.md#e135)）。
 
 ## 对扩展仓作者
 

@@ -32,7 +32,7 @@
    > A package's `exports` map is the only place that says which modules are public, and one stray `export *` can silently make a narrow entry drag an entire barrel: importing a 1-file pure function through a barrel costs ~37 MB of evaluated module graph, and nothing fails until someone measures a process. This walks the value-import graph of every declared entry point and enforces a budget per entry, so that regression fails at commit time instead.
 
    
-   预算表逐入口声明允许的图（`packages/ai` 的 `./models` 现行上限 **20** 个文件、禁入 `providers/`、`models.generated.ts`、`index.ts` 等，并新增 `allow: ["packages/telemetry/src/index.ts"]` 例外，）；只有 value import 计数，type import 在运行前被擦除。
+   预算表逐入口声明允许的图（`packages/ai` 的 `./models` 现行上限 **20** 个文件、禁入 `providers/`、`models.generated.ts`、`index.ts` 等，并新增 `allow: ["packages/telemetry/src/index.ts"]` 例外，见 `check-entry-graphs.mjs`）；只有 value import 计数，type import 在运行前被擦除。
 6. **check:install-lock:coding-agent**：`scripts/generate-coding-agent-install-lock.mjs --check`。重新生成 `packages/coding-agent/install-lock/` 并逐字比对：lockfile 必须是 v3、内部包版本一致、无 local/link/dev/extraneous 条目、带 install script 的包必须在显式 allowlist（当前只有一条：`protobufjs@7.6.6`，附原因注释；`@google/genai` 与 `esbuild` 均不在其中），未知 install script 使校验失败。
 
 [E053](../_evidence/render.md#e053)

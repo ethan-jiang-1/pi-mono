@@ -1,11 +1,11 @@
-# 同步计划 0018–0020：v1.8.0 → v1.10.0（两跳，本轮执行）
+# 同步计划 0018–0020：v1.8.0 → v1.10.0（两跳，已执行）
 
 **日期**: 2026-12-12
 **起始基线**: `v1.8.0` = `867444aa6`（2026-12-03）
 **目标 tag**: `v1.10.0` = `23b38e60d`（2026-12-11）
 **跨度**: `v1.8.0` → `v1.9.0`（12-09）→ `v1.9.1`（12-10）→ `v1.10.0`（12-11）。两个 minor 步进 + 一个 patch；每个 tag 一条 Discovery（0018 / 0019 / 0020），台账只在最后钉一次。
 **口径**: 钉 release tag `v1.10.0`，**不追 main tip**。
-**状态**: 计划已定（Owner 决策见 §2），执行中。
+**状态**: 已执行（结果见 §7）。
 
 ---
 
@@ -116,3 +116,23 @@ extension 语料的 stale 源按路径（v1.10.0）：`apps/p4/docs/process.md` 
 - **post-tag 不追**：`v1.10.0` 之后的 main tip 不纳入。
 - **p4 / p4-mac 套件**需要 Node 26 与 macOS；本机不跑，只做静态核对。
 - **合入后的环境依赖**：`npm install`/模型数据/`npm run build` 若因网络失败，记录并继续文档工作（台账核验不依赖它们），在最终报告写明。
+
+## 7. 执行结果（2026-12-12）
+
+| 阶段 | 结果 |
+|---|---|
+| P0 | `git merge --no-ff v1.10.0` → `2c30940e1`，零冲突；`npm install --ignore-scripts` 成功（Node 引擎警告：某包要求 >=26.3.1，本机 24.23.0）；`npm --prefix packages/ai run hydrate-model-data` 成功；`npm run build` 成功；`npm run check` **exit 0**（biome 报 2 条 info，位于上游 `packages/chord/test/examples/`，非本轮改动） |
+| P1 | `0018-v1.8.0-to-v1.9.0.md`、`0019-v1.9.0-to-v1.9.1.md`、`0020-v1.9.1-to-v1.10.0.md` 三条记录齐备 |
+| P2 | 三份 `corpus.json` → `v1.10.0`/`23b38e60d`；extension 语料 11 条 claim 重新取证（53 stale 源 → 0），`_faq_on_digested` 7 条 stale 源 → 0，`_digested` 0 stale；`checkedAt` 全量；三份 `render.md` 重渲染 |
+| P3 | extension 语料按 §4.1 逐页改写（含卷一 02–05 的重新判断）；`_faq_on_digested` 的 README、01、12 三页；`_digested` 的 README、`architecture-next/{README,apps-p2-p3,chord,durable-and-storage}`、`test-strategy/README` |
+| P4 | `verify.mjs` 的 `BASELINE_TAG` → `v1.10.0`、外链 tag 改写；`_coverage` 0023 轮；`_digested/_evidence/PLAN.md` 加 R14 行 |
+| P5 | `verify.mjs` 96 文件全绿；`verify.test.mjs` 全绿；三语料 `verify-evidence --tag v1.10.0` 全部 0 stale；`check-prose` 0 违规 |
+| P6 | 三语料基线声明一致指向 `v1.10.0`；本页标记完成 |
+
+### carry-over
+
+- extension 语料卷一的三张流程图（`adversarial-review-loop.svg`、`human-agent-swimlane.svg`、`cost-shift.svg`）仍画旧流程，未重绘。
+- `_digested` 的 `test-strategy/README.md` 其余计数（Vitest 配置数、子包数、文件行数）仍是旧基线口径，未在本轮重核。
+- `_digested` 的 `integration/07-chord-and-facets.md`、`extensions/02-Expansion/2.5_second_axis_facets.md`、`orchestration/README.md`（`codemode.inlineBudget` 旧默认值）、`agent/01-Anatomy/1.3_Tool_Registry.md`（`outputSchema`/`label`）等页有 v1.9/v1.10 相关事实未逐条更新。
+- p4 / p4-mac 套件需要 Node 26 与 macOS，本机未跑。
+- post-tag（`v1.10.0` 之后）不纳入。

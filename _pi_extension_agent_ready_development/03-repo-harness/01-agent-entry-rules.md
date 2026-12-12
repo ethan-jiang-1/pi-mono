@@ -23,6 +23,10 @@ pi-mono 对没来过的 coding agent 的全部入口合同由两个文件承担�
 > `apps/p2` is outside the root check and the root tests. After p2 changes also run `cd apps/p2 && npm run check`; p2's suite is `cd apps/p2 && npm test` (TUI tests need Node 26, browser tests need `CHROMIUM_BIN`).
 >
 > — AGENTS.md（v1.5.1 新增；apps/p2 在根 check/测试之外，自带入口）
+>
+> A source checkout has no pi-env daemon binary: build it with `npm --prefix packages/env run build:daemon` (Cargo) before running p2 or its file completion tests, and again after changes to `packages/env/daemon`. Without it local sessions have no `@` file completion.
+>
+> — AGENTS.md（v1.9.1 新增；源码 checkout 没有 pi-env daemon，p2 与文件补全测试前要先用 Cargo 构建）
 
 要点：`check` 是 lint/格式/类型检查且**不跑测试**；全量 vitest 套件含 e2e（存在 endpoint/auth 环境变量时激活），非 e2e 测试用根目录 `./test.sh`（明确只跑 `packages/*`），或从包根跑单个测试文件（[E005](../_evidence/render.md#e005)）。测试本身的边界：
 
@@ -112,6 +116,6 @@ The One Rule 把理解义务放在提交者身上：
 - **Code Quality**：不加运行时检查已有类型保证的值；联合类型用 `kind` 标签而不是 `in`；不用序列化比较值；单处使用的一行辅助函数内联；不写内联 import；只用可擦除的 TypeScript 语法；先看同类实现再提修法；删除看似有意的代码前先问；不保留向后兼容，除非用户要求。
 - **Chord v2 Code Style**：一文件一个概念、导出函数写一行文档注释、缓存只用 `WeakMap` 并配 GC 测试、每个切片加可运行示例、延后的工作登记到 `slices.md` 的 Carry-over 一节。
 - **Reviews**：多个评审者汇报时，等全部到齐再给一份汇总。
-- **分区规则**：写 p2 插件、做 p2 界面（路由到 `p2-ui` skill）、做 p3、做 p4，都要求先通读指定文档再动手。
+- **分区规则**：写 p2 插件、做 p2 界面（路由到 `p2-ui` skill）、做 p4，都要求先通读指定文档再动手；p4 一节现在要求「按 `apps/p4/docs/README.md` 给出的 reading path 读」，原来的「Working on p3」一节已随 p3 删除。
 
 这些规则大多没有对应的脚本：`biome.json` 里 `noExplicitAny` 是关闭的，而规则文本写「No `any`」。它们靠评审执行。这种取舍的含义、证据与限度，见 [规则的读者变了](../01-agent-era-engineering/01-who-the-rules-are-for.md) 与 [质量靠能失败的东西](../01-agent-era-engineering/02-quality-by-things-that-can-fail.md)。

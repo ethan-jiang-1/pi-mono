@@ -42,15 +42,15 @@ pi-mono 的几条规则合起来表达同一个立场：**让当前代码只表�
 
 ### 旧版只当灵感
 
-`process.md` 的 Design 步骤：先看 p2（旧实现）并在手机上用一遍，列出它的问题，然后：
+`process.md` 的 Change 一节要求先看已有的东西：所在领域的指南、代码与测试；p2 展示人们实际用什么、哪里疼，然后：
 
-> p2 is inspiration only: no p2 code, structure or file layout is carried over.
+> p2 (`apps/p2/plugins/`) shows what people use and what hurts; p2 is inspiration only, no code or layout carried over.
 
-重做的时候不带走旧代码，只带走教训。同时 p2 的功能被逐项标为「现在做、转交其它包、提议丢弃」，丢弃要由拥有者决定（[E137](../_evidence/render.md#e137)）。
+重做的时候不带走旧代码，只带走教训（[E137](../_evidence/render.md#e137)）。
 
 ### 重写的成本边界由「数据何时有价值」决定
 
-`process.md` 对存储数据的规定：在 p4 的第一次长期部署之前，表、文档、契约在版本 1 原地改；从那次部署起，数据要在更新后保留，形状变化必须有新版本加迁移，并且有测试；首次发布前再把迁移合并一次。也就是说：**数据没有价值之前，随便改；一旦有人依赖，才付兼容的成本**（[E137](../_evidence/render.md#e137)）。
+`process.md` 对存储数据的规定：存储数据的变更要升版本，带迁移，并有一个能打开旧 store 的测试；「你自己的 Pi 的数据，就是你下次启动要打开的旧 store」。也就是说：**数据有人依赖之后，形状变化必须付迁移的成本**（[E137](../_evidence/render.md#e137)）。
 
 ### 删掉的东西要真的删掉
 
@@ -60,9 +60,9 @@ pi-mono 的几条规则合起来表达同一个立场：**让当前代码只表�
 
 重写便宜，也容易让 agent 重复造轮子。所以规则里有「Check how sibling implementations handle the same concern」，`process.md` 有：
 
-> Never build the primitive by hand inside your plugin.
+> Complete and solid, also when small: no stubs, no TODOs, no hidden caps, no O(n) walk where an index or a keyed read exists. Chord's primitives (lists, follows, queries, registries, admission), never a hand-made one.
 
-「Mistakes we made」里有一行：会话锁自建，而 Chord 已有 `processLock`，修法是「先查 Chord」（[E130](../_evidence/render.md#e130)）。重写自由与「复用既有机制」是同时成立的（[E137](../_evidence/render.md#e137)）。
+重写自由与「复用既有机制」是同时成立的（[E137](../_evidence/render.md#e137)）。
 
 ![数据兼容义务的三个阶段与动作的三种许可](./figures/rewrite-economics.svg)
 
@@ -78,3 +78,4 @@ pi-mono 的几条规则合起来表达同一个立场：**让当前代码只表�
 
 - 「不保兼容」是 pi-mono 的选择；有外部用户的扩展，需要自己决定兼容窗口。pi 的 `CHANGELOG.md` 的 Breaking Changes 栏就是这种选择的公开记录。
 - 切片流程里点名了具体的模型和评审者，那是团队当时的配置，不是方法本身。
+- 本页的数据边界与「不手搓原语」引自本基线的 `process.md`；基线之前（`v1.8.0`）的表述是「首次长期部署前原地改、之后迁移」与「Never build the primitive by hand inside your plugin」，不是同一句。

@@ -32,15 +32,16 @@ agent 写码很快，人逐行读 diff 跟不上。如果质量保障还靠「�
 
 并非所有规则都有脚本。`biome.json` 里 `noExplicitAny` 是 `off`，而 `AGENTS.md` 写「No `any` unless absolutely necessary」；`apps/` 目录被根 Biome 排除（`!!apps`），由各自的 `npm run check` 负责。这说明：**多数 Code Quality 规则是散文，由评审而不是 lint 执行**。
 
-`apps/p4/docs/process.md` 对这部分的做法是：
+`apps/p4/docs/process.md` 对这部分的做法是（[E129](../_evidence/render.md#e129)）：
 
-> **Review, always by two models:** Opus and Astra, each a fresh agent. ... Opus checks the fit with Chord, p4 and the kind pattern and whether the code is clean and simple ...; Astra is adversarial: races, failures, cost.
+> **Then the review rounds**, for code in the base, `/v1*`, the things layer, the harness, Chord or Durable: two fresh agents read the whole change with the area's guide. **Opus**: fit with the design, clean and simple code ... **Astra**: correctness and robustness (concurrency, failures, cost). Bugs and design misfits are fixed in follow-up commits; a reviewer's reproduction becomes a test named after its rule.
 
 要点：
 
 - **全新的 agent**：不带写码时的上下文，没有「自己写的所以觉得对」的偏见。
-- **两个不同角色**：一个查契合度和简洁，一个专门找碴（竞态、失败路径、成本）。
-- **轮转到双方都清零**：Review 与 Polish 交替，「Fix, don't file」，发现的清理工作当场做，不转成以后的 issue。
+- **两个不同角色**：一个查契合与简洁，一个查正确性与健壮性（并发、失败、成本）。
+- **范围有限**：评审回合只覆盖 base、`/v1*`、things layer、harness、Chord 与 Durable；插件与 UI 没有单独回合，靠 main 上的 code review。
+- **顺序变了**：先落地、部署到测试 Pi、有人上手，再评审；发现的问题在后续提交里修，不再是「Review ↔ Polish 轮转到清零」。
 - **每个复现变成测试**，名字取自它钉住的规则（[E138](../_evidence/render.md#e138)）。
 
 评审者也被写进规则里：`AGENTS.md` 要求评审人汇报时，「等所有报告到齐再给一份汇总，不要零散转述」。
@@ -55,7 +56,7 @@ agent 写码很快，人逐行读 diff 跟不上。如果质量保障还靠「�
 
 | 规则 | 防什么 |
 |---|---|
-| 变异检查：在 `/tmp` 的副本里逐条撤销规则与修复，测试必须在**该规则自己的断言**上失败 | 删掉实现后套件仍然绿的「空转测试」；失败在别处也不算 |
+| 变异检查：在 p4 的副本里逐条撤销规则与修复，测试必须在**该规则自己的断言**上失败；每条规则各跑一份副本，不阻塞提交 | 删掉实现后套件仍然绿的「空转测试」；失败在别处也不算 |
 | 每个命名查询做 `EXPLAIN QUERY PLAN` | 查询在小数据下正确、在大数据下全表扫描 |
 | 用 Chord 的计数指标断言「做了多少工作」 | 功能正确但成本悄悄放大 |
 | 每个缓存是 `WeakMap`，并做 GC 测试 | 缓存泄漏 |
@@ -87,3 +88,4 @@ agent 写码很快，人逐行读 diff 跟不上。如果质量保障还靠「�
 - 仓库没有提供「变异检查」的全仓覆盖率，只能说这是 p4 包的要求，且工具（`test/mutate.ts`）与示例集中在 `apps/p4/plugins/*/test/mutations.ts`。
 - 根 `check` 不覆盖 `apps/`；`apps/p4` 自己有 `npm run check`。读者不要把 pi-mono 的整体质量归因于根 check 一条链。
 - 双模型评审在 `process.md` 里写的是 p4 的流程，其中点名的模型是团队当时的选择，不是对扩展仓的要求。
+- 本基线的评审回合只覆盖 base、`/v1*`、things layer、harness、Chord 与 Durable；插件与 UI 靠 main 上的 code review，不要把「双模型评审」读成全仓每笔改动都跑。

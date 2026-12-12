@@ -3,8 +3,8 @@
 ## 钉定基线
 
 - 仓库：`earendil-works/pi`
-- 基线：release tag `v1.8.0`，commit `867444aa6`（`Release v1.8.0`）。
-- 上一基线：`v1.6.1`，commit `ef4a1cfcc`。0019 轮从 `v1.6.1` re-pin 到 `v1.8.0`（见本文件 0019 轮）。
+- 基线：release tag `v1.10.0`，commit `23b38e60d`（`Release v1.10.0`）。0023 轮从 `v1.8.0` re-pin 到 `v1.10.0`（跨 `v1.9.0`/`v1.9.1`/`v1.10.0`，见本文件 0023 轮与 [`04-repin-v1.10.0-survey.md`](./04-repin-v1.10.0-survey.md)）。
+- 上一基线：`v1.8.0`，commit `867444aa6`。0019 轮从 `v1.6.1` re-pin 到 `v1.8.0`（见本文件 0019 轮）。
 - 更早基线：`v1.5.0`，commit `f9a263655`。0018 轮从 `v1.5.0` re-pin 到 `v1.6.1`。
 - 更早基线：`v1.2.0`，commit `06a466935`。0015 轮从 `v1.2.0` re-pin 到 `v1.4.0`（跨 v1.3.0）。
 - 更早基线：`v1.0.3`，commit `d78dc83d6`（0006 轮从 `v1.0.3` re-pin 到 `v1.2.0`）。
@@ -465,3 +465,32 @@ re-pin 的**机械替换部分**只改了 362 条外链的 tag 段，并修掉�
 
 - 对上游更新的 release 做只读盲跑：对 `v1.9.0` / `v1.9.1` 各 51 stale 源、对 `v1.10.0` 53 stale 源；卷一 02–05 的 9 条 claim 在 `v1.9.0` 起全部失效，原因是 `apps/p4/docs/` 被重组（`process.md` 重写、`chord-practices.md` 删除）。逐条数据见 [`04-repin-v1.10.0-survey.md`](./04-repin-v1.10.0-survey.md)。
 - 本轮不 re-pin；正文继续钉 `v1.8.0`，只在卷一 06 页补一条限度说明。
+
+## 0023 轮：re-pin v1.8.0 → v1.10.0（跨三个 tag）
+
+**基线变更**：`v1.8.0`（`867444aa6`）→ **`v1.10.0`**（`23b38e60d`），跨 `v1.9.0`（`1a6ac0bd5`）、`v1.9.1`（`85d8aa110`）、`v1.10.0`（`23b38e60d`）。上游三段：1539 / 131 / 209 commits。本仓库把 tag `v1.10.0` 合进 `ethan`（`2c30940e1`，零冲突），随后 `npm install --ignore-scripts`、模型数据刷新、`npm run build`、`npm run check` 全绿。勘察先行，见 [`04-repin-v1.10.0-survey.md`](./04-repin-v1.10.0-survey.md)（0022 轮留下的「不 re-pin」结论在本轮被取代）。
+
+### 一、台账
+
+- 盲跑：`v1.9.0` 51 stale、`v1.9.1` 51 stale、`v1.10.0` 53 stale（145 条 / 430 源）。
+- 修 11 条 claim：E042（`test.sh`）、E084（`extensions.md` 的 namespace 句）、E129、E130、E132、E133、E135、E137、E138、E139、E140（全部依赖 `apps/p4/docs/`，这些文件被重写或删除）。E129/E130/E132/E133/E135/E137/E138/E139/E140 的引文改为从 v1.10.0 的 `process.md`/`testing.md`/`things-decisions.md`/`names.md` 重新取证（用脚本从 `git show v1.10.0:<path>` 切片，避免手抄漂移）。
+- 结果：145 条 / 424 源，`checkedAt` 全量 → `v1.10.0`，`render.md` 重渲染，盲跑 **0 stale**。
+
+### 二、正文（先判断后改写）
+
+- **卷一 02–05**：p4 流程从「计划先行 + 阶段标签 + Review ↔ Polish + Sign-off」换成「小步直推 main → 部署到测试 Pi → 真人上手 → 再评审回合」，`chord-practices.md`（含「Mistakes we made」表）删除。据此改写：卷一 01 的「坑表」一节改为「负知识落在三处」；02 的评审要点改为新顺序与范围（只覆盖 base、`/v1*`、things layer、harness、Chord、Durable）；03 的「计划先行」改为「设计写进文档、与代码同一提交」，三个控制点与阶段标签一节随之改写；04 的数据边界与「不手搓原语」改引新句；05 的 git 纪律改为「小步直推 main + 根 AGENTS 禁令 + 只在不能分步落地时用 worktree」，决策权改为 Who decides 表 + 提问格式。208 条决策改为 247 条。
+- **卷一 01 / 卷三 01**：`AGENTS.md` 的 pi-env daemon 构建规则（v1.9.1 新增）、「Working on p3」删除、p4 一节改为 reading path。
+- **卷二 03**：`extensions.md` 已无「Choose an integration point」表（v1.8.0 起就没有），改为按 `ExtensionAPI Methods` 归并；补 `registerPendingNamespace()`/`getPendingNamespaces()`、`appendUsage()`、`getAllTools()` 的 `outputSchema`，codemode 的 `api()` 与 pending namespace。
+- **卷二 04**：apps 结构（p3 三件套删除、p4-mac/p4-windows 新增），包数仍 12。
+- **卷三 05**：`./images/fit` 预算 100 → 102。
+- **卷四 03/04/05/07**：`test.sh` 接受参数；`ci.yml` 的 test 矩阵改 `os × name` 8 job、`scripts/test-suite.sh`；`preview-packages` cleanup 改 `delete` 事件；`p2-cloud-bundle.yml` 删除、`p4-mac.yml` 新增；release skill 的 p4-mac daemon pin；lockstep 的 patch/minor 约定加限定（chord v1.9.1 patch 带 Breaking）。
+
+### 三、门禁
+
+- `verify.mjs` 的 `BASELINE_TAG` → `v1.10.0`；正文外链 tag 段全部改写（`render.md` 由 renderer 重新生成）。
+- `verify.mjs` / `verify.test.mjs` / `verify-evidence.mjs`（v1.10.0）/ `check-prose.mjs` 全部通过。
+
+### 四、carry-over
+
+- 卷一的 `adversarial-review-loop.svg`、`human-agent-swimlane.svg`、`cost-shift.svg` 仍画旧流程（Review ↔ Polish、阶段泳道），本轮未重绘。
+- 卷一 07 页的落地路线是本语料建议，未随 p4 流程变化改写。

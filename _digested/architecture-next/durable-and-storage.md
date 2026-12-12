@@ -1,5 +1,7 @@
 # durable（Pico5）与存储后端：session 事实层的契约 + 接盘的运行时
 
+> **本基线（v1.10.0）相对 v1.8.0 的变化**（详见 [_change_log/0018–0020](../_change_log/0018-v1.8.0-to-v1.9.0.md)）：codemode 脚本可用 `api(...)` 查命名空间、工具或搜索，`discoveryCatalog(agent)` 让子 agent 用父 agent 的 API 目录起步（v1.9.0）；只发送变化的 prompt section 与工具声明（v1.9.0）；`FileSystem.openFileSearch`（后台遍历 + nucleo 排序，v1.9.1）、`ToolRegistration.namespace`（一个扩展可分多个命名空间，v1.9.1）、未打标签的 prompt section key 可为任意非空文本（v1.9.1）；**pending namespaces**（`ToolNamespace.pending`、`Extension.namespaces`、`executeTool()` 的 `namespace` 选项，`pi.tool` 升到 **5**，`NestedToolExecutionResult.structured`，v1.10.0）。本页其余小节仍按 v1.8.0 的口径叙述，读时按版本对照。
+
 > v1.2.0 时 durable 的定位是"进程内被 coding-agent 消费的运行时与契约上游"；v1.4.0 起多了两条硬约束：**等待变成持久任务状态**（`sleeping`，SQLite schema 升到 2 且不可回退），以及 **SQLite 驱动下沉到 `@earendil-works/chord/sqlite`**（durable 只剩存储语义与自有迁移）。契约本身（原子提交、record 类型、storage backends、ExecutionEnv）不变；但 `Storage.commit()` 在 v1.5.0 被重写：一次存一组 batch 并返回 `CommitResult`，watch 也从事件流换成 `ConversationView` 窗口 + `observeCommits()`。v1.7.0 只有一个空的 changelog 节；v1.8.0 又加两条：**`FileSystem.flushDir` 成为必需**、**索引字符串改存纯文本**（SQLite schema 3）。
 >
 > **三条存储层变化**（sync-0011，详见 [orchestration/07](../orchestration/07-durable-tasks.md#v150-的四组重写)）：

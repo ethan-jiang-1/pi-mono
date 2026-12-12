@@ -38,16 +38,17 @@ Chord 的风格章节更直白：
 
 前一条防止 agent 把问句当作命令去改代码；后一条防止 agent 对反馈一律附和。这是对模型行为偏差的直接矫正。
 
-### 2. 踩过的坑被记成表，给下一个 agent 读
+### 2. 负知识落在三处，不再是「坑表」
 
-`apps/p4/docs/chord-practices.md` 有一节 "Mistakes we made (and the fix)"，一行一个「错误 → 修法」。例如：
+这一条在本轮 re-pin 后变了。基线之前（`v1.8.0`），`apps/p4/docs/chord-practices.md` 有一节 "Mistakes we made (and the fix)"，一行一个「错误 → 修法」，`process.md` 要求每一步把犯过的错写进去。本基线里 `chord-practices.md` 已删除，新 `process.md` 明确写「Comments and docs say why, never history (issue keys, review rounds)」——**p4 不再维护坑表**。
 
-| 错误 | 修法 |
-|---|---|
-| 把一个存储整个暴露为远端契约 | 显式契约加 `forward` |
-| 一个插件自建了会话锁，而 Chord 已有 `processLock` | 先查 Chord 是否已有该机制再自建 |
+负知识现在落在三处：
 
-`process.md` 要求：每一步，「一份错误或沉默的指南，在暴露它的那次提交里修复；你犯的错和修法写进 Mistakes we made」。这是**负知识**的持久化：下一个零上下文的 agent 不会靠记忆避开这些坑，只能靠读到它们。
+- 根 `AGENTS.md` 的禁令（上一节）：仓库级的失败模式目录，不随某个 app 的流程变化。
+- 「指南错了或沉默，在暴露它的那次提交里修」：新 `process.md` 的 Docs change with the code 仍然要求同提交修文档（[E132](../_evidence/render.md#e132)）。
+- 评审者的复现变成测试：`testing.md` 的规则 11（[E138](../_evidence/render.md#e138)）。
+
+对扩展仓的含义不变：负知识必须写进下一个 agent 会读到的文件；变的只是载体——从「坑表」变成「禁令 + 与代码同提交修的文档 + 一条以规则命名的测试」。
 
 ### 3. 并发假设写进了制度
 
@@ -75,29 +76,29 @@ Chord 的风格章节更直白：
 
 ## 人在哪里
 
-人不是缺席，而是换了位置。`apps/p4/docs/process.md` 的 Sign-off 一步要求：
+人不是缺席，而是换了位置。本基线的 `apps/p4/docs/process.md`（How we work）把人放在三处：
 
-- 推送者发一段短视频或 5 分钟讲解，展示真实代码和涉及的文件，且「假设观众没有源码访问」；
-- 实现者必须能回答关于功能和代码的问题；
-- 有设备的人在 iOS Safari、Android Firefox、Android Chrome 上手测 UI；
-- 整个团队审计并签字。
+- **谁决定什么**（Who decides 表）：你的插件归你；别人的插件要和人商量；base、things layer 与 harness 谁都能改，但要先 ping Mario 并接受评审；API 与命名归 Mario；Chord 与 Durable 任何改动（连 bug fix）都要 Mario 先同意（[E140](../_evidence/render.md#e140)）。
+- **先跑起来**：改动落地后立刻部署到团队的测试 Pi，由提出的人上手试（桌面与手机：iOS Safari、Android Chrome 或 Firefox），不对就现场迭代（[E133](../_evidence/render.md#e133)）。
+- **之后的评审回合**：只对 base、`/v1*`、things layer、harness、Chord 与 Durable，两个新开的 agent 读整笔改动；插件与 UI 没有单独评审回合，靠 Mario 与 Armin 在 main 上的 code review（[E129](../_evidence/render.md#e129)）。
 
-「agent 不做决定」同样出自 `process.md`：agent 一次只问一个决定，给出问题、例子、选项、推荐，依赖该决定的工作等待答案。
+向 Mario 提问有固定格式：问题一两句、能说明问题的代码、作为代码的改动、影响谁与代价、推荐；依赖这个答案的工作等待（[E130](../_evidence/render.md#e130)）。
 
 ## 对扩展仓作者
 
 - 把仓库根的 `AGENTS.md` 当作「给下一个什么都不知道的 agent 的交接单」来写，只写它每轮必须遵守的短指令。
 - 先观察你的 agent 反复犯的错，再把它们写成具体禁令；比泛泛的「写好代码」有效得多。
-- 开一张「踩过的坑」表，坑修好时同一次提交里记一行。
+- 负知识写进会被读到的文件：可以是坑表，也可以是禁令、与代码同提交修的文档，或一条以规则命名的测试。
 - 决定哪些事 agent 必须问人，并写出来。
 
 ## 规则也会过期
 
 规则是写给 agent 的代码，也会有维护债。本语料建议为每条规则保留三件事：它防的失败、它的 owner 与适用范围、它何时该删。常驻 `AGENTS.md` 的规则有 token 成本；长尾流程应下沉到 skill 或 prompt，而不是继续堆在入口文件里。规则冲突、或已经不对应真实失败时，应在同一笔改动里删除或改写，而不是叠加一条新禁令。
 
-Pi 没有显式的「规则退休」机制；这里是把它的「Mistakes we made」表与「指南错了同次修」推到规则层，属于**扩展仓建议**，不是主仓制度。
+Pi 没有显式的「规则退休」机制；这里是把它的「指南错了同次修」与「复现变测试」推到规则层，属于**扩展仓建议**，不是主仓制度。
 
 ## 限度
 
 - 本页的「agent 主力」是对规则与流程形态的推断。仓库没有统计 agent 与人各写了多少代码，不能据此给出比例。
-- `CONTRIBUTING.md` 的门针对的是外部贡献者；内部团队的流程在 `process.md`，两者不是同一套制度。
+- `CONTRIBUTING.md` 的门针对的是外部贡献者；内部团队的流程在 `apps/p4/docs/process.md`，两者不是同一套制度。
+- 本页第 2 节记录的是本基线的状态：p4 的坑表在基线之前存在过，已随 `chord-practices.md` 一起删除。

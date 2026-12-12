@@ -36,6 +36,7 @@
 | R12-P4 | 版本史移到页末（35 页）/ 保留页首（6 页，含失效警告） | 完成 |
 | R12-P5 | 稽核发现 4 处自己在 R12-P1/P2 中丢失的事实，全部找回 | 完成 |
 | R12-P6 | 四条常设规则 + 引用块结构规则写入本文件；放置规则写入 `_coverage/00-corpus-maintenance.md` | 完成 |
+| R14 | v1.8.0 → v1.10.0 同步（跨 v1.9.0/v1.9.1/v1.10.0）：merge tag、三条 Discovery（0018–0020）、三语料台账 re-pin 到 0 stale、extension 语料卷一按新 p4 流程重新判断并改写、门禁 `BASELINE_TAG` → v1.10.0 | 完成（carry-over 见 `_digested/_change_log/_plan-1-v1.10.0.md` 与 extension 语料 `_coverage` 的 0023 轮） |
 
 ### 两条新的常设规则（v1.5.0 轮确立）
 

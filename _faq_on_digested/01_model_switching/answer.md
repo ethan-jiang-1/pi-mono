@@ -179,6 +179,16 @@ const { session } = await createAgentSession({
 - **切模型时丢弃旧模型的 thinking block**（v1.3.0）：不再把它当纯文本发给新模型；否则新模型会看到旧模型的推理并可能写进正文。GPT-6（API key）中途改 thinking level 则保留 prompt cache。
 - 新增 `MiniMax-M3.1-Flash`（minimax / minimax-cn，thinking low…max；**不能关闭**思考）。
 
+## sync-0018–0020 增量（v1.8.0→v1.10.0，基线 v1.10.0）
+
+- **模型可选 `rank` 与 `label`**（v1.9.0）：provider 用 `rank` 在相似条目间排序、用 `label` 标注来源（`preset`、`hf cache`、`draft for <preset>`）；`/model` 与 `/scoped-models` 显示 label 并据此匹配，`--list-models` 在 provider 内按 rank 排序，fuzzy `--model` 选 rank 最低的；扩展 provider 可设置这两个字段。
+- **Google AI Ultra plan 登录**（v1.9.0）：`/login google-ai-ultra` 走新的 `google-interactions` API；它**不在 `builtinProviders()`**，因为 Google 逐个批准 OAuth client，应用要自己注册。OAuth 认证新增 `signedInLabel`（默认 `Logged in to <provider>`）。
+- **Radius memberships**（v1.9.1）：Radius 默认模型改为 `deepseek-v4.1-flash`，`balanced` 虚拟模型退役。
+- **系统提示词新增 `model` 段**（v1.9.1）：提示词写明它发给哪个模型，并跟随模型切换；没有它，Qwen4 35B A3B 约一半 agent turn 跳过推理。
+- **GPT-6.3 Astra**（基线 v1.10.0）：`openai` 与 `openai-codex` 都有；它拒绝 `none`/`minimal` 推理档，所以 thinking `off` 不可用。
+- **`claudeCodeToolNames`**（基线 v1.10.0）：Anthropic OAuth token 下按工具本名发送（`read` 而不是 `Read`），默认仍是改名后的行为。
+- **llama.cpp thinking 档位来自 chat template**（基线 v1.10.0）：模板报告的档位原样出现在 `/thinking`（如 Qwen3.8 的 `low`/`medium`/`xhigh`），且一档会打开 thinking，即使服务端设了 `reasoning = off`。
+
 ## sync-0016–0017 增量（v1.6.1→v1.8.0，基线 v1.8.0）
 
 - **默认模型再平移（v1.7.0 → 基线 v1.8.0）**：v1.7.0 —— `cloudflare-workers-ai` / `cloudflare-ai-gateway` → **`@cf/zai-org/glm-5.3`**（Cloudflare 弃用 Workers AI Kimi K2.6/K2.7 Code）；`ant-ling` → **`Ling-3.1-flash`**（原 `Ring-2.6-1T` 退役；`thinkingFormat: "ant-ling"` 保留为 `"deepseek"` 的弃用别名）；Qwen Token Plan Individual → **`qwen4-max`**（原 `qwen4-max-preview`）。v1.8.0 —— `opencode` 默认 → **`kimi-k3.1-pro`**（原 `kimi-k2.7-code` 被移除）。

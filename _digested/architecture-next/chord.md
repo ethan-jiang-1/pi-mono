@@ -4,7 +4,13 @@
 >
 > 因此：旧版本页写的"现役 v1"（协议 4、placement `hostNamed`/`hostFamily`、async get、cell/linger、`PROTOCOL_VERSION = 4`）描述的是**已删除的代码**，全部作废；chord-v2.md（已删除）的"双运行时并存"分界同样作废，其"三份文档并读"与模块地图已并入本页。变更史：[_change_log/0012](../_change_log/0012-v1.5.0-to-v1.5.1.md)（v2 转正 + slices 9–13）、[0014](../_change_log/0014-v1.5.2-to-v1.6.0.md)（slice 14：named queries/admission）、[0015](../_change_log/0015-v1.6.0-to-v1.6.1.md)（tagged-union 扫荡）、[0016](../_change_log/0016-v1.6.1-to-v1.7.0.md)（slice 15：grantable/flags，协议 v2）、[0017](../_change_log/0017-v1.7.0-to-v1.8.0.md)（ticks/协议 v4、cached tables、ordered members、`defineDocument`）。
 >
-> **依赖关系（硬事实）**：chord 依赖 **`@earendil-works/pi-schema` + `@earendil-works/pi-telemetry`**（均 pin `1.8.0`）；**optional peer** 三个——`esbuild ^0.28.2`（`/plugins`、`/surfaces`、`/workers`）、`ws ^8.21.0`（`/http`、`/tui/launcher`）、`react ^19.3.0`（`/react`），只在对应子路径按需 import（`/app` 用到除 react 外全部）。peer 从精确版本改 ranges 是 1.6.0 的修复（#12008）。消费者五个：`packages/durable`、`packages/env`、`apps/p2`、`apps/p3`、`apps/p4`（均 pin `1.8.0`）；**`packages/coding-agent` 不依赖 chord**。
+> **本基线（v1.10.0）相对 v1.8.0 的三轮变化**（详见 [_change_log/0018–0020](../_change_log/0018-v1.8.0-to-v1.9.0.md)）：
+>
+> - **v1.9.0**：插件改为**仓库里的文件夹**——根 `package.json` 的 `chord.plugins` 列出插件，插件按它在根里的路径命名（`notes`、`acme-suite/polls`），不再有 per-plugin `package.json`；`installPlugin(source, root, kinds, context, options?)` 的 kinds 变必填；构建会复制插件根里被相对路径 import 的文件并记录；受限名（host kinds、object types、tables、documents、jobs、registries、messages namespaces）只允许 `[a-z0-9@/._-]`。**link 协议到 5**（v4 host 在 `hello` 被拒）。引用消失后保留最后状态供同步读。store 类型加**品牌**（`Brand<B, N>`、`str<T>()`/`int<T>()`/`num<T>()`）。worker 的 `runs` 从 digest 集合变成 `{ digest, dir }`。`clearStaleLock` 删除；`processLock` 在 AIX/SunOS 抛错。新增 `BuildMemo`、facet 的 `tops`/`links`、hold 的 `follow` 集、`processLockState`。
+> - **v1.9.1**：页面 base bundle 改 **ES module**（`pageScripts` 写 `<script type="module">`，`PageAssets` 增 `preload`；动态 `import(x)` 与解析失败的字面 `import()` 变成构建错误）；新增 lazy page modules（`/_chord/web/lazy/`）。
+> - **v1.10.0**：构建**拒绝 host package 的另一路径**（`react-dom/client` 之于 `react-dom`），因为打包后是第二份副本、自带 React context；新增 `AppApi.files`（应用 API 发布的文件）。
+>
+> **依赖关系（硬事实）**：chord 依赖 **`@earendil-works/pi-schema` + `@earendil-works/pi-telemetry`**（均 pin `1.10.0`）；**optional peer** 三个——`esbuild ^0.28.2`（`/plugins`、`/surfaces`、`/workers`）、`ws ^8.21.0`（`/http`、`/tui/launcher`）、`react ^19.3.0`（`/react`），只在对应子路径按需 import（`/app` 用到除 react 外全部）。peer 从精确版本改 ranges 是 1.6.0 的修复（#12008）。消费者五个：`packages/durable`、`packages/env`、`apps/p2`、`apps/p3`、`apps/p4`（均 pin `1.8.0`）；**`packages/coding-agent` 不依赖 chord**。
 
 ## 它解决什么问题
 
@@ -20,7 +26,7 @@
 - **reload/rollout**（§21）：插件代码在运行中的 app 里换装，**按 host 逐个 rollout**。1.5.1 起语义是"reload 重启变更插件的每个活对象"（旧的纯 in-place swap 已删）：旧 work 在旧 attempt 上跑完（有 `reloadDrainTimeout`，默认 5 s，超时切 `released` 并报 `drain_timeout`），新调用在新代码上等；`RolloutHost` 在 1.6.1 是 tagged union（`{ kind: "reloaded"|"stopped"|"failed", ... }`）。
 - **admission**（slice 14，1.6.0）：contract 可声明 `admission: schema`；`host.serve`/`host.route`/`createWorkers` 的 `admit(params, principal, self)` 在解析/转发**之前**做每 principal+address 一次的决定——被拒的 caller 不会启动 worker（拒绝为 `forbidden`）。1.7.0 起拒绝可带给人看的信息：`deny(reason, message?)` 把 `MessageData` 放进 `forbidden` 的 `details.message`。
 
-## 能力面（slice 9–15 + ERNDL 线，1.5.1–1.8.0 落地）
+## 能力面（slice 9–15 + ERNDL 线，1.5.1–1.8.0 落地；v1.9.0–v1.10.0 的变化见页首）
 
 | 面 | 内容 | 入口 |
 |---|---|---|

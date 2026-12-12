@@ -47,7 +47,7 @@ pi-mono 用三层机制控制「仓库变大、变慢、变得没人能维护」
 | `packages/durable` → `.`（根入口） | **123** | `packages/ai/src/index.ts`、`packages/ai/src/utils/string-enum.ts`、`packages/durable/src/images/` |
 | `packages/durable` → `./tools` | 27 | `packages/durable/src/images/`、`packages/schema/src/formats/` |
 | `packages/durable` → `./images/pi-images` / `…/cloudflare` | 6 / 7 | `packages/durable/src/images/index.ts`、`node.ts`（隔离 1.9 MB Photon wasm） |
-| `packages/durable` → `./images/fit` | 100 | `images/index.ts`、`images/node.ts`、`images/pi-images/` |
+| `packages/durable` → `./images/fit` | **102** | `images/index.ts`、`images/node.ts`、`images/pi-images/`（v1.9.0 为 100；本基线因 pending namespace 的名字匹配经 pi-codemode 的 `/names` 多一个文件） |
 
 预算的边界同样是显式的（主仓实践）：
 

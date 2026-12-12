@@ -11,9 +11,9 @@ pi-mono 的质量检查不是单一「全仓检查」按钮，而是按事件与
 [E034](../_evidence/render.md#e034)
 
 - **build-check**（Linux runner）：Node 22、系统依赖、`npm ci --ignore-scripts`、`npm run build`、**打包 preview 包并上传 artifact**、`npm run check`（[03 页](03-check-pipeline.md)）。
-  > 本基线拆出两件事：① `npm test` 移进下面的矩阵 job；② 新增 `Pack preview packages` + `Upload preview packages` 两步，把构建产物作为 artifact 交给 `preview-packages.yml` 发布到 pkg.earendil.com。这个 workflow **只读 artifact 作为数据，从不 checkout 或运行 PR 代码**（其头部注释明说），并按 `main` / `pr-<number>` 移动 ref、PR 关闭时删除 ref；且只有 pkg.earendil.com 允许该仓库、该 workflow 与其中每个包时上传才被接受。
+  > 本基线拆出两件事：① `npm test` 移进下面的矩阵 job；② 新增 `Pack preview packages` + `Upload preview packages` 两步，把构建产物作为 artifact 交给 `preview-packages.yml` 发布到 pkg.earendil.com。这个 workflow **只读 artifact 作为数据，从不 checkout 或运行 PR 代码**（其头部注释明说），并按 `main` / `pr-<number>` 移动 ref；ref 的清理由**分支删除事件**（`delete`）触发，不再用 `pull_request_target: closed`——注释写明公开仓库默认禁止后者，且合并会自动删除 head 分支；只有 pkg.earendil.com 允许该仓库、该 workflow 与其中每个包时上传才被接受。
 
-- **test**（矩阵 job，`fail-fast: false`）：四档 `coding-agent` / `durable` / `chord` / `other`，各自跑 `npm test`。**按包分片是为了让最慢与最快的测试互不阻塞**——`fail-fast: false` 保证一档失败不取消其余。`durable` 与 `chord` 两档跳过 `fd`/`ripgrep` 系统依赖安装（`if: matrix.name != 'durable' && matrix.name != 'chord'`）。
+- **test**（矩阵 job，`fail-fast: false`）：**`os: [ubuntu-latest, macos-latest] × name: [coding-agent, durable, chord, other]` 共 8 个 job**。Linux 上跑 `scripts/test-suite.sh <suite>`（该脚本对 `other` 跑 scripts 的单测与其余所有 workspace，其余三档跑对应包的 `npm run test`）；macOS 上跑 `./test.sh scripts/test-suite.sh <suite>`，即在隔离 home 与深层 TMPDIR 里跑同一套件——工作流注释写明 FSEvents、socket 路径长度与时序在 macOS 上不同，Linux CI 从来看不到那些失败。系统依赖按 OS 分开安装（Linux `apt` 装 `fd-find`/`ripgrep`，macOS `brew install fd ripgrep`），`durable` 与 `chord` 两档仍然跳过。**按包分片是为了让最慢与最快的测试互不阻塞**——`fail-fast: false` 保证一档失败不取消其余。
 
   其中 `pi-env` 的 Rust daemon 构建步骤在 `test` 矩阵中仅对 `other` 档执行（`if: matrix.name == 'other'`，`npm run build:daemon --workspace packages/env`），确保 `packages/env` 的测试不会跑到一个未构建的 daemon 上。
 
@@ -26,7 +26,7 @@ pi-mono 的质量检查不是单一「全仓检查」按钮，而是按事件与
 
 [E035](../_evidence/render.md#e035)
 
-根 `npm test` 的构成：先 `node --test scripts/*.test.mjs scripts/*.test.ts`（脚本自身的单测），再 `npm run test --workspace packages --if-present`（当前基线现文；旧写法 `--workspaces`）。因此每个 workspace 包自己的 `test` 脚本都随主 CI 执行——包括 `packages/evals` 的基础单测（它的 `test` 是 `vitest run --config vitest.test.config.ts`，与需要真实模型的 `eval`/`eval:host`/`eval:docs` 脚本是两回事，见 `packages/evals/package.json`）。
+根 `npm test` 的构成：先 `node --test scripts/*.test.mjs scripts/*.test.ts`（脚本自身的单测），再 `npm run test --workspace packages --if-present`（当前基线现文；旧写法 `--workspaces`）。因此每个 workspace 包自己的 `test` 脚本都随主 CI 执行——包括 `packages/evals` 的基础单测（它的 `test` 是 `vitest run --config vitest.test.config.ts`，与需要真实模型的 `eval`/`eval:host`/`eval:docs` 脚本是两回事，见 `packages/evals/package.json`）。本基线起 CI 不再直接调根 `npm test`，而是按档调 `scripts/test-suite.sh`，它对 `other` 档展开成「scripts 单测 + 其余所有 workspace」。
 
 [E036](../_evidence/render.md#e036)
 
@@ -73,6 +73,10 @@ pi-mono 的质量检查不是单一「全仓检查」按钮，而是按事件与
 
 [E040](../_evidence/render.md#e040)
 
+### p4-mac.yml（新增）与 p2-cloud-bundle.yml（删除）
+
+`p4-mac.yml` 是本区间新增的工作流（`apps/p4-mac` 的构建与发布线，随原生壳一起出现）；`p2-cloud-bundle.yml` 在同一区间删除。两者都不在普通 PR 的主 CI 里。
+
 ## 「不在普通 PR CI」清单
 
 以下检查存在，但触发器不在普通 push `main`/PR `main` 的主 CI 内（**主仓要求**，逐条以上文引用为证）：
@@ -88,7 +92,7 @@ pi-mono 的质量检查不是单一「全仓检查」按钮，而是按事件与
 
 ## 反例
 
-- 「CI 绿」只证明 `build-check`、`test` 四档矩阵与 `mcp-conformance` 三个 Linux job 通过，不证明上表专门工作流全部通过，更不证明真实模型行为、Nix 产物或发布二进制可用。
+- 「CI 绿」只证明 `build-check`、`test` 的 8 个 job（4 档 × Linux/macOS）与 `mcp-conformance` 通过，不证明上表专门工作流全部通过，更不证明真实模型行为、Nix 产物或发布二进制可用。
 - **路径门控 ≠ 每次必跑**：`env.yml` 只有改动 `packages/env/**`、`packages/durable/src/env/**`、`packages/durable/src/tools/**`、`packages/durable/test/env-*` 或它自身时才会触发。"CI 绿"在一次只改文档的 PR 上并不包含 env 检查。
 - workspace `test` 脚本随主 CI 运行 ≠ evals 的真实模型评估随主 CI 运行；`packages/evals` 的普通单测跑，`eval:*` 不跑。
 - schedule 类检查（audit、Nix pin）只在触发时刻对当时状态成立，不随每个 commit 更新。

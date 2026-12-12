@@ -8,7 +8,7 @@ pi-mono 的测试不是一个套件而是四层机制：运行隔离（test.sh�
 
 `./test.sh` 在执行根 `npm test` 前构造隔离环境：`mktemp` 建临时根，下设独立 `home`、`tmp`、`cache/npm` 与 npm userconfig/globalconfig，并放置 ownership marker（`.pi-test-owned`）。清理函数**只删除**「路径匹配 `pi-test.*` 模式且含 marker 且非符号链接」的目录，否则拒绝删除并报错——防止把临时变量污染成任意路径后误删。
 
-环境重建是「清零 + 白名单」：`env -i` 从空环境开始，只放行 `PATH`/`PWD`、指向临时目录的 `HOME`/`TMPDIR`/`XDG_*`、Git 禁用系统与全局配置、npm 指向临时配置、`PI_NO_LOCAL_LLM=1` 等；Windows 必需继承变量与 `CI`/`GITHUB_ACTIONS` 检测单独放行。最后 `env -i "${test_env[@]}" npm test`。
+环境重建是「清零 + 白名单」：`env -i` 从空环境开始，只放行 `PATH`/`PWD`、指向临时目录的 `HOME`/`TMPDIR`/`XDG_*`、Git 禁用系统与全局配置、npm 指向临时配置、`PI_NO_LOCAL_LLM=1` 等；Windows 必需继承变量与 `CI`/`GITHUB_ACTIONS` 检测单独放行。本基线起脚本接受参数：**传入参数时用参数替换被隔离执行的命令**（CI 在 macOS 上就是这样跑 `scripts/test-suite.sh <suite>` 的），不传参数时仍是 `npm test`。
 
 [E042](../_evidence/render.md#e042)
 

@@ -132,6 +132,15 @@ Pi 也会自动管理状态：会话持久化、上下文压缩、请求恢复�
 - **release 必须先 pin 最新模型目录再构建**（`scripts/release.mjs:91-129`），否则发布脚本失败——把"数据也是发布物"写进了流程。
 - **entry-graph 成本合同上调**：`packages/ai` 的 `./models` 15→20，`packages/durable` 根 66→73，并新增 `allow` 例外（`scripts/check-entry-graphs.mjs`）。
 
+## sync-0018–0020 增量（v1.8.0→v1.10.0，基线 v1.10.0）
+
+- **AGENTS.md 的 apps 分区变了**（v1.9.0）：「Working on p3」整节删除，p4 一节改成「按 `apps/p4/docs/README.md` 给出的 reading path 读」；v1.9.1 再加一条命令纪律——源码 checkout 没有 pi-env daemon，跑 p2 或文件补全测试前要先 `npm --prefix packages/env run build:daemon`。
+- **p4 流程文档重组**（v1.9.0）：`process.md` 从 `Doing a package`（计划先行 → Implementation → Review ↔ Polish → Sign-off）重写为 `How we work`（小步直推 main → 部署到测试 Pi → 真人上手 → 再评审回合）；`chord-practices.md`（含「Mistakes we made」表）、`kind-pattern.md`、`tutorial/` 删除，新增 `developing.md`、`base.md`、`data.md`、`harness.md`、`page.md`、`plugins.md`、`apps.md`、`sessions.md`、`things.md` 与 `recipes/`。**「坑表」这条负知识实践随之消失**；新流程写的是「Comments and docs say why, never history」。
+- **CI 形状变了**（基线 v1.10.0）：`test` job 从 4 档 Linux 矩阵变成 `os × name` 8 job，macOS 通过 `./test.sh` 跑同一套件；`test.sh` 接受参数替换被隔离执行的命令；`preview-packages.yml` 的 cleanup 从 `pull_request_target: closed` 改为 `delete` 事件；`p2-cloud-bundle.yml` 删除、`p4-mac.yml` 新增。
+- **成本合同上调**：`packages/durable` 的 `./images/fit` 预算 100 → 102（pending namespace 的名字匹配多一个文件）。
+- **发布面**：release skill 第 4 步新增「pi-env 发布后把 p4-mac 的 daemon pin 移过去」；「`patch` = 修复 + 新增、`minor` = Breaking」这条约定被 `packages/chord` v1.9.1（patch）自带的 Breaking 打破——版本号不能用来推断有没有 Breaking。
+- **工具生命周期**：pending namespaces 让「工具是否已注册」变成带状态的等待（coding-agent `registerPendingNamespace()`、codemode `pendingNamespaces`、durable `pi.tool` v5），代价是 `codemode` 的 `reachesTools` 不再返回工具（Breaking）。
+
 ## sync-0016–0017 增量（v1.6.1→v1.8.0，基线 v1.8.0）
 
 - **AGENTS.md 新增第一条"性能成本"型规则**（v1.7.0）：不要用 `JSON.stringify`/规范 JSON/拼文本键比较值——每次比较都会分配；按 identity（值共享时）或逐字段比较，`Map` key 的唯一文本键构建一次就留着。此前三条 Code Quality 都是"边界/类型"型，这条把规则面扩到热路径成本。

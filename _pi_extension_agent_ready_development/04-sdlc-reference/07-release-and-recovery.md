@@ -10,7 +10,9 @@ pi-mono 的发布不是「一条命令把包推到 npm」，而是一条跨本�
 
 > **Lockstep versioning**: all packages share one version; every release updates all together. `patch` = fixes + additions, `minor` = breaking changes. No major releases.
 
-版本同步有独立校验：`scripts/sync-versions.js` 收集非 private 的 workspace 包，若版本集合大于 1 就直接报错并提示运行 `version:patch/minor/major`；`scripts/publish.mjs` 在发布前再断言一次 lockstep。发布脚本 `release.mjs` 的 bump 步骤（v1.8.0 现文）改为调用根脚本 `npm run version:<target>`——`version:patch`（根 `package.json`）内部仍是 `npm version patch --workspace packages --no-git-tag-version --no-workspaces-update`，再跑 `sync-versions.js` 同步内部依赖范围、`npm install --package-lock-only --ignore-scripts` 刷新 lockfile；显式版本则走 `npm version <version> --workspace packages …` 同一条链。
+版本同步有独立校验：`scripts/sync-versions.js` 收集非 private 的 workspace 包，若版本集合大于 1 就直接报错并提示运行 `version:patch/minor/major`；`scripts/publish.mjs` 在发布前再断言一次 lockstep。发布脚本 `release.mjs` 的 bump 步骤（本基线现文）改为调用根脚本 `npm run version:<target>`——`version:patch`（根 `package.json`）内部仍是 `npm version patch --workspace packages --no-git-tag-version --no-workspaces-update`，再跑 `sync-versions.js` 同步内部依赖范围、`npm install --package-lock-only --ignore-scripts` 刷新 lockfile；显式版本则走 `npm version <version> --workspace packages …` 同一条链。
+
+「`patch` = 修复 + 新增、`minor` = Breaking」是**发布约定**，不是上游实际遵守的保证：`packages/chord` 在 v1.9.1（patch）就带过一条 Breaking（页面 base bundle 改 ES module）。读 changelog 时不要用版本号推断有没有 Breaking。
 
 [E023](../_evidence/render.md#e023)
 
@@ -32,6 +34,8 @@ pi-mono 的发布不是「一条命令把包推到 npm」，而是一条跨本�
 1. **changelog 先审**。先问用户是否已在 `main` 最新提交上跑过 `/cl`；没跑过就必须先跑，让它审计并补齐各包 `[Unreleased]`。`/cl` 的审计规则包括跳过 changelog/文档/发布杂务提交、按 `git show --stat` 判定受影响包、以及把影响终端用户的 `ai`/`agent`/`tui` 变更复制到 `coding-agent`。这与贡献者不得编辑 `CHANGELOG.md` 的规则互补：条目由维护者在合并/发布时添加。
 2. **仓外本地 smoke**。构建一个未发布 release 并在仓库外目录验证：Node 与 Bun 两种形态各跑 `--help`、`--version`、`--list-models`、一次真实 `-p` prompt，以及一次交互启动并在 tmux 中提交 prompt 等待模型回复。「启动不算通过」这条标准与交互层测试同源（[05 页](05-testing-layers.md)）。失败是发布 blocker，除非用户显式接受风险。
 3. **跑发布脚本**（见下节）。
+
+发布后还有一步人工动作（release skill 第 4 步的注记）：`@earendil-works/pi-env@X.Y.Z` 上了 npm 之后，在 Mac 上按 `apps/p4-mac/scripts/pi-env-daemons.txt` 的头部说明把 p4-mac 打包的 daemon pin 移过去并提交；在此之前 p4-mac 继续打包上一个 release 的 daemon，不会失败。
 
 [E025](../_evidence/render.md#e025)
 

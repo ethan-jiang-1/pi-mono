@@ -460,3 +460,8 @@ re-pin 的**机械替换部分**只改了 362 条外链的 tag 段，并修掉�
 - `verify.mjs` 新增四类检查：空引用、编号 link label 与目标页一致、`[E###]` 存在且每条 claim 在其注册页被引用、skill 计数等于基线 5。
 - `verify.test.mjs` 为这些检查加了五个拒绝用例（空引用、错 label、未知 claim、死 claim、错 skill 计数）。
 - 台账：145 条 / 430 源，`verify-evidence.mjs` 0 stale；`verify.mjs` 95 文件全绿；`verify.test.mjs` 全绿；`check-prose.mjs` 0 违规。
+
+### 四、re-pin 勘察（未执行）
+
+- 对上游更新的 release 做只读盲跑：对 `v1.9.0` / `v1.9.1` 各 51 stale 源、对 `v1.10.0` 53 stale 源；卷一 02–05 的 9 条 claim 在 `v1.9.0` 起全部失效，原因是 `apps/p4/docs/` 被重组（`process.md` 重写、`chord-practices.md` 删除）。逐条数据见 [`04-repin-v1.10.0-survey.md`](./04-repin-v1.10.0-survey.md)。
+- 本轮不 re-pin；正文继续钉 `v1.8.0`，只在卷一 06 页补一条限度说明。

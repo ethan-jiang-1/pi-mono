@@ -13,6 +13,8 @@
 | 「变异检查全面」 | 只在 `apps/p4` 的若干插件里有 `mutations.ts`；根仓库的 `packages/*` 没有同等要求。 |
 | 「重写便宜」 | 没有重写耗时的记录。仓库只记录了做过什么，未记录花了多久。 |
 
+**证据基座本身是版本化的。** 本卷的判断主要挂在 `apps/p4/docs/` 的流程文档上；这些文件在基线之后的 release 里被重组或删除，对新 release 盲跑时卷一 02–05 的 9 条 claim 全部失效（勘察见 [`_coverage/04-repin-v1.10.0-survey.md`](../_coverage/04-repin-v1.10.0-survey.md)）。这不是本卷判断的错误，但意味着 re-pin 时卷一必须重做证据，不能只换链接。
+
 ## 规则与执行之间的缝
 
 - `biome.json` 把 `noExplicitAny` 关了，`AGENTS.md` 却写「No `any`」。同样，「禁内联 import」「禁 `in` 区分联合」「禁 `JSON.stringify` 比较」等主要靠评审：根 `biome.json` 只登记了一个自定义 grit 规则（`model-type-comparison.grit`），我在 `biome.json` 和 `scripts/` 里没有找到这些规则对应的检查（`check-ts-relative-imports.mjs` 只管相对导入的写法）。

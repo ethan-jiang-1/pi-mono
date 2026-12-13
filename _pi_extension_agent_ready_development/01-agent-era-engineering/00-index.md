@@ -14,9 +14,11 @@
 6. **决策权必须显式，agent 不替人决定。** 谁拥有哪些文件、谁能改变什么、哪些问题必须问人，都写成规则；向人提问有固定格式，依赖答案的工作等待。多个 agent 并发时，权限边界还要覆盖 git 操作。（[05](./05-concurrency-and-decision-rights.md)）
 7. **人仍然负责，但负责的方式变了。** 人不再靠读每一行 diff 来负责，而靠：把设计写进文档、在该拍板的地方拍板、让改动先跑起来由人上手、再看评审回合。（[01](./01-who-the-rules-are-for.md)、[03](./03-where-investment-moves.md)）
 
-## 六个技术判断
+## 六个技术判断与外部对照
 
 七条判断讲流程；runtime 还有六个技术判断，解释 Pi 本体为什么能在真实会话里工作：一次 run 是可检查的状态机、上下文是稀缺资源、一个 agent core 多界面、工具是合同、provider/model 可替换、安全边界在 OS。详见[技术判断：Pi 的 runtime 为什么成立](./08-runtime-design-principles.md)。
+
+把 pi-mono 的做法放到更广泛的 2025–2026 开源社区、KOL 实践（Harness Engineering、Bitter Lesson、反 slop 治理）与实证研究（`AGENTS.md` 成本与成功率基准、重型 harness 成本实验、Skill 供应链安全事故）中交叉对照，明确**吸纳什么、避开什么、按条件取舍什么**，见[外部对照：开源社区、KOL 共识与实证反例](./09-community-and-industry-perspective.md)。
 
 ## 传统开发与 agent 时代的对照
 
@@ -36,8 +38,8 @@
 
 这张表是对照，不是二值判断：传统团队也有 lint、CI 与 code review；变化的是瓶颈位置与默认读者，而不是这些机制存在与否。把对照读成「传统团队不测试」会高估差异。
 
-## 证据口径
+## 证据口径与看图入口
 
-- 一手来源全部来自 [`earendil-works/pi` tag `v1.10.0`](https://github.com/earendil-works/pi/tree/v1.10.0)，包括 `AGENTS.md`、`CONTRIBUTING.md`、`scripts/`、`biome.json`、`apps/p4/docs/`、`packages/chord/docs/slices.md`。
-- 其中 `apps/p4/docs/process.md`、`testing.md`、`things-decisions.md`、`names.md` 与 `packages/chord/docs/slices.md` 是 pi-mono 团队用 agent 干活的真实流程，其它三卷较少引用，本卷作为主要证据。
-- 判断是本语料综合，不是官方方法论。每页末尾写明限度。
+- `01`–`08` 页的一手来源全部来自 [`earendil-works/pi` tag `v1.10.0`](https://github.com/earendil-works/pi/tree/v1.10.0)，包括 `AGENTS.md`、`CONTRIBUTING.md`、`scripts/`、`biome.json`、`apps/p4/docs/`、`packages/chord/docs/slices.md`。其中 `apps/p4/docs/process.md`、`testing.md`、`things-decisions.md`、`names.md` 与 `packages/chord/docs/slices.md` 是 pi-mono 团队用 agent 干活的真实流程，其它三卷较少引用，本卷作为主要证据。
+- `09` 页（[外部对照](./09-community-and-industry-perspective.md)）显式隔离为外部视角层，综合公开社区讨论、KOL 实践、安全通告与学术实证研究，不写入 `_evidence/claims.json`，用于交叉校验本卷判断的优点与盲区。
+- 所有判断均属本语料综合，不是官方方法论；每页末尾写明限度。想跳过长文先看全貌，直接进入[卷一图示速读](./figures/README.md)。

@@ -494,3 +494,19 @@ re-pin 的**机械替换部分**只改了 362 条外链的 tag 段，并修掉�
 
 - 卷一的 `adversarial-review-loop.svg`、`human-agent-swimlane.svg`、`cost-shift.svg` 仍画旧流程（Review ↔ Polish、阶段泳道），本轮未重绘。
 - 卷一 07 页的落地路线是本语料建议，未随 p4 流程变化改写。
+
+## 0024 轮：新增外部对照层（开源社区、KOL 共识与实证反例）
+
+**基线不变**：仍钉 `v1.10.0`（`23b38e60d`）；仓库内证据台账 `_evidence/claims.json`（145 条 / 424 源）未作任何修改，保持外部对照层与仓库一手事实严格隔离。
+
+### 一、新增内容
+
+- 新增 `01-agent-era-engineering/09-community-and-industry-perspective.md` 及四张配套 SVG 图示（`community-adopt-vs-avoid.svg`、`harness-evolution-and-cost-trap.svg`、`agent-security-lethal-trifecta.svg`、`community-governance-spectrum.svg`）：对照 2025–2026 年间公开 KOL 实践（Mario Zechner、Armin Ronacher、Peter Steinberger、Mitchell Hashimoto、OpenAI Codex、Anthropic、Birgitta Böckeler / Martin Fowler、Simon Willison）、开源社区讨论（HN / Reddit / `oh-my-pi` / tldraw / curl / Ghostty Vouch）、安全事故（Snyk ToxicSkills / ClawHavoc / `CVE-2026-25253` / Claw Chain）与实证基准（ETH Zurich `arXiv:2602.11988`、Microsoft Research *Freehand*、Martin Fowler 成本实验），系统梳理**吸纳什么、避开什么、按规模取舍什么**。
+- 外部来源以结构化来源索引表（作者、标题、标识、时间）落页，不引入未钉版外链，不破坏 `verify.mjs` 的 `PINNED_EXTERNAL` 约束与离线可读性。
+
+### 二、同步入口、约束与看图导览
+
+- `AGENTS.md`（语料约束）、`01-agent-era-engineering/README.md`、`01-agent-era-engineering/00-index.md`、根 `00-index.md`（卷一更新为 `10 页 + 24 图`，角色路线与看图入口同步）与根 `README.md` 统一收口外部对照层的隔离口径。
+- `01-agent-era-engineering/figures/README.md` 升级为「按图速通路线 + 全部 24 张图示一句话看点」，便于优先通过图示快速把握全卷主干。
+- `01-agent-era-engineering/06-limits-and-counter-evidence.md` 新增「外部实证与社区反例」跳转节；`01-agent-era-engineering/07-adoption-path.md` 新增「落地前先看五条社区避坑红线」；`01-agent-era-engineering/08-runtime-design-principles.md` 补齐指向 `09` 页的相关入口。
+- 四张新图均已用 `rsvg-convert` 渲染为 PNG 并目检（修正 `community-adopt-vs-avoid.svg` 1 处错别字与 `harness-evolution-and-cost-trap.svg` 右下曲线标签重排），确认无文字溢出、重叠或截断。

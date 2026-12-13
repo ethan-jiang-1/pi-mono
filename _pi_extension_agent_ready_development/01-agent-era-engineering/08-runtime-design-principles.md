@@ -69,6 +69,7 @@ Pi 不含内建权限系统，默认以启动它的用户与进程权限运行�
 - [扩展点地图](../02-extension-development/03-extension-points-map.md)：`ExtensionAPI`、MCP、Codemode 与虚拟模型。
 - [会话可检视性](../03-repo-harness/04-session-inspectability.md)：JSONL 合同、会话树与 `/ir`。
 - [测试分层](../04-sdlc-reference/05-testing-layers.md)：faux provider、交互 smoke 与 evals。
+- [外部对照](./09-community-and-industry-perspective.md)：看「安全边界在 OS」在真实世界（Lethal Trifecta 与 OpenClaw/ClawHub 事故）的反证，以及极简内核为何顺应 Bitter Lesson。
 
 ## 限度
 

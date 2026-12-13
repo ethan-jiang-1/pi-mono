@@ -33,7 +33,7 @@
 
 ## 理解从哪里来
 
-本语料对 Pi 的全部理解只从 [`earendil-works/pi`](https://github.com/earendil-works/pi/tree/v1.10.0) tag `v1.10.0` 的一手内容挖出：源码、`packages/coding-agent/docs/`、`AGENTS.md`、`CONTRIBUTING.md`、`.pi/`、`.github/`、`apps/p4/docs/`、`packages/chord/docs/` 与该 tag 的发布产物形态。目录外链接只指向该 tag（正文引用通过 [`_evidence/render.md`](./_evidence/render.md) 的 `[E###]` 集中落址），因此可以独立发行，同时保留回到原始证据的路径。
+本语料对 Pi 的全部一手事实只从 [`earendil-works/pi`](https://github.com/earendil-works/pi/tree/v1.10.0) tag `v1.10.0` 的仓库内容挖出：源码、`packages/coding-agent/docs/`、`AGENTS.md`、`CONTRIBUTING.md`、`.pi/`、`.github/`、`apps/p4/docs/`、`packages/chord/docs/` 与该 tag 的发布产物形态。目录外链接只指向该 tag（正文引用通过 [`_evidence/render.md`](./_evidence/render.md) 的 `[E###]` 集中落址），因此可以独立发行，同时保留回到原始证据的路径。唯一例外是卷一的[外部对照页](./01-agent-era-engineering/09-community-and-industry-perspective.md)：该页显式隔离为「外部视角层」，以纯文本来源索引汇总开源社区、KOL 实践、安全事故与学术实证反例（不写入 `_evidence/claims.json`，也不引入未钉版外链），用于对照本仓归纳的优缺点与避坑项。
 
 ## 目录结构
 

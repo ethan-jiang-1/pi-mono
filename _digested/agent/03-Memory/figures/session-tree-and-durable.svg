@@ -1,0 +1,180 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="650" viewBox="0 0 1120 650" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">双栈会话模型对比：JSONL 树形会话 vs Durable 事务内核</title>
+  <desc id="desc">左侧展示 coding-agent SessionManager 的 append-only JSONL v3 树形结构（leafId 指针、分支切换、branch_summary、fork 路径抽取）；右侧展示 packages/durable 的 Session 内核、7 文件管线、4 类 record、5 个内置文档与 5 种存储后端。</desc>
+  <defs>
+    <marker id="arrow-slate" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <path d="M0 0 L8 3 L0 6 Z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <path d="M0 0 L8 3 L0 6 Z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <path d="M0 0 L8 3 L0 6 Z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-amber" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <path d="M0 0 L8 3 L0 6 Z" fill="#b45309"/>
+    </marker>
+    <marker id="arrow-violet" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+      <path d="M0 0 L8 3 L0 6 Z" fill="#6d28d9"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="650" rx="12" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <text x="560" y="42" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a">双栈会话模型对比：JSONL 树 vs Durable 事务内核</text>
+  <text x="560" y="67" text-anchor="middle" font-size="13.5" fill="#475569">左栈用单文件 parentId 指针承载交互式分叉；右栈用 Record、Document 与 group-commit 承载持久恢复</text>
+
+  <!-- Left Panel: SessionManager JSONL v3 Tree -->
+  <rect x="36" y="96" width="506" height="486" rx="12" fill="#ffffff" stroke="#0284c7" stroke-width="2"/>
+  <rect x="56" y="83" width="296" height="26" rx="6" fill="#dbeafe" stroke="#0284c7" stroke-width="1.2"/>
+  <text x="204" y="100" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">3.4 SessionManager · 单文件 JSONL v3 树</text>
+  <text x="289" y="128" text-anchor="middle" font-size="11.5" fill="#64748b">append-only DAG：每个节点含 id / parentId / timestamp / type</text>
+
+  <!-- Tree Diagram Box -->
+  <rect x="56" y="140" width="466" height="252" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+
+  <!-- Trunk: root -> u1 -->
+  <rect x="70" y="198" width="58" height="36" rx="7" fill="#e2e8f0" stroke="#64748b" stroke-width="1.4"/>
+  <text x="99" y="220" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">root</text>
+  <path d="M128 216 L154 216" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow-slate)"/>
+
+  <rect x="158" y="198" width="58" height="36" rx="7" fill="#edf5ff" stroke="#0284c7" stroke-width="1.6"/>
+  <text x="187" y="220" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0369a1">u1</text>
+
+  <!-- Abandoned Branch A (top) -->
+  <path d="M216 206 L262 172" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow-slate)"/>
+  <rect x="266" y="152" width="66" height="34" rx="7" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.3"/>
+  <text x="299" y="173" text-anchor="middle" font-size="11.5" fill="#475569">a1</text>
+  <path d="M332 169 L378 169" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow-slate)"/>
+  <rect x="382" y="152" width="76" height="34" rx="7" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.3"/>
+  <text x="420" y="173" text-anchor="middle" font-size="11.5" fill="#475569">t1 (旧叶)</text>
+  <text x="492" y="164" text-anchor="middle" font-size="9.5" fill="#64748b">保留</text>
+  <text x="492" y="177" text-anchor="middle" font-size="9.5" fill="#64748b">不删</text>
+
+  <!-- Branch summary back-reference corridor -->
+  <path d="M420 186 L420 212 L310 212 L310 236" fill="none" stroke="#6d28d9" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow-violet)"/>
+  <rect x="328" y="201" width="78" height="20" rx="4" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1"/>
+  <text x="367" y="215" text-anchor="middle" font-size="10" font-weight="600" fill="#6d28d9">fromId = t1</text>
+
+  <!-- Active Branch B (middle) -->
+  <path d="M216 226 L252 256" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <rect x="256" y="239" width="110" height="36" rx="7" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.6"/>
+  <text x="311" y="261" text-anchor="middle" font-size="11" font-weight="700" fill="#6d28d9">branch_summary</text>
+  <path d="M366 257 L398 257" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <rect x="402" y="239" width="58" height="36" rx="7" fill="#edf5ff" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="431" y="261" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0369a1">u2</text>
+
+  <!-- Active tail down to leafId -->
+  <path d="M431 275 L431 297" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <rect x="394" y="301" width="74" height="36" rx="7" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.8"/>
+  <text x="431" y="323" text-anchor="middle" font-size="11.5" font-weight="700" fill="#115e59">a2 (叶)</text>
+  <rect x="378" y="346" width="106" height="22" rx="4" fill="#0f766e"/>
+  <text x="431" y="361" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">内存 leafId 指针</text>
+
+  <!-- Fork path down from u1 -->
+  <path d="M187 234 L187 297" fill="none" stroke="#b45309" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow-amber)"/>
+  <rect x="74" y="301" width="214" height="44" rx="7" fill="#fffbeb" stroke="#b45309" stroke-width="1.4"/>
+  <text x="181" y="320" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">Fork: createBranchedSession</text>
+  <text x="181" y="336" text-anchor="middle" font-size="10" fill="#475569">抽取路径成新 JSONL · 原文件不动</text>
+
+  <!-- Projection label -->
+  <text x="200" y="374" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0369a1">当前重建路径：root → u1 → branch_summary → u2 → a2</text>
+
+  <!-- Left Panel Bottom 3 Fact Cards -->
+  <rect x="56" y="408" width="466" height="46" rx="8" fill="#edf5ff" stroke="#bae6fd" stroke-width="1.2"/>
+  <text x="74" y="428" font-size="12" font-weight="700" fill="#0369a1">内存 leafId 指针</text>
+  <text x="74" y="445" font-size="11" fill="#334155">branch() 切指针不写盘；重放文件时自动落到最后一条 entry</text>
+
+  <rect x="56" y="464" width="466" height="46" rx="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="74" y="484" font-size="12" font-weight="700" fill="#1e293b">11 元联合节点 + buildSessionContext()</text>
+  <text x="74" y="501" font-size="11" fill="#334155">承载消息、压缩、分支摘要、模型/推理切换、标签与自定义状态</text>
+
+  <rect x="56" y="520" width="466" height="46" rx="8" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1.2"/>
+  <text x="74" y="540" font-size="12" font-weight="700" fill="#115e59">惰性落盘与压缩边界</text>
+  <text x="74" y="557" font-size="11" fill="#334155">首条 assistant 后才写盘；跳过更早的嵌套 compaction 节点</text>
+
+  <!-- Center VS Badge -->
+  <circle cx="560" cy="338" r="18" fill="#0f172a"/>
+  <text x="560" y="343" text-anchor="middle" font-size="11" font-weight="700" fill="#f8fafc">VS</text>
+
+  <!-- Right Panel: Durable Session -->
+  <rect x="578" y="96" width="506" height="486" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+  <rect x="598" y="83" width="322" height="26" rx="6" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.2"/>
+  <text x="759" y="100" text-anchor="middle" font-size="12" font-weight="700" fill="#115e59">3.5 Durable Session · Record + Document 内核</text>
+  <text x="831" y="128" text-anchor="middle" font-size="11.5" fill="#64748b">全局单调 Seq + 祖先链共享条目 + 严格先读后写事务</text>
+
+  <!-- Layer 1: Session API & Context View -->
+  <rect x="598" y="140" width="224" height="64" rx="9" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/>
+  <text x="710" y="166" text-anchor="middle" font-size="13" font-weight="700" fill="#115e59">Session / Harness 窗口</text>
+  <text x="710" y="187" text-anchor="middle" font-size="11" fill="#334155">commit · observeCommits · watchDoc</text>
+
+  <rect x="838" y="140" width="226" height="64" rx="9" fill="#edf5ff" stroke="#0284c7" stroke-width="1.6"/>
+  <text x="951" y="166" text-anchor="middle" font-size="13" font-weight="700" fill="#0369a1">无状态 Context 投影</text>
+  <text x="951" y="187" text-anchor="middle" font-size="11" fill="#334155">deriveContext · 读最新 head marker</text>
+
+  <path d="M710 204 L710 226" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+  <text x="830" y="220" text-anchor="middle" font-size="10.5" font-weight="600" fill="#991b1b">Tx 先读后写（违者抛 ReadAfterWrite）</text>
+
+  <!-- Layer 2: 7-File Pipeline -->
+  <rect x="598" y="230" width="466" height="80" rx="10" fill="#f8fafc" stroke="#0f766e" stroke-width="1.5"/>
+  <text x="614" y="250" font-size="11" font-weight="700" fill="#115e59">session/ 七文件管线（SessionImpl + Transaction + 5 个支撑模块）</text>
+
+  <rect x="612" y="260" width="104" height="38" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1.2"/>
+  <text x="664" y="277" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">Writer</text>
+  <text x="664" y="292" text-anchor="middle" font-size="9.5" fill="#475569">group-commit</text>
+
+  <rect x="724" y="260" width="104" height="38" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1.2"/>
+  <text x="776" y="277" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">GatedStorage</text>
+  <text x="776" y="292" text-anchor="middle" font-size="9.5" fill="#475569">未发布键门控</text>
+
+  <rect x="836" y="260" width="104" height="38" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1.2"/>
+  <text x="888" y="277" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">CachedStorage</text>
+  <text x="888" y="292" text-anchor="middle" font-size="9.5" fill="#475569">写穿有界 LRU</text>
+
+  <rect x="948" y="260" width="102" height="38" rx="6" fill="#ffffff" stroke="#0f766e" stroke-width="1.2"/>
+  <text x="999" y="277" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">Tails / Forks</text>
+  <text x="999" y="292" text-anchor="middle" font-size="9.5" fill="#475569">O(1) 尾 · 复制</text>
+
+  <path d="M831 310 L831 334" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+  <text x="920" y="327" text-anchor="middle" font-size="10.5" fill="#475569">原子 commit(batches)</text>
+
+  <!-- Layer 3: 4 Records & 5 Built-in Docs -->
+  <rect x="598" y="335" width="252" height="72" rx="9" fill="#f1f5f9" stroke="#64748b" stroke-width="1.4"/>
+  <text x="724" y="359" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">4 类持久化 Record</text>
+  <text x="724" y="379" text-anchor="middle" font-size="10.5" fill="#475569">conversation · entry (6 kind)</text>
+  <text x="724" y="396" text-anchor="middle" font-size="10.5" fill="#475569">task · submission</text>
+
+  <rect x="864" y="335" width="200" height="72" rx="9" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.4"/>
+  <text x="964" y="359" text-anchor="middle" font-size="12.5" font-weight="700" fill="#6d28d9">5 个内置 Doc</text>
+  <text x="964" y="379" text-anchor="middle" font-size="10.5" fill="#475569">pi.live · inbox · usage</text>
+  <text x="964" y="396" text-anchor="middle" font-size="10.5" fill="#475569">provider · agent</text>
+
+  <!-- Layer 4: 5 Storage Backends -->
+  <rect x="598" y="422" width="466" height="144" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+  <text x="616" y="445" font-size="12" font-weight="700" fill="#1e293b">5 种可替换 Storage 后端（共享 Conformance 测试）</text>
+
+  <rect x="612" y="458" width="142" height="44" rx="7" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+  <text x="683" y="478" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">Memory</text>
+  <text x="683" y="493" text-anchor="middle" font-size="10" fill="#64748b">全内存 Map 校验</text>
+
+  <rect x="760" y="458" width="142" height="44" rx="7" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+  <text x="831" y="478" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">IndexedDB</text>
+  <text x="831" y="493" text-anchor="middle" font-size="10" fill="#64748b">浏览器持久化</text>
+
+  <rect x="908" y="458" width="142" height="44" rx="7" fill="#ffffff" stroke="#64748b" stroke-width="1.2"/>
+  <text x="979" y="478" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">JSONL</text>
+  <text x="979" y="493" text-anchor="middle" font-size="10" fill="#64748b">main + sidecar</text>
+
+  <rect x="612" y="510" width="214" height="44" rx="7" fill="#edf5ff" stroke="#0284c7" stroke-width="1.4"/>
+  <text x="719" y="530" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0369a1">SQLite（schema v3）</text>
+  <text x="719" y="545" text-anchor="middle" font-size="10" fill="#475569">STRICT 表 · Node / CF DO</text>
+
+  <rect x="836" y="510" width="214" height="44" rx="7" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.4"/>
+  <text x="943" y="530" text-anchor="middle" font-size="11.5" font-weight="700" fill="#115e59">StoreStorage（Chord）</text>
+  <text x="943" y="545" text-anchor="middle" font-size="10" fill="#475569">复用 Chord Store 事务与表</text>
+
+  <!-- Footer Summary Pill -->
+  <rect x="36" y="598" width="1048" height="36" rx="8" fill="#eef2f6" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="560" y="621" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">关键分水岭：coding-agent fork 复制路径为新 JSONL 文件；durable forkConversation() 不复制历史 entry，只按 asOf / current 复制文档。</text>
+</svg>

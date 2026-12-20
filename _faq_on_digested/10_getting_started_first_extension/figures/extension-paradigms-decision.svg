@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="580" viewBox="0 0 1120 580" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">Pi 扩展六类诉求性质与正交轴选型决策树</title>
+  <desc id="desc">从“想解决什么问题”出发，按最小代价原则路由到六类扩展性质：声明式 Skill/Prompt、行为守卫型、工具能力型、交互感知型、模式工作流型与基础设施型，并在底部列出跨轴组合三问裁决法则。</desc>
+  <defs>
+    <marker id="arrow-slate" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-red" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#dc2626"/>
+    </marker>
+    <marker id="arrow-amber" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#b45309"/>
+    </marker>
+    <marker id="arrow-violet" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#6d28d9"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="580" rx="12" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <text x="560" y="42" text-anchor="middle" font-size="22.5" font-weight="700" fill="#0f172a">我想解决什么问题？— 按诉求性质选择最小扩展轴</text>
+  <text x="560" y="68" text-anchor="middle" font-size="13" fill="#475569">Pi 的扩展不是单线继承树，而是向最小核（loop + 8 个内置工具）的接缝挂载正交动作</text>
+
+  <!-- Root decision node -->
+  <rect x="330" y="94" width="460" height="54" rx="10" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="560" y="118" text-anchor="middle" font-size="14.5" font-weight="700" fill="#ffffff">先问：这个需求改变的是“知识 / 拦截 / 能力 / 呈现 / 状态 / 后端”？</text>
+  <text x="560" y="137" text-anchor="middle" font-size="11.5" fill="#cbd5e1">优先零代码，其次单文件 .ts，仅跨轴协同才建多轴工作流或 Pi Package</text>
+
+  <!-- Branch trunks -->
+  <path d="M560 148 L560 172" fill="none" stroke="#475569" stroke-width="1.6"/>
+  <path d="M196 172 L924 172" fill="none" stroke="#475569" stroke-width="1.6"/>
+  <!-- Row 1 vertical drops -->
+  <path d="M196 172 L196 196" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+  <path d="M560 172 L560 196" fill="none" stroke="#dc2626" stroke-width="1.8" marker-end="url(#arrow-red)"/>
+  <path d="M924 172 L924 196" fill="none" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+
+  <!-- Side rails down to Row 2 -->
+  <path d="M36 172 L196 172" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <path d="M36 172 L36 338 L196 338 L196 346" fill="none" stroke="#6d28d9" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-violet)"/>
+  <path d="M924 172 L1084 172" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <path d="M1084 172 L1084 338 L924 338 L924 346" fill="none" stroke="#475569" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-slate)"/>
+  <path d="M560 326 L560 346" fill="none" stroke="#b45309" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-amber)"/>
+
+  <!-- ROW 1: Card 1 - Declarative -->
+  <rect x="48" y="198" width="296" height="128" rx="11" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.7"/>
+  <rect x="64" y="212" width="150" height="22" rx="5" fill="#0f766e"/>
+  <text x="139" y="227" text-anchor="middle" font-size="11.2" font-weight="700" fill="#ffffff">1. 纯流程知识（零代码）</text>
+  <text x="226" y="227" font-size="11.5" fill="#115e59">成本最低</text>
+  <text x="64" y="254" font-size="13.5" font-weight="700" fill="#0f172a">SKILL.md / Prompt 模板</text>
+  <text x="64" y="275" font-size="12" fill="#334155">路径：.pi/skills/ · .pi/prompts/</text>
+  <text x="64" y="294" font-size="11.5" fill="#475569">场景：代码审查 SOP、排错清单、规范</text>
+  <text x="64" y="313" font-size="11" font-weight="600" fill="#991b1b">边界：allowed-tools 会被 Pi 解析但忽略</text>
+
+  <!-- ROW 1: Card 2 - Guard -->
+  <rect x="412" y="198" width="296" height="128" rx="11" fill="#fef2f2" stroke="#dc2626" stroke-width="1.7"/>
+  <rect x="428" y="212" width="144" height="22" rx="5" fill="#dc2626"/>
+  <text x="500" y="227" text-anchor="middle" font-size="11.2" font-weight="700" fill="#ffffff">2. 行为守卫（硬拦截）</text>
+  <text x="584" y="227" font-size="11.5" fill="#991b1b">轴 2 接缝</text>
+  <text x="428" y="254" font-size="13.5" font-weight="700" fill="#0f172a">tool_call / input 钩子</text>
+  <text x="428" y="275" font-size="12" fill="#334155">方法：isToolCallEventType 收窄类型</text>
+  <text x="428" y="294" font-size="11.5" fill="#475569">场景：防 rm -rf、保护敏感路径、脏仓库拦截</text>
+  <text x="428" y="313" font-size="11" font-weight="600" fill="#991b1b">原则：fail-closed 返回 { block: true }</text>
+
+  <!-- ROW 1: Card 3 - Tool / MCP -->
+  <rect x="776" y="198" width="296" height="128" rx="11" fill="#edf5ff" stroke="#0284c7" stroke-width="1.7"/>
+  <rect x="792" y="212" width="144" height="22" rx="5" fill="#0284c7"/>
+  <text x="864" y="227" text-anchor="middle" font-size="11.2" font-weight="700" fill="#ffffff">3. 工具能力（新动作）</text>
+  <text x="948" y="227" font-size="11.5" fill="#0369a1">轴 2.2 注册面</text>
+  <text x="792" y="254" font-size="13.5" font-weight="700" fill="#0f172a">registerTool 或 MCP</text>
+  <text x="792" y="275" font-size="11.5" fill="#334155">已有标准服务：mcp.json / registerMcpServer</text>
+  <text x="792" y="294" font-size="11.5" fill="#475569">场景：查数据库、业务 API、私有 CLI</text>
+  <text x="792" y="313" font-size="10.8" font-weight="600" fill="#0369a1">必需：typebox + truncateHead + outputSchema</text>
+
+  <!-- ROW 2: Card 4 - Presentation -->
+  <rect x="48" y="348" width="296" height="128" rx="11" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.7"/>
+  <rect x="64" y="362" width="148" height="22" rx="5" fill="#6d28d9"/>
+  <text x="138" y="377" text-anchor="middle" font-size="11.2" font-weight="700" fill="#ffffff">4. 交互感知（单向投影）</text>
+  <text x="224" y="377" font-size="11.5" fill="#5b21b6">轴 5 + 轴 1/3</text>
+  <text x="64" y="404" font-size="13.5" font-weight="700" fill="#0f172a">UI 状态栏 / 通知 / 命令</text>
+  <text x="64" y="425" font-size="12" fill="#334155">方法：setStatus · setWidget · notify</text>
+  <text x="64" y="444" font-size="11.5" fill="#475569">信号：监听 agent_settled（非 agent_end）</text>
+  <text x="64" y="463" font-size="11" font-weight="600" fill="#5b21b6">守卫：终端定制前必检 ctx.mode === "tui"</text>
+
+  <!-- ROW 2: Card 5 - Workflow -->
+  <rect x="412" y="348" width="296" height="128" rx="11" fill="#fffbeb" stroke="#b45309" stroke-width="1.8"/>
+  <rect x="428" y="362" width="148" height="22" rx="5" fill="#b45309"/>
+  <text x="502" y="377" text-anchor="middle" font-size="11.2" font-weight="700" fill="#ffffff">5. 模式工作流（状态机）</text>
+  <text x="588" y="377" font-size="11.5" fill="#92400e">轴 1+2+4+5+6</text>
+  <text x="428" y="404" font-size="13.5" font-weight="700" fill="#0f172a">多轴协同（Plan / Gate / Todo）</text>
+  <text x="428" y="425" font-size="12" fill="#334155">控制：setActiveTools + sections 增量注入</text>
+  <text x="428" y="444" font-size="11.5" fill="#475569">持久：appendEntry 落盘，防跨分支串线</text>
+  <text x="428" y="463" font-size="10.8" font-weight="600" fill="#92400e">必需：session_start + session_tree 扫 getBranch()</text>
+
+  <!-- ROW 2: Card 6 - Infrastructure -->
+  <rect x="776" y="348" width="296" height="128" rx="11" fill="#f1f5f9" stroke="#475569" stroke-width="1.7"/>
+  <rect x="792" y="362" width="148" height="22" rx="5" fill="#334155"/>
+  <text x="866" y="377" text-anchor="middle" font-size="11.2" font-weight="700" fill="#ffffff">6. 基础设施（后端替换）</text>
+  <text x="952" y="377" font-size="11.5" fill="#334155">底层 + 轴 7</text>
+  <text x="792" y="404" font-size="13.5" font-weight="700" fill="#0f172a">Operations / Provider / Router</text>
+  <text x="792" y="425" font-size="11.5" fill="#334155">接口：create*Tool operations · registerProvider</text>
+  <text x="792" y="444" font-size="11.5" fill="#475569">场景：SSH / VM 沙箱 / 虚拟模型路由</text>
+  <text x="792" y="463" font-size="11" font-weight="600" fill="#334155">活例：ssh.ts · gondolin/ · jev-router.ts</text>
+
+  <!-- Note connecting card 1 -> card 2 for hard guard -->
+  <path d="M344 262 L410 262" fill="none" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-red)"/>
+  <text x="377" y="254" text-anchor="middle" font-size="10" font-weight="600" fill="#991b1b">要硬约束</text>
+
+  <!-- Bottom 3-question check bar -->
+  <rect x="48" y="498" width="1024" height="58" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="72" y="532" font-size="13" font-weight="700" fill="#0f172a">跨轴组合三问裁决：</text>
+  <rect x="234" y="512" width="260" height="30" rx="6" fill="#edf5ff"/>
+  <text x="364" y="532" text-anchor="middle" font-size="12" font-weight="600" fill="#0369a1">① 每条轴有无独立存在的理由？</text>
+  <rect x="510" y="512" width="254" height="30" rx="6" fill="#fffbeb"/>
+  <text x="637" y="532" text-anchor="middle" font-size="12" font-weight="600" fill="#92400e">② 各轴状态与工具集会不会冲突？</text>
+  <rect x="780" y="512" width="272" height="30" rx="6" fill="#f0fdfa"/>
+  <text x="916" y="532" text-anchor="middle" font-size="12" font-weight="600" fill="#115e59">③ 去掉某轴是否严重退化（如 /tree 错乱）？</text>
+</svg>

@@ -1,5 +1,20 @@
 # durable（Pico5）与存储后端：会话事实层与持久 Harness 运行时
 
+如果 Agent 会话只能在进程活着时算“运行中”，一旦发生崩溃、重启、人工审批等待或 Cloudflare DO 驱逐休眠，就会在“重复发请求”与“静默丢进度”之间左右为难。`@earendil-works/pi-durable` 把一次会话里的每条记录、任务、文档与挂起信号定义成**可原子提交的持久事实层**，并用 5 套一致性验证的存储后端承接不同宿主。
+
+![Durable 持久会话：Group Commit、可挂起任务与 5 存储后端](figures/durable-five-backends.svg)
+
+先记住四条最容易误解的边界：
+
+- **“只可见已提交态”有一个显式例外**：逻辑状态与 document 更新只在存储提交成功后发布；流式回答与工具输出默认走 `progress.persistWithinMs`（1,000 ms）延迟落盘——watch 立即看到更新，代价是崩溃最多丢失约 1 秒流式文本（设 `0` 可恢复逐条落盘）。
+- **连续崩溃不会无限重试挂起**：`settings.restartLimit` 默认 5，达到上限直接终止为可观测的 `restart_limit` 终态；在飞模型请求崩溃后计入重试次数而非静默重发。
+- **SQLite schema v3 改存纯文本索引**：`tasks.kind`、`submissions.request_id`、`documents.kind/key_value` 不再存 JSON 字面量（手写 SQL 写 `'pi.tool'` 而非 `'"pi.tool"'`），且新库拒绝被旧代码打开。
+- **`packages/durable` 仍标注 Experimental 且独立于 CLI**：`packages/coding-agent` 不依赖 `pi-durable`，`pi-durable` 也不依赖 `typebox`（校验统一走 `pi-schema`）；workspace 消费者精确 3 个（`env`、`apps/p2`、`apps/p4`）。
+
+---
+
+## 深水区：规范不变量、5 后端、可挂起任务与子系统
+
 > `@earendil-works/pi-durable`（`packages/durable/`）是 Pi 的持久会话事实层与任务运行时（`packages/durable/README.md` 仍保留 Experimental 横幅）。
 >
 > **依赖与消费边界（硬事实）**：workspace 内部依赖全部锁步 pin 当前版本——`@earendil-works/chord`、`@earendil-works/pi-ai`、`@earendil-works/pi-codemode`、`@earendil-works/pi-schema`、`@earendil-works/pi-telemetry`；外部依赖为 `@earendil-works/pi-images`（`0.1.1`）、`@silvia-odwyer/photon`（`0.3.3`）与 `diff`（`8.0.4`），**无 `typebox` 依赖**（参数与结构化输出校验统一走 `pi-schema`）。Workspace 消费者精确 **3 个**：`packages/env`、`apps/p2`、`apps/p4`（均 pin 当前锁步版本）；**`packages/coding-agent` 不依赖 `@earendil-works/pi-durable`**。

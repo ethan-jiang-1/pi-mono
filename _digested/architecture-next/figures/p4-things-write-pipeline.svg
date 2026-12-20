@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="400" viewBox="0 0 1120 400" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">Things 写入与内存 World 发布四步管线</title>
+  <desc id="desc">展示 ThingsStore.write 作为唯一内部写入入口，依次执行 tx.check 权限与不变量校验、SQLite 原子暂存与生命周期任务登记、Chord subscribeCommit 驱动 World.apply 增量更新并在 Promise resolve 前发布变更帧，以及提交后刷新归档列表。</desc>
+  <defs>
+    <marker id="arrow-slate" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0f766e"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="400" rx="12" fill="#f8fafc"/>
+
+  <text x="560" y="42" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">Things 写入与 World 内存发布：一次提交，四步闭环</text>
+  <text x="560" y="66" text-anchor="middle" font-size="13" fill="#475569">插件不直接碰 SQLite，也不各自维护 ACL 或列表缓存；所有写入穿过唯一内部入口 ThingsStore.write</text>
+
+  <!-- Step 1 -->
+  <rect x="34" y="108" width="242" height="176" rx="12" fill="#ffffff" stroke="#dc2626" stroke-width="2"/>
+  <rect x="52" y="96" width="128" height="24" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="1.2"/>
+  <text x="116" y="113" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">第 1 步 · tx.check</text>
+  <text x="155" y="150" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">校验权限与树不变量</text>
+  <text x="155" y="177" text-anchor="middle" font-size="12" fill="#475569">读取 SQLite 提交步快照</text>
+  <text x="155" y="199" text-anchor="middle" font-size="12" fill="#475569">复用 access-rules.ts 纯规则</text>
+  <rect x="52" y="218" width="206" height="48" rx="7" fill="#fef2f2"/>
+  <text x="155" y="239" text-anchor="middle" font-size="11.5" font-weight="600" fill="#991b1b">无存在性侧信道：</text>
+  <text x="155" y="256" text-anchor="middle" font-size="11.5" fill="#7f1d1d">缺失/隐藏/无权统一返回 denied</text>
+
+  <path d="M276 196 L306 196" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow-slate)"/>
+
+  <!-- Step 2 -->
+  <rect x="308" y="108" width="242" height="176" rx="12" fill="#ffffff" stroke="#0284c7" stroke-width="2"/>
+  <rect x="326" y="96" width="136" height="24" rx="6" fill="#edf5ff" stroke="#0284c7" stroke-width="1.2"/>
+  <text x="394" y="113" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">第 2 步 · 原子暂存</text>
+  <text x="429" y="150" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">写入行与生命周期任务</text>
+  <text x="429" y="177" text-anchor="middle" font-size="12" fill="#475569">tree / ticks / people / archive</text>
+  <text x="429" y="199" text-anchor="middle" font-size="12" fill="#475569">跨插件数据同事务绑定 token</text>
+  <rect x="326" y="218" width="206" height="48" rx="7" fill="#edf5ff"/>
+  <text x="429" y="239" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0369a1">同事务登记持久化任务：</text>
+  <text x="429" y="256" text-anchor="middle" font-size="11" fill="#1e3a8a">made / retire / remove / sign-out</text>
+
+  <path d="M550 196 L580 196" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow-slate)"/>
+
+  <!-- Step 3 -->
+  <rect x="582" y="108" width="242" height="176" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+  <rect x="600" y="96" width="144" height="24" rx="6" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.2"/>
+  <text x="672" y="113" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">第 3 步 · World.apply</text>
+  <text x="703" y="150" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">增量更新内存投影</text>
+  <text x="703" y="177" text-anchor="middle" font-size="12" fill="#475569">Chord 同步 cached tables</text>
+  <text x="703" y="199" text-anchor="middle" font-size="12" fill="#475569">仅失效受影响子树 memo</text>
+  <rect x="600" y="218" width="206" height="48" rx="7" fill="#f0fdfa"/>
+  <text x="703" y="239" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f766e">读己之写保证：</text>
+  <text x="703" y="256" text-anchor="middle" font-size="11" fill="#115e59">write resolve 前完成本机帧发布</text>
+
+  <path d="M824 196 L854 196" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)"/>
+
+  <!-- Step 4 -->
+  <rect x="856" y="108" width="230" height="176" rx="12" fill="#ffffff" stroke="#b45309" stroke-width="2"/>
+  <rect x="874" y="96" width="136" height="24" rx="6" fill="#fffbeb" stroke="#b45309" stroke-width="1.2"/>
+  <text x="942" y="113" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">第 4 步 · 提交后收尾</text>
+  <text x="971" y="150" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">刷新归档与取消任务</text>
+  <text x="971" y="177" text-anchor="middle" font-size="12" fill="#475569">按需刷新受影响归档列表</text>
+  <text x="971" y="199" text-anchor="middle" font-size="12" fill="#475569">取消已删节点的 made hooks</text>
+  <rect x="874" y="218" width="194" height="48" rx="7" fill="#fffbeb"/>
+  <text x="971" y="239" text-anchor="middle" font-size="11.5" font-weight="600" fill="#92400e">活跃缓存极瘦：</text>
+  <text x="971" y="256" text-anchor="middle" font-size="11" fill="#78350f">archivedAt ≠ 0 立刻驱逐出内存</text>
+
+  <!-- Bottom cost guarantee strip -->
+  <rect x="34" y="314" width="340" height="58" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+  <text x="204" y="339" text-anchor="middle" font-size="13" font-weight="700" fill="#0f766e">O(depth) 容器记忆化</text>
+  <text x="204" y="359" text-anchor="middle" font-size="11.5" fill="#475569">不为海量叶节点（如数千 session）常驻 memo</text>
+
+  <rect x="390" y="314" width="340" height="58" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+  <text x="560" y="339" text-anchor="middle" font-size="13" font-weight="700" fill="#0369a1">O(1) 零 SQL 准入</text>
+  <text x="560" y="359" text-anchor="middle" font-size="11.5" fill="#475569">admission.ts 直接读内存 Gives 完成校验</text>
+
+  <rect x="746" y="314" width="340" height="58" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.3"/>
+  <text x="916" y="339" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">成本断言按变更量计</text>
+  <text x="916" y="359" text-anchor="middle" font-size="11.5" fill="#475569">世界遥测计数直接锁住不随整树膨胀</text>
+</svg>

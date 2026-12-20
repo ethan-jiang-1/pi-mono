@@ -1,8 +1,28 @@
-# 篇一:"能力有限"是默认值差异,不是能力差异
+# 篇一：“能力有限”是默认值差异，不是能力差异
+
+## 先说一个常被混为一谈的问题
+
+很多人把「刚装完 pi 看起来什么都没有」直接等价为「pi 能力上限低」。其实这里混进了两个独立变量：**默认注入的能力宽度**（pi 确实刻意收窄）与**可达的能力上限**（AGENTS.md / prompt templates / skills / extensions / packages 五条生长线全通）。
+
+Claude Code / Codex 把 to-do、plan mode、subagent、hooks、权限弹窗、MCP 默认开启；pi 只激活 4 个核心工具与极简提示词，除 `v1.0.0` 基线起内置的按需 MCP（`builtin:mcp`，未配置不占用工具声明）外，其余全部留成生长口。
+
+![Pi 能力地图：极简默认核、四种交互轨与可扩展生长口](figures/usage-capability-map.svg)
+
+## 三条核心判断与边界
+
+- **16 条官方最佳实践逐条有解**：CC 官方 16 条建议里，过半在 pi 中形态不变或更贴近 Unix（`-p`、`--mode json/rpc`、`/tree`），其余通过文件（`PLAN.md`、`TODO.md`）、工具白名单（`--tools`）或社区包等价承接。
+- **真正买不到的只有主动放弃的两项**：一是产品化的逐条审批弹窗（pi 视为 security theater，只给隔离方案）；二是官方托管的 subagent / 团队编排与云端会话。此外官方 IDE 插件与“零配置即合理”的新手默认值也不是 pi 的目标路线。
+- **远端执行与 MCP 正向底座收敛**：`builtin:mcp` 默认 `codemode` + `tool_search` 延迟暴露；`@earendil-works/pi-env` 为 Durable 宿主提供远端 SSH + Rust daemon 执行，而终端用户的默认启动面依然极简。
+
+> 下面是官方哲学对照表、CC 16 条最佳实践全量映射表、真差距清单与 2026-09 增补 / 远端执行说明。
+
+---
+
+## 深水区：哲学对照、16 条全量映射与真差距
 
 ## 一句话
 
-Claude Code / Codex 把一整套工作流设施（to-do、plan mode、subagent、hooks、权限弹窗、MCP）**默认注入**给你；pi 把核心收在最小默认集（4 个激活工具 + 极简提示词），除 `v1.0.0` 起内置的按需 MCP（`builtin:mcp`，未配置不占用工具声明）外，其余能力全部留成生长口（AGENTS.md、skills、prompt templates、extensions、packages）。你在 CC 里"白拿"的每一样，在 pi 里都有对应物——只是要么换了形态（文件 / 扩展 / 包），要么需要按需配置一次。
+Claude Code / Codex 把一整套工作流设施（to-do、plan mode、subagent、hooks、权限弹窗、MCP）**默认注入**给你；pi 把核心收在最小默认集（4 个激活工具 + 极简提示词），除 `v1.0.0` 基线起内置的按需 MCP（`builtin:mcp`，未配置不占用工具声明）外，其余能力全部留成生长口（AGENTS.md、skills、prompt templates、extensions、packages）。你在 CC 里"白拿"的每一样，在 pi 里都有对应物——只是要么换了形态（文件 / 扩展 / 包），要么需要按需配置一次。
 
 ## 两边的官方哲学对照
 
@@ -14,7 +34,7 @@ Claude Code / Codex 把一整套工作流设施（to-do、plan mode、subagent�
 | 默认设施 | to-dos、plan mode、subagents、hooks、skills、MCP | plans、sandbox、skills、MCP | 默认激活 4 个工具：`read`/`bash`/`edit`/`write`；内置 MCP（`builtin:mcp`）按需接入，默认 `codemode` 暴露不污染工具声明 |
 | 设计哲学 | 平台:功能进产品,默认开启 | 平台 | "if I don't need it, it won't be built",能力长在扩展/包上 |
 
-pi 侧出处:Mario 的早期设计博文（极简系统提示 <1000 token、四工具论、YOLO 默认、明确不做 to-do/plan mode/subagent/background bash；MCP 最初亦在排除清单中，后自 `v1.0.0` 起以按需加载 + `codemode` 暴露方式官方内置）。CC 侧出处:官方 best practices 页。
+pi 侧出处:Mario 的早期设计博文（极简系统提示 <1000 token、四工具论、YOLO 默认、明确不做 to-do/plan mode/subagent/background bash；MCP 最初亦在排除清单中，后自 `v1.0.0` 基线起以按需加载 + `codemode` 暴露方式官方内置）。CC 侧出处:官方 best practices 页。
 
 pi 默认工具集的源码核对：`packages/coding-agent/docs/quickstart.md` 说明默认只向模型暴露 4 个工具（`read`/`bash`/`edit`/`write`，Windows 下为 `powershell`），只读工具 `grep`/`find`/`ls` 需通过 `--tools` 显式加；全部 8 个内置工具定义在 `packages/coding-agent/src/core/tools/index.ts`。
 
@@ -32,7 +52,7 @@ pi 默认工具集的源码核对：`packages/coding-agent/docs/quickstart.md` �
 | 6 | hooks(事件钩子) | extensions：`on()` 事件系统（`packages/coding-agent/src/core/extensions/types.ts` 中 `ExtensionAPI.on()` 共 41 个事件重载） | 换 API |
 | 7 | skills | skills:实现 Agent Skills 标准,`/skill:name` 调用;**可直接挂载 `~/.claude/skills`、`~/.codex/skills` 复用别家 skill** | 几乎无变化,生态互通 |
 | 8 | subagents(调查/审查用) | 无内置:pi-subagents(362.5K/月)、@tintinweb/pi-subagents、pi-background-tasks 等包;或 tmux 多会话手动编排 | 内置 → 包 |
-| 9 | MCP | **自 `v1.0.0` 起已内置**：`packages/mcp`（`@earendil-works/pi-mcp`）+ 内置扩展 `builtin:mcp`，支持 `mcp.json`（用户级 `~/.pi/agent/mcp.json` 与项目级 `.pi/mcp.json`）、`/mcp`、`pi mcp` 子命令、`--no-mcp`、stdio/Streamable HTTP 及 MCP `2026-07-28` 无状态修订，默认 `codemode` 暴露（搭配 `tool_search` 延迟发现）避免工具声明膨胀；仍可选装 `pi-mcp-adapter` 注册 `/mcp` 替换内置实现，或按"CLI over MCP"直接用 CLI/脚本 | 内置（按需暴露）或可选替换包 |
+| 9 | MCP | **自 `v1.0.0` 基线起已内置**：`packages/mcp`（`@earendil-works/pi-mcp`）+ 内置扩展 `builtin:mcp`，支持 `mcp.json`（用户级 `~/.pi/agent/mcp.json` 与项目级 `.pi/mcp.json`）、`/mcp`、`pi mcp` 子命令、`--no-mcp`、stdio/Streamable HTTP 及 MCP `2026-07-28` 无状态修订，默认 `codemode` 暴露（搭配 `tool_search` 延迟发现）避免工具声明膨胀；仍可选装 `pi-mcp-adapter` 注册 `/mcp` 替换内置实现，或按"CLI over MCP"直接用 CLI/脚本 | 内置（按需暴露）或可选替换包 |
 | 10 | 内置 to-dos | 明确不做:推荐 `TODO.md` 文件(模型可读写、你可见);要 UI 装 @juicesharp/rpiv-todo(98.9K/月) | 内置 → 文件/包 |
 | 11 | headless:`claude -p` + `--output-format json/stream-json` | `pi -p`(支持 stdin 管道合并进 prompt)、`--mode json`(JSONL 事件流)、`--mode rpc` | 等价,甚至更 Unix |
 | 12 | 多会话 + git worktree 并行 | 相同:pi 是普通 CLI,`git worktree` + 多终端各开一个 | 无变化 |

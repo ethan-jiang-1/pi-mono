@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="560" viewBox="0 0 1120 560" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">packages/schema：零依赖无 eval 闭包编译器与全仓消费边界</title>
+  <desc id="desc">展示 packages/schema 的编译流水线（Schema 构建器到零 eval 闭包 compile() 到 Validator 与三趟 CoercingValidator）、无 eval 严格 CSP 环境下与 Ajv/TypeBox/Zod 的基准对比，以及全仓精确 6 个 packages 依赖方与明确非依赖方（不含 codemode）。</desc>
+  <defs>
+    <marker id="arrow-blue" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0f766e"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="560" rx="12" fill="#f8fafc"/>
+
+  <text x="560" y="42" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a">packages/schema：无 eval 闭包编译器与消费边界</text>
+  <text x="560" y="68" text-anchor="middle" font-size="13.5" fill="#475569">零运行时依赖 · 8.5 KB min+gzip · 官方套件 2,222/2,223 通过 · 穿越严格 CSP 与 Workers</text>
+
+  <!-- Section 1: Compile & Validate pipeline -->
+  <rect x="34" y="98" width="1052" height="148" rx="14" fill="#ffffff" stroke="#0284c7" stroke-width="1.6" stroke-dasharray="7 5"/>
+  <rect x="54" y="85" width="276" height="24" rx="6" fill="#edf5ff" stroke="#0284c7" stroke-width="1.2"/>
+  <text x="192" y="102" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">零 eval 编译与三趟校验流水线</text>
+
+  <rect x="56" y="126" width="224" height="96" rx="10" fill="#edf5ff" stroke="#0284c7" stroke-width="1.6"/>
+  <text x="168" y="155" text-anchor="middle" font-size="14" font-weight="700" fill="#0369a1">1. Schema&lt;T&gt; 构建器</text>
+  <text x="168" y="177" text-anchor="middle" font-size="11.5" fill="#1e293b">纯 JSON Schema 对象</text>
+  <text x="168" y="196" text-anchor="middle" font-size="11" fill="#475569">Draft 2020-12 / Draft 7</text>
+  <text x="168" y="212" text-anchor="middle" font-size="10.5" fill="#0369a1">零依赖推断 TypeBox Static</text>
+
+  <path d="M280 174 L314 174" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+  <rect x="316" y="126" width="234" height="96" rx="10" fill="#0f766e" stroke="#115e59" stroke-width="2"/>
+  <text x="433" y="155" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">2. compile(schema, opts)</text>
+  <text x="433" y="177" text-anchor="middle" font-size="11.5" fill="#ccfbf1">纯 JS 闭包（无 eval / Function）</text>
+  <text x="433" y="196" text-anchor="middle" font-size="11" fill="#ccfbf1">Tagged union 按 tag 快路径</text>
+  <text x="433" y="212" text-anchor="middle" font-size="10.5" fill="#e0f2fe">unresolvedRefs: "reject" (MCP)</text>
+
+  <path d="M550 174 L584 174" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)"/>
+
+  <rect x="586" y="126" width="224" height="96" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/>
+  <text x="698" y="155" text-anchor="middle" font-size="14" font-weight="700" fill="#0f766e">3. Validator&lt;T&gt;</text>
+  <text x="698" y="177" text-anchor="middle" font-size="11.5" fill="#115e59">check() 零分配布尔守卫</text>
+  <text x="698" y="196" text-anchor="middle" font-size="11" fill="#475569">errors() 懒构造 Explainer</text>
+  <text x="698" y="212" text-anchor="middle" font-size="10.5" fill="#0f766e">validate() 纯校验不克隆</text>
+
+  <path d="M810 174 L844 174" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)"/>
+
+  <rect x="846" y="126" width="218" height="96" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="1.6"/>
+  <text x="955" y="155" text-anchor="middle" font-size="14" font-weight="700" fill="#92400e">4. CoercingValidator</text>
+  <text x="955" y="177" text-anchor="middle" font-size="11.5" fill="#78350f">① 丢弃可选 null</text>
+  <text x="955" y="196" text-anchor="middle" font-size="11" fill="#78350f">② TypeBox Convert 优先</text>
+  <text x="955" y="212" text-anchor="middle" font-size="10.5" fill="#92400e">③ Ajv coerceTypes 兜底</text>
+
+  <!-- Section 2: Tradeoff cards (strict CSP / no-eval) -->
+  <text x="54" y="278" font-size="13" font-weight="700" fill="#1e293b">为什么替代 Ajv / TypeBox：无 eval / 严格 CSP 基准（Node 24.4.1，嵌套 tagged union / 3,200 schema）</text>
+
+  <rect x="34" y="294" width="250" height="106" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+  <text x="159" y="324" text-anchor="middle" font-size="15" font-weight="700" fill="#0f766e">pi-schema（采用）</text>
+  <text x="159" y="348" text-anchor="middle" font-size="13" font-weight="700" fill="#115e59">411 ns · 7.1 MB</text>
+  <text x="159" y="370" text-anchor="middle" font-size="11.5" fill="#334155">8.5 KB gzip · 零依赖</text>
+  <text x="159" y="388" text-anchor="middle" font-size="11" fill="#0f766e">Draft 2020-12: 1,297 / 1,298</text>
+
+  <rect x="301" y="294" width="250" height="106" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/>
+  <text x="426" y="324" text-anchor="middle" font-size="14.5" font-weight="700" fill="#991b1b">Ajv 8.20</text>
+  <text x="426" y="348" text-anchor="middle" font-size="13" font-weight="700" fill="#dc2626">fails（EvalError）</text>
+  <text x="426" y="370" text-anchor="middle" font-size="11.5" fill="#7f1d1d">59.7 MB · 39.7 KB gzip</text>
+  <text x="426" y="388" text-anchor="middle" font-size="11" fill="#7f1d1d">动态 MCP 无法靠构建期生成</text>
+
+  <rect x="568" y="294" width="250" height="106" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="1.6"/>
+  <text x="693" y="324" text-anchor="middle" font-size="14.5" font-weight="700" fill="#92400e">TypeBox 1.3.27</text>
+  <text x="693" y="348" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">44 µs（退化 &gt;100×）</text>
+  <text x="693" y="370" text-anchor="middle" font-size="11.5" fill="#78350f">54.7 MB · 35.2 KB gzip</text>
+  <text x="693" y="388" text-anchor="middle" font-size="11" fill="#78350f">保留扩展编写面，运行期切走</text>
+
+  <rect x="835" y="294" width="251" height="106" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="960" y="324" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1e293b">Zod 4.6.7</text>
+  <text x="960" y="348" text-anchor="middle" font-size="13" font-weight="700" fill="#475569">3.4 µs · 170.8 MB</text>
+  <text x="960" y="370" text-anchor="middle" font-size="11.5" fill="#475569">24.4 KB gzip</text>
+  <text x="960" y="388" text-anchor="middle" font-size="11" fill="#64748b">Draft 2020-12: 693 / 1,298</text>
+
+  <!-- Section 3: Exact consumers vs explicit exclusions -->
+  <rect x="34" y="424" width="676" height="86" rx="10" fill="#edf5ff" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="54" y="451" font-size="13.5" font-weight="700" fill="#0369a1">全仓精确 6 个 packages/ 依赖方（+ apps/p2, apps/p4）</text>
+  <text x="54" y="476" font-size="12" fill="#1e293b">agent  ·  ai（WeakMap + ./formats 校验工具参数）  ·  chord  ·  coding-agent</text>
+  <text x="54" y="497" font-size="12" fill="#334155">durable（./tools 禁 ./formats）  ·  mcp（仅 ./config-schema，根 . 禁引 src/）</text>
+
+  <rect x="728" y="424" width="358" height="86" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8"/>
+  <text x="748" y="451" font-size="13.5" font-weight="700" fill="#991b1b">明确非依赖方（禁止误标）</text>
+  <text x="748" y="476" font-size="12" font-weight="600" fill="#7f1d1d">packages/codemode（仅依赖 quickjs-wasi）</text>
+  <text x="748" y="497" font-size="11.5" fill="#7f1d1d">env · telemetry · tui · evals 均不依赖</text>
+
+  <text x="560" y="538" text-anchor="middle" font-size="11.5" fill="#475569">导出隔离：根 . 预算 maxFiles: 10（禁 formats/）；./formats 按需引入 21 项格式。扩展宿主 VIRTUAL_MODULES 不含 pi-schema。</text>
+</svg>

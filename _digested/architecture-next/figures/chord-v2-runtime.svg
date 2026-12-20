@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="585" viewBox="0 0 1120 585" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">Chord v2 核心心智模型：契约、授权、存储与热重载插件</title>
+  <desc id="desc">展示 Chord v2 的三栏架构：左侧为契约与状态层（Contracts/Brand、defineDocument/按需跟随、Cached Tables/tx.check/Ordered），中间为多进程宿主与 Link v5（Principal/Admission/Ticks、Link v5 首 bound 越窗与 hold.rebind、Rollout 热重启），右侧为文件夹插件布局与 Surfaces（chord.plugins、ESM lazy 页面、Host Package 白名单）；底部标示依赖边界与 4 个消费者。</desc>
+  <defs>
+    <marker id="arrow-blue" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-amber" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#b45309"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="585" rx="12" fill="#f8fafc"/>
+
+  <text x="560" y="42" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a">Chord v2：跨进程对象、授权与热重载插件运行时</text>
+  <text x="560" y="68" text-anchor="middle" font-size="13.5" fill="#475569">应用由跨进程存活的 objects 组成；插件热替换时对象不断线，契约与子路径边界在构建期锁死</text>
+
+  <!-- Column 1: Contract & State -->
+  <rect x="34" y="102" width="320" height="368" rx="14" fill="#ffffff" stroke="#0284c7" stroke-width="1.8" stroke-dasharray="7 5"/>
+  <rect x="54" y="89" width="218" height="24" rx="6" fill="#edf5ff" stroke="#0284c7" stroke-width="1.2"/>
+  <text x="163" y="106" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">1. 契约、状态与内存缓存</text>
+
+  <rect x="54" y="128" width="280" height="92" rx="10" fill="#edf5ff" stroke="#0284c7" stroke-width="1.6"/>
+  <text x="194" y="156" text-anchor="middle" font-size="14" font-weight="700" fill="#0369a1">Contracts + Brand&lt;B, N&gt;</text>
+  <text x="194" y="177" text-anchor="middle" font-size="11.5" fill="#1e293b">pi-schema 运行期契约 · 禁 ~ 字符</text>
+  <text x="194" y="196" text-anchor="middle" font-size="11" fill="#475569">类型品牌不改指纹 · schemaFingerprint</text>
+  <text x="194" y="211" text-anchor="middle" font-size="10.5" fill="#0369a1">str&lt;T&gt;() / int&lt;T&gt;() / NoInfer 主键校验</text>
+
+  <rect x="54" y="238" width="280" height="98" rx="10" fill="#edf5ff" stroke="#0284c7" stroke-width="1.6"/>
+  <text x="194" y="266" text-anchor="middle" font-size="14" font-weight="700" fill="#0369a1">Documents 与按需跟随</text>
+  <text x="194" y="287" text-anchor="middle" font-size="11.5" fill="#1e293b">defineDocument · self.follow</text>
+  <text x="194" y="306" text-anchor="middle" font-size="11" fill="#475569">listOf / whileFollowed 有跟随者才读</text>
+  <text x="194" y="324" text-anchor="middle" font-size="10.5" fill="#0369a1">离开/拒绝后仍保留最后值 · hold(follow)</text>
+
+  <rect x="54" y="354" width="280" height="98" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/>
+  <text x="194" y="382" text-anchor="middle" font-size="14" font-weight="700" fill="#0f766e">Cached Tables + Ordered</text>
+  <text x="194" y="403" text-anchor="middle" font-size="11.5" fill="#115e59">self.cache · byEq / byPrefix 索引</text>
+  <text x="194" y="422" text-anchor="middle" font-size="11" fill="#475569">tx.check 提交前同步校验 cached 表</text>
+  <text x="194" y="440" text-anchor="middle" font-size="10.5" fill="#0f766e">self.ordered 三形态 · subscribeCommit</text>
+
+  <!-- Column 2: Multi-process Host & Link v5 -->
+  <rect x="400" y="102" width="320" height="368" rx="14" fill="#ffffff" stroke="#0f766e" stroke-width="1.8" stroke-dasharray="7 5"/>
+  <rect x="420" y="89" width="224" height="24" rx="6" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.2"/>
+  <text x="532" y="106" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">2. 宿主、授权与 Link 协议 v5</text>
+
+  <rect x="420" y="128" width="280" height="96" rx="10" fill="#0f766e" stroke="#115e59" stroke-width="2"/>
+  <text x="560" y="156" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">Host / Admission / Ticks</text>
+  <text x="560" y="177" text-anchor="middle" font-size="11.5" fill="#ccfbf1">principalKey 分实例 · admit 前置裁决</text>
+  <text x="560" y="196" text-anchor="middle" font-size="11" fill="#ccfbf1">ticks 授权位传递闭包（拒环）</text>
+  <text x="560" y="213" text-anchor="middle" font-size="10.5" fill="#e0f2fe">evolve: add/split/renameTick</text>
+
+  <rect x="420" y="242" width="280" height="100" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/>
+  <text x="560" y="270" text-anchor="middle" font-size="14" font-weight="700" fill="#0f766e">Link 协议 v5 (wire)</text>
+  <text x="560" y="291" text-anchor="middle" font-size="11.5" fill="#115e59">PROTOCOL_VERSION = 5（hello 强验）</text>
+  <text x="560" y="310" text-anchor="middle" font-size="11" fill="#475569">首个 bound 越窗合并 · 消除逐波 ack</text>
+  <text x="560" y="328" text-anchor="middle" font-size="10.5" fill="#0f766e">hold.rebind 受控流控窗（&lt; 2 未确认）</text>
+
+  <rect x="420" y="360" width="280" height="92" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="1.6"/>
+  <text x="560" y="388" text-anchor="middle" font-size="14" font-weight="700" fill="#92400e">Reload / Rollout / Workers</text>
+  <text x="560" y="409" text-anchor="middle" font-size="11.5" fill="#78350f">按 host 重启活对象 · 5s 排空旧工作</text>
+  <text x="560" y="428" text-anchor="middle" font-size="11" fill="#92400e">Runs 按 { digest, dir } 记录</text>
+  <text x="560" y="443" text-anchor="middle" font-size="10.5" fill="#78350f">processLock · 兼容 call(args,ctx,current)</text>
+
+  <!-- Column 3: Folder Plugins & Surfaces -->
+  <rect x="766" y="102" width="320" height="368" rx="14" fill="#ffffff" stroke="#b45309" stroke-width="1.8" stroke-dasharray="7 5"/>
+  <rect x="786" y="89" width="234" height="24" rx="6" fill="#fffbeb" stroke="#b45309" stroke-width="1.2"/>
+  <text x="903" y="106" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">3. 插件布局、构建与 Surfaces</text>
+
+  <rect x="786" y="128" width="280" height="96" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="1.6"/>
+  <text x="926" y="156" text-anchor="middle" font-size="14" font-weight="700" fill="#92400e">chord.plugins 文件夹布局</text>
+  <text x="926" y="177" text-anchor="middle" font-size="11.5" fill="#78350f">无 per-plugin package.json · 按路径命名</text>
+  <text x="926" y="196" text-anchor="middle" font-size="11" fill="#475569">installPlugin 必填 kinds · tops/links 追踪</text>
+  <text x="926" y="213" text-anchor="middle" font-size="10.5" fill="#92400e">AppApi.files 内联非模块发布文件</text>
+
+  <rect x="786" y="242" width="280" height="100" rx="10" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.6"/>
+  <text x="926" y="270" text-anchor="middle" font-size="14" font-weight="700" fill="#5b21b6">ESM Base 与 Lazy 页面</text>
+  <text x="926" y="291" text-anchor="middle" font-size="11.5" fill="#4c1d95">&lt;script type="module"&gt; + modulepreload</text>
+  <text x="926" y="310" text-anchor="middle" font-size="11" fill="#475569">字面 import() → /_chord/web/lazy/</text>
+  <text x="926" y="328" text-anchor="middle" font-size="10.5" fill="#6d28d9">禁动态 import(x) · 插件自身禁 import()</text>
+
+  <rect x="786" y="360" width="280" height="92" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/>
+  <text x="926" y="388" text-anchor="middle" font-size="14" font-weight="700" fill="#991b1b">Host Package 子路径禁令</text>
+  <text x="926" y="409" text-anchor="middle" font-size="11.5" fill="#7f1d1d">禁导入 host package 未声明子路径</text>
+  <text x="926" y="428" text-anchor="middle" font-size="11" fill="#991b1b">防打入第二份 React context 实例</text>
+  <text x="926" y="443" text-anchor="middle" font-size="10.5" fill="#7f1d1d">沙箱 TUI：Node --permission 子进程</text>
+
+  <!-- Cross-column arrows -->
+  <path d="M354 176 L398 176" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <text x="376" y="166" text-anchor="middle" font-size="10" font-weight="600" fill="#0369a1">定义</text>
+
+  <path d="M354 290 L398 290" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)"/>
+  <text x="376" y="280" text-anchor="middle" font-size="10" font-weight="600" fill="#0f766e">绑定</text>
+
+  <path d="M720 406 L764 406" fill="none" stroke="#b45309" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <text x="742" y="396" text-anchor="middle" font-size="10" font-weight="600" fill="#92400e">校验</text>
+
+  <path d="M764 176 L720 176" fill="none" stroke="#b45309" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <text x="742" y="166" text-anchor="middle" font-size="10" font-weight="600" fill="#92400e">加载</text>
+
+  <!-- Bottom boundary strip -->
+  <rect x="34" y="494" width="388" height="62" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+  <text x="54" y="520" font-size="12.5" font-weight="700" fill="#0f766e">唯一依赖（boundary.test.ts 锁死）</text>
+  <text x="54" y="542" font-size="11.5" fill="#115e59">pi-schema + pi-telemetry · 可选 peer: esbuild / ws / react</text>
+
+  <rect x="438" y="494" width="318" height="62" rx="10" fill="#edf5ff" stroke="#0284c7" stroke-width="1.5"/>
+  <text x="458" y="520" font-size="12.5" font-weight="700" fill="#0369a1">4 个 Workspace 消费方 · 26 子路径</text>
+  <text x="458" y="542" font-size="11.5" fill="#1e293b">durable · env · apps/p2 · apps/p4（含实验 /sync）</text>
+
+  <rect x="772" y="494" width="314" height="62" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="792" y="520" font-size="12.5" font-weight="700" fill="#991b1b">明确边界 / 已删除</text>
+  <text x="792" y="542" font-size="11.5" fill="#7f1d1d">coding-agent 不依赖 · v1 已删除无迁移路径</text>
+</svg>

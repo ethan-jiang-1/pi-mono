@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="590" viewBox="0 0 1120 590" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">Durable 持久会话架构：Group Commit、可挂起任务与 5 存储后端</title>
+  <desc id="desc">展示 packages/durable 的持久会话架构：上层为 Mutation Line 与多批次 Group Commit、Deferred 进度节流写入与 6 态可挂起任务（ToolPark/Signals/Gates/onWake）；中层为统一 Storage 契约与一致性套件；下层并列 5 个内置存储后端（Memory、IndexedDB、JSONL、SQLite v3、StoreStorage）；底部为外围能力 ExecutionEnv、Images 与 Codemode 重放。</desc>
+  <defs>
+    <marker id="arrow-blue" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0f766e"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="590" rx="12" fill="#f8fafc"/>
+
+  <text x="560" y="42" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a">Durable 持久会话：Group Commit、可挂起任务与 5 存储后端</text>
+  <text x="560" y="68" text-anchor="middle" font-size="13.5" fill="#475569">一次 commit 原子覆盖 records 与 documents；逻辑状态落盘后发布，流式进度按节拍延迟合并</text>
+
+  <!-- Top row: 3 core runtime engines -->
+  <rect x="34" y="102" width="366" height="142" rx="12" fill="#edf5ff" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="217" y="131" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0369a1">Mutation Line &amp; Group Commit</text>
+  <text x="217" y="154" text-anchor="middle" font-size="11.5" fill="#1e293b">Storage.commit(batches, receive, ctx)</text>
+  <text x="217" y="175" text-anchor="middle" font-size="11.5" fill="#334155">键级 unpublished set + outcome fence (≤ 256)</text>
+  <text x="217" y="196" text-anchor="middle" font-size="11" fill="#0369a1">逻辑回调与 I/O 重叠 · 前缀拒绝语义</text>
+  <rect x="64" y="207" width="306" height="24" rx="5" fill="#ffffff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="217" y="223" text-anchor="middle" font-size="11" font-weight="600" fill="#0369a1">32 并发 4ms 基准：26.8 → ~250 runs/s</text>
+
+  <rect x="418" y="102" width="290" height="142" rx="12" fill="#fffbeb" stroke="#b45309" stroke-width="1.8"/>
+  <text x="563" y="131" text-anchor="middle" font-size="14.5" font-weight="700" fill="#92400e">Deferred 进度节流</text>
+  <text x="563" y="154" text-anchor="middle" font-size="11.5" fill="#78350f">progress.persistWithinMs (默认 1000ms)</text>
+  <text x="563" y="175" text-anchor="middle" font-size="11.5" fill="#475569">watch 即时可见，存储合并至下个提交</text>
+  <text x="563" y="196" text-anchor="middle" font-size="11" fill="#92400e">长回复事务降 ~27× · 磁盘写降 ~9×</text>
+  <rect x="444" y="207" width="238" height="24" rx="5" fill="#ffffff" stroke="#fcd34d" stroke-width="1"/>
+  <text x="563" y="223" text-anchor="middle" font-size="11" font-weight="600" fill="#92400e">代价：崩溃最多丢 ~1s 流式文本</text>
+
+  <rect x="726" y="102" width="360" height="142" rx="12" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+  <text x="906" y="131" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0f766e">6 态任务与可挂起原语</text>
+  <text x="906" y="154" text-anchor="middle" font-size="10.5" fill="#115e59">pending · running · waiting · sleeping · completing · terminal</text>
+  <text x="906" y="176" text-anchor="middle" font-size="11.5" fill="#334155">ToolPark (sleep | wait) · Signals · beforeTool Gates</text>
+  <text x="906" y="197" text-anchor="middle" font-size="11" fill="#0f766e">hookTask() 子任务 · Cloudflare DO onWake alarm</text>
+  <rect x="752" y="207" width="308" height="24" rx="5" fill="#ffffff" stroke="#99f6e4" stroke-width="1"/>
+  <text x="906" y="223" text-anchor="middle" font-size="11" font-weight="600" fill="#0f766e">restartLimit = 5 → 显式 restart_limit 终态</text>
+
+  <!-- Connectors down to Storage bar -->
+  <path d="M217 244 L217 278" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <path d="M563 244 L563 278" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <path d="M906 244 L906 278" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)"/>
+
+  <!-- Middle bar: Storage contract & Conformance -->
+  <rect x="34" y="280" width="1052" height="44" rx="8" fill="#1e293b"/>
+  <text x="560" y="307" text-anchor="middle" font-size="13" font-weight="700" fill="#f8fafc">统一 Storage 契约  ·  registerStorageConformance 一致性套件  ·  CommitResult { stored | refused }</text>
+
+  <!-- Connectors down to 5 backends -->
+  <path d="M132 324 L132 350" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+  <path d="M346 324 L346 350" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+  <path d="M560 324 L560 350" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+  <path d="M774 324 L774 350" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+  <path d="M988 324 L988 350" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+
+  <!-- 5 Storage backends -->
+  <rect x="34" y="352" width="196" height="114" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.6"/>
+  <text x="132" y="381" text-anchor="middle" font-size="14" font-weight="700" fill="#1e293b">1. Memory</text>
+  <text x="132" y="401" text-anchor="middle" font-size="11" fill="#64748b">./storage/memory</text>
+  <text x="132" y="424" text-anchor="middle" font-size="11.5" fill="#334155">进程内参考实现</text>
+  <text x="132" y="444" text-anchor="middle" font-size="10.5" fill="#475569">clone + freeze 模拟边界</text>
+
+  <rect x="248" y="352" width="196" height="114" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.6"/>
+  <text x="346" y="381" text-anchor="middle" font-size="14" font-weight="700" fill="#1e293b">2. IndexedDB</text>
+  <text x="346" y="401" text-anchor="middle" font-size="11" fill="#64748b">./storage/indexeddb</text>
+  <text x="346" y="424" text-anchor="middle" font-size="11.5" fill="#334155">浏览器端后端</text>
+  <text x="346" y="444" text-anchor="middle" font-size="10.5" fill="#475569">单 readwrite 事务原子回滚</text>
+
+  <rect x="462" y="352" width="196" height="114" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.6"/>
+  <text x="560" y="381" text-anchor="middle" font-size="14" font-weight="700" fill="#0369a1">3. JSONL</text>
+  <text x="560" y="401" text-anchor="middle" font-size="11" fill="#64748b">./storage/jsonl{,/node}</text>
+  <text x="560" y="424" text-anchor="middle" font-size="11.5" fill="#334155">追加目录 + sidecar</text>
+  <text x="560" y="444" text-anchor="middle" font-size="10.5" fill="#0369a1">readOnly 旁观 · flushDir</text>
+
+  <rect x="676" y="352" width="196" height="114" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+  <text x="774" y="381" text-anchor="middle" font-size="14" font-weight="700" fill="#0f766e">4. SQLite (v3)</text>
+  <text x="774" y="401" text-anchor="middle" font-size="11" fill="#115e59">./storage/sqlite{,/node,/cf}</text>
+  <text x="774" y="424" text-anchor="middle" font-size="11.5" fill="#115e59">10 文件 · json_each 批写</text>
+  <text x="774" y="444" text-anchor="middle" font-size="10.5" fill="#0f766e">纯文本索引 · 下沉 Chord</text>
+
+  <rect x="890" y="352" width="196" height="114" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+  <text x="988" y="381" text-anchor="middle" font-size="14" font-weight="700" fill="#0f766e">5. StoreStorage</text>
+  <text x="988" y="401" text-anchor="middle" font-size="11" fill="#115e59">./storage/store</text>
+  <text x="988" y="424" text-anchor="middle" font-size="11.5" fill="#115e59">构建于 Chord store</text>
+  <text x="988" y="444" text-anchor="middle" font-size="10.5" fill="#0f766e">多 Session 共享单库事务</text>
+
+  <!-- Bottom strip: Sibling subsystems -->
+  <rect x="34" y="492" width="336" height="72" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="1.5"/>
+  <text x="202" y="519" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e293b">ExecutionEnv 执行契约</text>
+  <text x="202" y="540" text-anchor="middle" font-size="11.5" fill="#475569">flushDir · openFileSearch · scanLines</text>
+  <text x="202" y="555" text-anchor="middle" font-size="10.5" fill="#64748b">单向对接 packages/env (Remote / Local)</text>
+
+  <rect x="390" y="492" width="340" height="72" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="1.5"/>
+  <text x="560" y="519" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e293b">Images 跨宿主 WASM 处理</text>
+  <text x="560" y="540" text-anchor="middle" font-size="11.5" fill="#475569">pi-images: 0.2s / 18 MiB (流式)</text>
+  <text x="560" y="555" text-anchor="middle" font-size="10.5" fill="#64748b">Photon: 1.4s / 229 MiB (EXIF + 校验)</text>
+
+  <rect x="750" y="492" width="336" height="72" rx="10" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.5"/>
+  <text x="918" y="519" text-anchor="middle" font-size="13.5" font-weight="700" fill="#5b21b6">Codemode 确定性重放</text>
+  <text x="918" y="540" text-anchor="middle" font-size="11.5" fill="#4c1d95">pi.codemode.journal · api() 按需发现</text>
+  <text x="918" y="555" text-anchor="middle" font-size="10.5" fill="#6d28d9">pi.tool v5 · pending namespaces (1 min)</text>
+</svg>

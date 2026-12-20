@@ -1,5 +1,21 @@
 # 08 — Pi 扩展测试实战指南：如何用 Pi 的测试哲学检验你的 Extension
 
+写 Pi 扩展最容易滑向两种低效状态：要么每次改一行都启动真实终端敲命令、直连付费模型 API 肉眼验收；要么因为扩展调用了 `ctx.ui.confirm` / `ctx.ui.select`，在无头 CI 里缺 TTY 直接挂起，或者读写工作区留下脏文件。
+
+Pi 的工程解法是把“测逻辑”和“测会话”拆成两级隔离断言网格，再叠加真加载与安装冒烟——**不花一分钱、不发外网请求、几十毫秒内完成从单点命令到完整 Agentic Loop 的闭环回归**。
+
+![Pi 扩展测试金字塔与无头工作流](figures/extension-testing-playbook.svg)
+
+**核心判断与边界**：
+- **最小 Mock API 只用于纯逻辑**：L1 契约单测适合斜杠命令解析、快捷键与单点事件（1–2 ms）；一旦涉及 `tool_call` 拦截、`context` 改写或嵌套工具调用，必须升到 L2 Faux 会话集成（10–20 ms）。
+- **无头 UI 替身解决 TTY 挂起**：用 `createTestUiContext` 覆写所需交互返回值，其余方法自动回退 no-op，无需启动 TUI 即可验证确认/拒绝分支。
+- **仓内与外部仓的分发边界**：`test/suite/harness.ts` 不随 npm 包导出；仓内可直接相对导入，外部扩展仓需基于公开 SDK 自带这层薄封装（详见 [10 篇](10-extension-repo-test-strategy.md) 6.2 节）。
+- **五条铁律不可让步**：零外网零真 key、`harness.tempDir` 隔离并在 `afterEach` 清理、覆盖扩展抛错降级、验证 `session_shutdown`/`ctx.reload()` 幂等清理、以及断言上下文注入预算。
+
+---
+
+## 深水区：源码锚点、两级实战模板与五大铁律
+
 > **源码锚点**：
 > - 官方轻量契约测试范例：`packages/coding-agent/test/plan-mode-extension.test.ts`
 > - 官方全生命周期 Harness 测试范例：`packages/coding-agent/test/suite/harness.ts`、`packages/coding-agent/test/suite/agent-session-model-extension.test.ts`、`packages/coding-agent/test/suite/agent-session-tool-orchestration.test.ts`

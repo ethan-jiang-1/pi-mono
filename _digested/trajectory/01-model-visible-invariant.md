@@ -1,5 +1,21 @@
 # 01 · 不变量：transcript 就是 model-visible 状态的唯一事实源
 
+很多 Agent 框架把 prompt 和工具清单单独存成一份运行时状态，再靠外部快照守卫祈祷它和日志不要漂移。一旦经过压缩、分支、模型切换或跨进程 resume，两份状态几乎注定错位。
+
+Pi 把这条纪律从“外部死守”改成“按构造成立”：**没有任何独立的 prompt 状态存储**，到达模型请求的 prompt sections 与工具声明全部以 `system` message 记在会话轨迹里，重放轨迹就是当前 model-visible 状态。
+
+![Model-Visible 不变量与 Faux 确定性闭环](figures/faux-deterministic-loop.svg)
+
+**核心判断与边界**：
+- **差量落盘，唯一入口求值**：首轮落全量 `system` message，后续只落 `sections` patch 与 `toolsAdded`/`toolsRemoved`；`packages/ai/src/utils/transcript.ts` 是唯一重放入口，不存在第二个真相源。
+- **重放必等是循环合同**：`agent-loop.ts` 的 `declareToolChanges()` 把差量算到“已提交轨迹重放结果 === `context.tools`”；压缩边界携带完整 checkpoint，resume 经 `buildSessionContext()` 灌回运行态。
+- **测试冻结的是性质，不是字节**：round-trip 合同测试验证 `JSON.parse(JSON.stringify(...))` 往返后重放声明不变，而不是锁死某次装配的原文快照。
+- **三条明确边界（账本级而非逐字节）**：请求局部 `context` / `context_with_system` 钩子变换不落盘、chunk 级流事件不持久化、工具文件副作用不在轨迹里；跨 cwd resume 追加 patch 型 `system` message 是正常行为（重放两条仍得当前状态）。
+
+---
+
+## 深水区：机制链、测试合同与源码锚点
+
 ## 一句话
 
 **任何到达模型请求的东西——prompt 各 section、工具声明——都以 system message 的形式记在会话轨迹里；请求不是"另外装配出来"的，而是从这条轨迹求值出来的。** Pi 没有一份独立的"prompt 状态存储"：`docs/session-format.md`（SessionMessageEntry 节）的原话是——

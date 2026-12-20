@@ -1,5 +1,11 @@
 # 10b. 轴 2：挂事件钩子
 
+41 个 `ExtensionAPI.on()` 事件重载覆盖了从启动信任到缓存保活的全链路，但真正容易踩坑的往往不是“找不到钩子”，而是**选错完成边界或误解返回契约**（比如把 `agent_end` 当成彻底结算，或以为 `before_agent_start` 能 `cancel`）。
+
+- **最常用的三组模式**：`before_agent_start`（改 prompt/消息）、`tool_call`（权限闸门与参数检查，支持 `parentToolCallId` 覆盖嵌套调用）、`session_start` + `agent_settled`（重建状态与最终收尾）。
+- **`agent_end` ≠ 运行彻底结束**：自动重试、溢出压缩和排队续跑之后才会触发 `agent_settled`；外部宿主应监听后者。
+- **可靠性靠两条底线**：`tool_call` 抛异常默认 fail-close 阻断；会话切换或 `/reload` 会使旧运行时失效，防止过期回调串场。
+
 ## 用户问题
 
 Pi 的核心循环（agent loop）由一串明确的生命周期事件驱动：启动信任与资源发现 → 会话加载 → 用户输入 → 构造上下文与调用 provider → 执行工具 → 结算与缓存保活。`ExtensionAPI.on()` 提供了 **41** 个事件重载。哪些事件最常用？它们的真实返回契约和安全边界是什么？

@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="650" viewBox="0 0 1120 650" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">02-Runtime：单次运行中 2.1–2.7 七个模块的协作总览</title>
+  <desc id="desc">展示一次 Agent 运行期间 2.1 双层循环、2.2 处理管线、2.3 LLM Bridge、2.4 三层重试调度、2.5 Session 树存储、2.6 双队列与 SingleFlight、以及 2.7 AbortController 取消信号的横向贯穿与协作关系。</desc>
+  <defs>
+    <marker id="arrow-slate" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-amber" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#b45309"/>
+    </marker>
+    <marker id="arrow-red" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#dc2626"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="650" rx="12" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <text x="560" y="42" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a">02-Runtime 协作全景：七个横切机制如何撑起一次 Run</text>
+  <text x="560" y="68" text-anchor="middle" font-size="13.5" fill="#475569">一条主链（Loop → Processor → LLM Bridge），两侧守卫（双队列门禁 / 重试调度），顶部取消贯穿，底部树形落盘</text>
+
+  <!-- Top Cross-cutting Bar: 2.7 Cancellation -->
+  <rect x="34" y="92" width="1052" height="58" rx="11" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="560" y="117" text-anchor="middle" font-size="14" font-weight="700" fill="#991b1b">2.7 Cancellation · AbortController.signal 横向贯穿三条并发路径</text>
+  <text x="560" y="138" text-anchor="middle" font-size="11.8" fill="#7f1d1d">Agent.abort() 同步打断：① Provider HTTP 流 · ② 工具 execute() 子进程树 · ③ 重试 sleep 退避；统一收敛为 stopReason:"aborted" 与 agent_end</text>
+
+  <!-- Dashed abort drops aligned to 3 concurrent paths -->
+  <path d="M549 150 L549 184" fill="none" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow-red)"/>
+  <path d="M715 150 L715 184" fill="none" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow-red)"/>
+  <path d="M961 150 L961 172" fill="none" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow-red)"/>
+
+  <!-- Left Column: 2.6 Queue Modes & Busy Gate -->
+  <rect x="34" y="186" width="218" height="236" rx="12" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+  <rect x="52" y="174" width="182" height="24" rx="5" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.2"/>
+  <text x="143" y="190" text-anchor="middle" font-size="11.8" font-weight="700" fill="#0f766e">2.6 Queue Modes</text>
+
+  <text x="143" y="220" text-anchor="middle" font-size="13" font-weight="700" fill="#115e59">Busy Gate + 双队列</text>
+  <rect x="50" y="234" width="186" height="48" rx="7" fill="#ffffff" stroke="#99f6e4" stroke-width="1.2"/>
+  <text x="143" y="254" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f766e">SingleFlight (activeRun)</text>
+  <text x="143" y="272" text-anchor="middle" font-size="10.8" fill="#475569">运行中再 prompt() 直接 throw</text>
+
+  <rect x="50" y="294" width="186" height="48" rx="7" fill="#ffffff" stroke="#0f766e" stroke-width="1.3"/>
+  <text x="143" y="314" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f766e">steer() · 高优插话</text>
+  <text x="143" y="332" text-anchor="middle" font-size="10.8" fill="#475569">每 turn 末抢占 · 默认单条</text>
+
+  <rect x="50" y="354" width="186" height="48" rx="7" fill="#ffffff" stroke="#64748b" stroke-width="1.3"/>
+  <text x="143" y="374" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e293b">followUp() · 追问队列</text>
+  <text x="143" y="392" text-anchor="middle" font-size="10.8" fill="#475569">内环清空后出队 · all / one</text>
+
+  <!-- Arrow 2.6 -> 2.1 -->
+  <path d="M252 318 L286 318" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)"/>
+  <text x="269" y="308" text-anchor="middle" font-size="10.2" font-weight="600" fill="#0f766e">poll</text>
+
+  <!-- Center Spine Container -->
+  <rect x="288" y="186" width="510" height="236" rx="12" fill="#edf5ff" stroke="#0284c7" stroke-width="2"/>
+  <rect x="308" y="174" width="224" height="24" rx="5" fill="#dbeafe" stroke="#0284c7" stroke-width="1.2"/>
+  <text x="420" y="190" text-anchor="middle" font-size="11.8" font-weight="700" fill="#0369a1">核心执行主链（单次 Run）</text>
+
+  <!-- Node 2.1 -->
+  <rect x="306" y="216" width="144" height="184" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="378" y="242" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0369a1">2.1 The Loop</text>
+  <text x="378" y="266" text-anchor="middle" font-size="11.2" font-weight="600" fill="#1e293b">runLoop() 双层循环</text>
+  <text x="378" y="294" text-anchor="middle" font-size="10.8" fill="#475569">• prepareNextTurn</text>
+  <text x="378" y="314" text-anchor="middle" font-size="10.8" fill="#475569">• prepareRequest</text>
+  <text x="378" y="334" text-anchor="middle" font-size="10.8" fill="#475569">• finishTurn 决策</text>
+  <text x="378" y="354" text-anchor="middle" font-size="10.8" fill="#475569">• SystemMessage 注入</text>
+  <text x="378" y="382" text-anchor="middle" font-size="10.5" fill="#0369a1">turn_start / turn_end</text>
+
+  <path d="M450 308 L472 308" fill="none" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+
+  <!-- Node 2.2 -->
+  <rect x="474" y="216" width="150" height="184" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="549" y="242" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0369a1">2.2 Processor</text>
+  <text x="549" y="266" text-anchor="middle" font-size="11.2" font-weight="600" fill="#1e293b">双段处理管线</text>
+  <text x="549" y="294" text-anchor="middle" font-size="10.8" fill="#475569">• streamAssistant</text>
+  <text x="549" y="314" text-anchor="middle" font-size="10.8" fill="#475569">• executeToolCalls</text>
+  <text x="549" y="334" text-anchor="middle" font-size="10.8" fill="#475569">• before / afterToolCall</text>
+  <text x="549" y="354" text-anchor="middle" font-size="10.8" fill="#475569">• length 截断兜底</text>
+  <text x="549" y="382" text-anchor="middle" font-size="10.5" fill="#0369a1">preflight 串行 / exec 并发</text>
+
+  <path d="M624 308 L646 308" fill="none" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+
+  <!-- Node 2.3 -->
+  <rect x="648" y="216" width="134" height="184" rx="10" fill="#0284c7" stroke="#0369a1" stroke-width="1.8"/>
+  <text x="715" y="242" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">2.3 LLM Bridge</text>
+  <text x="715" y="266" text-anchor="middle" font-size="11.2" font-weight="600" fill="#e0f2fe">streamSimple()</text>
+  <text x="715" y="294" text-anchor="middle" font-size="10.8" fill="#f0f9ff">• api-registry 路由</text>
+  <text x="715" y="314" text-anchor="middle" font-size="10.8" fill="#f0f9ff">• 11 chat API 协议</text>
+  <text x="715" y="334" text-anchor="middle" font-size="10.8" fill="#f0f9ff">• 统一 EventStream</text>
+  <text x="715" y="354" text-anchor="middle" font-size="10.8" fill="#f0f9ff">• 增量 JSON 解析</text>
+  <text x="715" y="382" text-anchor="middle" font-size="10.5" fill="#bae6fd">代理 / thinking 映射</text>
+
+  <!-- Right Column: 2.4 Retry Scheduler -->
+  <path d="M798 286 L834 286" fill="none" stroke="#b45309" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <text x="816" y="275" text-anchor="middle" font-size="10" font-weight="600" fill="#92400e">err</text>
+
+  <rect x="836" y="186" width="250" height="236" rx="12" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
+  <rect x="854" y="174" width="186" height="24" rx="5" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/>
+  <text x="947" y="190" text-anchor="middle" font-size="11.8" font-weight="700" fill="#92400e">2.4 Retry Scheduler</text>
+
+  <text x="961" y="220" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">三层退避协作</text>
+  <rect x="852" y="234" width="218" height="50" rx="7" fill="#ffffff" stroke="#fde68a" stroke-width="1.3"/>
+  <text x="961" y="254" text-anchor="middle" font-size="11.4" font-weight="700" fill="#92400e">① Provider 级 HTTP 重试</text>
+  <text x="961" y="272" text-anchor="middle" font-size="10.8" fill="#475569">Retry-After 守卫 · SDK 透明重试</text>
+
+  <rect x="852" y="294" width="218" height="52" rx="7" fill="#ffffff" stroke="#b45309" stroke-width="1.3"/>
+  <text x="961" y="314" text-anchor="middle" font-size="11.4" font-weight="700" fill="#92400e">② Agent 级回合重试</text>
+  <text x="961" y="332" text-anchor="middle" font-size="10.8" fill="#475569">_handlePostAgentRun → continue()</text>
+
+  <rect x="852" y="356" width="218" height="48" rx="7" fill="#ffffff" stroke="#fde68a" stroke-width="1.3"/>
+  <text x="961" y="376" text-anchor="middle" font-size="11.4" font-weight="700" fill="#92400e">③ Summarization 重试</text>
+  <text x="961" y="394" text-anchor="middle" font-size="10.8" fill="#475569">retryAssistantCall()（摘要专用）</text>
+
+  <!-- Loop back arrow from 2.4 Retry -> 2.1 Loop (clean corridor y=446) -->
+  <path d="M961 422 L961 446 L378 446 L378 424" fill="none" stroke="#b45309" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#arrow-amber)"/>
+  <rect x="612" y="434" width="290" height="22" rx="4" fill="#fef3c7" stroke="#fde68a"/>
+  <text x="757" y="449" text-anchor="middle" font-size="10.8" font-weight="600" fill="#92400e">可重试错误 → agent.continue()（overflow 走压缩）</text>
+
+  <!-- Bottom Persistence Bar: 2.5 Session Service -->
+  <path d="M510 422 L510 480" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+  <text x="520" y="468" font-size="10.2" font-weight="600" fill="#0f766e">事件追加</text>
+  <path d="M330 482 L330 424" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+  <text x="318" y="468" text-anchor="end" font-size="10.2" font-weight="600" fill="#0f766e">上下文重建</text>
+
+  <rect x="34" y="482" width="1052" height="80" rx="12" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+  <text x="560" y="510" text-anchor="middle" font-size="14" font-weight="700" fill="#0f766e">2.5 Session Service · Append-Only 树形状态与两套会话分界</text>
+  <text x="560" y="534" text-anchor="middle" font-size="12" fill="#334155">coding-agent: SessionManager（11 元 SessionEntry · JSONL v3 · 内存 leafId 指针 · buildSessionContext 四步重建）</text>
+  <text x="560" y="552" text-anchor="middle" font-size="11.2" fill="#115e59">独立持久运行时：packages/durable/src/session/（7 文件 · group-commit · 5 种存储后端，旧 agent/harness 已移除）</text>
+
+  <!-- Bottom 3-pillar summary -->
+  <rect x="34" y="582" width="332" height="48" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="50" y="611" font-size="12" font-weight="700" fill="#0369a1">事件全闭合</text>
+  <text x="122" y="611" font-size="11.5" fill="#475569">正常、报错、取消均必发 agent_end</text>
+
+  <rect x="394" y="582" width="332" height="48" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="410" y="611" font-size="12" font-weight="700" fill="#92400e">重试不混淆</text>
+  <text x="482" y="611" font-size="11.5" fill="#475569">quota/billing 不重；overflow 转压缩</text>
+
+  <rect x="754" y="582" width="332" height="48" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="770" y="611" font-size="12" font-weight="700" fill="#0f766e">导航零落盘</text>
+  <text x="842" y="611" font-size="11.5" fill="#475569">branch/resetLeaf 仅移动内存 leafId</text>
+</svg>

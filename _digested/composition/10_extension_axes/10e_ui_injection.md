@@ -1,5 +1,11 @@
 # 10e. 轴 5：注入/修改 UI 与渲染
 
+扩展做功能很容易，做界面却常翻车：一是在 `print`/`json`/`rpc` 非交互模式下直接调 TUI 组件崩溃，二是硬编码键位提示或绕过会话账本篡改 transcript。这条轴解决的是**在不破坏核心渲染契约的前提下，安全扩展 TUI 槽位**。
+
+- **按侵入度选槽位**：轻提示用 `setStatus` / `notify` / `setWidget`，交互确认用阻塞对话框或 `custom` overlay，深度定制才接 `setEditorComponent`、`registerToolRenderer` 或 `registerMarkdownTransformer`。
+- **调用前先检查运行模式**：`ctx.hasUI` 在 TUI 与 RPC 下为 `true`，但自定义 TUI 组件与原始终端输入仅在 `ctx.mode === "tui"` 有效。
+- **键位提示走 `context.keyText()` / `keyHint()`**：不要直接 import 全局键表；自定义消息内容走 `sendMessage` / `appendEntry` + 渲染器。
+
 ## 用户问题
 
 Pi 的 TUI 有状态栏、输入框、对话区、工具块与叠加层。Extension 到底能改哪些 UI 区域？不能改哪些？在非交互模式（print / JSON / RPC）下怎么安全降级？

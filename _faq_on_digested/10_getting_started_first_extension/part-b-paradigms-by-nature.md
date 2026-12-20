@@ -1,8 +1,27 @@
 # Part B：五大性质的代码模板与最小活例
 
-根据扩展的诉求性质，直接选用对应的范式模板。以下示例遵循当前 `ExtensionAPI` 与 `typebox` 契约，避免过时导入与隐蔽坑点。
+复制扩展模板时最容易踩的坑，不是语法写错，而是用错了机制层级——比如拿 `SKILL.md` 的 `allowed-tools` 当硬权限锁、从 `@earendil-works/pi-ai` 导 `Type`、依赖 `Type.Refine()` 做校验，或者只挂 `session_start` + `getEntries()` 导致 `/tree` 分支串线。下面先给出五类性质的速查锚点，再平铺每类最小可运行源码。
+
+![Pi 扩展六类诉求性质与正交轴选型决策树](figures/extension-paradigms-decision.svg)
+
+**4 条开写前必查边界**：
+
+- **新代码一律 `import { Type } from "typebox"`**：`@earendil-works/pi-schema` 只按标准 JSON Schema 校验，`Type.Refine()` / `Format.Set()` / `Type.Codec()` 不执行，业务约束写进 `execute()`。
+- **守卫与授权弹窗要显式声明语义**：`tool_call` 用 `isToolCallEventType()` 收窄类型并 fail-closed 返回 `{ block: true }`；`select()` / `input()` 涉及授权时补 `{ blockedKind: "permission" | "auth" }`。
+- **区分 `ctx.hasUI` 与 `ctx.mode === "tui"`，区分 `agent_end` 与 `agent_settled`**：终端专属组件必须守卫 `ctx.mode === "tui"`；真正空闲通知挂 `agent_settled`。
+- **工作流状态双钩子 + 活跃分支回放**：同时监听 `session_start` 与 `session_tree`，先重置内存状态再遍历 `ctx.sessionManager.getBranch()`。
+
+| 范式 | 适用诉求 | 核心 API / 机制 | 易踩坑位 |
+|---|---|---|---|
+| **1. 行为守卫型** | 拦截危险命令、敏感路径 | `pi.on("tool_call")` + `isToolCallEventType` | 返回 `{ block: true }`；无 UI 时 fail-closed |
+| **2. 工具能力型** | 查库、调 API、MCP | `registerTool` + `outputSchema` / `mcp.json` | 必做 `truncateHead`；禁依赖 `Type.Refine()` |
+| **3. 交互感知型** | 状态栏、命令、空闲通知 | `setStatus` / `notify` / `agent_settled` | 勿用 `agent_end`；自定义组件必查 `tui` |
+| **4. 模式工作流型** | 只读模式、计划、待办 | `setActiveTools` + `appendEntry` + `getBranch()` | 漏挂 `session_tree` 或误用 `getEntries()` |
+| **5. 纯流程知识型** | SOP、清单、规范 | `.pi/skills/<name>/SKILL.md` | `allowed-tools` 被忽略，不能做硬限制 |
 
 ---
+
+## 深水区：五大范式完整源码模板
 
 ## 范式 1：行为守卫型（Guards / Safety）
 

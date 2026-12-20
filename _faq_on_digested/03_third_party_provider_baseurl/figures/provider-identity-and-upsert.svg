@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="560" viewBox="0 0 1120 560" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">第三方中转 Provider 身份隔离与 upsert 冲突对比</title>
+  <desc id="desc">左侧展示把第三方中转塞进官方 deepseek provider 时发生的同 id upsert 覆盖与无法并存问题；右侧展示使用独立 provider 名（如 micuapi）如何隔离模型身份二元组，并显式补齐因不命中 deepseek.com 魔法探测而失效的 compat 字段；底部说明 CLI 同名裸 ID 歧义与 --provider 硬锁定方式。</desc>
+  <defs>
+    <marker id="arrow-red" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#dc2626"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-amber" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#b45309"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="560" rx="12" fill="#f8fafc"/>
+
+  <text x="560" y="42" text-anchor="middle" font-size="22.5" font-weight="700" fill="#0f172a">模型身份是 (provider, id) 二元组：为什么不能直接写进 "deepseek"</text>
+  <text x="560" y="68" text-anchor="middle" font-size="13" fill="#475569">同名 upsert 只在同一 provider 内发生；隔离之后，真正要手动补齐的是因 baseUrl 不含 deepseek.com 而失效的 compat</text>
+
+  <!-- Left panel: Collision anti-pattern -->
+  <rect x="34" y="96" width="510" height="364" rx="12" fill="#ffffff"/>
+  <rect x="34" y="96" width="510" height="44" rx="12" fill="#fef2f2"/>
+  <rect x="34" y="124" width="510" height="16" fill="#fef2f2"/>
+  <rect x="34" y="96" width="510" height="364" rx="12" fill="none" stroke="#fca5a5" stroke-width="1.8"/>
+  <text x="58" y="124" font-size="15" font-weight="700" fill="#991b1b">× 冲突写法：挂载在官方 "deepseek" 下</text>
+
+  <rect x="58" y="162" width="206" height="82" rx="9" fill="#edf5ff" stroke="#0284c7" stroke-width="1.5"/>
+  <text x="161" y="189" text-anchor="middle" font-size="13" font-weight="700" fill="#0369a1">内置官方 deepseek</text>
+  <text x="161" y="210" text-anchor="middle" font-size="11.5" fill="#475569">api.deepseek.com</text>
+  <text x="161" y="229" text-anchor="middle" font-size="11" fill="#64748b">deepseek-flash / v4-pro</text>
+
+  <rect x="314" y="162" width="206" height="82" rx="9" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="417" y="189" text-anchor="middle" font-size="13" font-weight="700" fill="#991b1b">models.json 覆盖</text>
+  <text x="417" y="210" text-anchor="middle" font-size="11.5" fill="#7f1d1d">providers.deepseek</text>
+  <text x="417" y="229" text-anchor="middle" font-size="11" fill="#7f1d1d">baseUrl → 第三方中转</text>
+
+  <path d="M312 203 L266 203" fill="none" stroke="#dc2626" stroke-width="2" marker-end="url(#arrow-red)"/>
+  <text x="289" y="194" text-anchor="middle" font-size="10.5" font-weight="700" fill="#dc2626">upsert</text>
+
+  <rect x="58" y="268" width="462" height="72" rx="9" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="289" y="294" text-anchor="middle" font-size="13" font-weight="700" fill="#991b1b">后果 1：同名条目被整体替换</text>
+  <text x="289" y="316" text-anchor="middle" font-size="11.5" fill="#7f1d1d">同 ID 只剩一个 baseUrl，官方与第三方无法同时在线</text>
+  <text x="289" y="332" text-anchor="middle" font-size="10.5" fill="#991b1b">（不写 models 时还会把官方整条通道切去中转，且中转须认官方 ID）</text>
+
+  <rect x="58" y="356" width="462" height="82" rx="9" fill="#fffbeb" stroke="#b45309" stroke-width="1.5"/>
+  <text x="289" y="382" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">后果 2：换名后魔法探测全部落空</text>
+  <text x="289" y="403" text-anchor="middle" font-size="11.5" fill="#78350f">detectCompat() 仅识别 provider === "deepseek" 或含 "deepseek.com"</text>
+  <text x="289" y="422" text-anchor="middle" font-size="11" fill="#92400e">漏配 compat 会退回 openai 默认 → 推理重放与字段名全错</text>
+
+  <!-- Right panel: Recommended isolation -->
+  <rect x="576" y="96" width="510" height="364" rx="12" fill="#ffffff"/>
+  <rect x="576" y="96" width="510" height="44" rx="12" fill="#f0fdfa"/>
+  <rect x="576" y="124" width="510" height="16" fill="#f0fdfa"/>
+  <rect x="576" y="96" width="510" height="364" rx="12" fill="none" stroke="#5eead4" stroke-width="1.8"/>
+  <text x="600" y="124" font-size="15" font-weight="700" fill="#0f766e">✓ 推荐写法：新建独立 Provider（例：micuapi）</text>
+
+  <rect x="600" y="162" width="218" height="90" rx="9" fill="#edf5ff" stroke="#0284c7" stroke-width="1.6"/>
+  <text x="709" y="188" text-anchor="middle" font-size="13" font-weight="700" fill="#0369a1">deepseek（官方保留）</text>
+  <text x="709" y="210" text-anchor="middle" font-size="11.5" fill="#475569">deepseek-flash / v4-pro</text>
+  <text x="709" y="232" text-anchor="middle" font-size="11" fill="#0284c7">supportsStrictMode: true</text>
+
+  <rect x="844" y="162" width="218" height="90" rx="9" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+  <text x="953" y="188" text-anchor="middle" font-size="13" font-weight="700" fill="#0f766e">micuapi（第三方独立）</text>
+  <text x="953" y="210" text-anchor="middle" font-size="11.5" fill="#115e59">原样填写 /v1/models 的 id</text>
+  <text x="953" y="232" text-anchor="middle" font-size="11" fill="#0f766e">apiKey: "$MICUAPI_API_KEY"</text>
+
+  <!-- Vertical separator label -->
+  <line x1="831" y1="168" x2="831" y2="246" stroke="#0f766e" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+  <!-- Explicit compat checklist box -->
+  <rect x="600" y="274" width="462" height="164" rx="9" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/>
+  <text x="622" y="302" font-size="13.5" font-weight="700" fill="#0f766e">必须显式补齐的 compat 关键项（覆盖 detectCompat 缺口）</text>
+
+  <rect x="620" y="318" width="206" height="48" rx="6" fill="#ffffff" stroke="#99f6e4" stroke-width="1.2"/>
+  <text x="723" y="339" text-anchor="middle" font-size="11.5" font-weight="700" fill="#115e59">thinkingFormat: "deepseek"</text>
+  <text x="723" y="357" text-anchor="middle" font-size="10.5" fill="#475569">否则误发 reasoning_effort</text>
+
+  <rect x="838" y="318" width="206" height="48" rx="6" fill="#ffffff" stroke="#99f6e4" stroke-width="1.2"/>
+  <text x="941" y="339" text-anchor="middle" font-size="11.5" font-weight="700" fill="#115e59">requiresReasoningContent: true</text>
+  <text x="941" y="357" text-anchor="middle" font-size="10.5" fill="#475569">多轮工具重放推理字段</text>
+
+  <rect x="620" y="376" width="206" height="48" rx="6" fill="#ffffff" stroke="#99f6e4" stroke-width="1.2"/>
+  <text x="723" y="397" text-anchor="middle" font-size="11.5" font-weight="700" fill="#115e59">maxTokensField: "max_tokens"</text>
+  <text x="723" y="415" text-anchor="middle" font-size="10.5" fill="#475569">默认误用 max_completion_tokens</text>
+
+  <rect x="838" y="376" width="206" height="48" rx="6" fill="#ffffff" stroke="#99f6e4" stroke-width="1.2"/>
+  <text x="941" y="397" text-anchor="middle" font-size="11.5" font-weight="700" fill="#115e59">supportsStrictMode: false</text>
+  <text x="941" y="415" text-anchor="middle" font-size="10.5" fill="#475569">未知端点默认关闭，按需再开</text>
+
+  <!-- Bottom bar: CLI resolution guard -->
+  <rect x="34" y="482" width="1052" height="54" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="1.6"/>
+  <text x="560" y="505" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">CLI 路由防坑：provider/model 只是提示，跨 provider 同名裸 ID 会报 ambiguous</text>
+  <text x="560" y="524" text-anchor="middle" font-size="11.5" fill="#78350f">硬锁定必须成对传参：pi --provider micuapi --model &lt;id&gt;（孤立 --provider 会直接报错退出；/model 打开时会重读 models.json）</text>
+</svg>

@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="540" viewBox="0 0 1120 540" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">Pi 根入口文档与上下文的运行时动态消费流水线</title>
+  <desc id="desc">展示 Pi 运行时如何三段式消费文档：第一段由 buildSystemPromptSections 与 resource-loader 推入结构化 XML 分段，并经 diffSystemPromptSections 做增量补丁以保住 prompt cache；第二段只塞轻索引（docs 13 主题与 skills 元数据），模型按需拉取 43 篇随包 docs 与 SKILL.md；第三段通过 compaction 回收上下文、hiddenTools 收窄声明，并用 read/bash/indirect 三态闸门守护 skills。</desc>
+  <defs>
+    <marker id="arrow-blue" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-amber" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#b45309"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="540" rx="12" fill="#f8fafc"/>
+
+  <text x="560" y="42" text-anchor="middle" font-size="22.5" font-weight="700" fill="#0f172a">Pi 运行时怎么把静态轻索引走完：推、拉、回收与三态闸门</text>
+  <text x="560" y="68" text-anchor="middle" font-size="13" fill="#475569">Prompt 只放轻量 XML 索引；正文留在磁盘按需拉取，靠增量补丁保住缓存，靠闸门防止对不可达工具作空承诺</text>
+
+  <!-- Stage 1: Push -->
+  <rect x="34" y="100" width="332" height="330" rx="12" fill="#ffffff"/>
+  <rect x="34" y="100" width="332" height="44" rx="12" fill="#edf5ff"/>
+  <rect x="34" y="128" width="332" height="16" fill="#edf5ff"/>
+  <rect x="34" y="100" width="332" height="330" rx="12" fill="none" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="56" y="128" font-size="14.5" font-weight="700" fill="#0369a1">① 注入（Push）· XML 分段</text>
+
+  <rect x="54" y="162" width="292" height="68" rx="8" fill="#edf5ff" stroke="#0284c7" stroke-width="1.4"/>
+  <text x="200" y="187" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0369a1">resource-loader 向上遍历</text>
+  <text x="200" y="207" text-anchor="middle" font-size="11" fill="#475569">AGENTS.override → AGENTS → CLAUDE</text>
+  <text x="200" y="223" text-anchor="middle" font-size="10.5" fill="#64748b">按真实路径去重 + worktree 防重</text>
+
+  <rect x="54" y="244" width="292" height="84" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+  <text x="200" y="269" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">buildSystemPromptSections()</text>
+  <text x="200" y="291" text-anchor="middle" font-size="11" fill="#475569">&lt;tools&gt; &lt;rules&gt; &lt;docs&gt; &lt;addendum&gt;</text>
+  <text x="200" y="311" text-anchor="middle" font-size="11" fill="#475569">&lt;project_context&gt; &lt;skills&gt; &lt;model&gt; &lt;cwd&gt;</text>
+
+  <rect x="54" y="342" width="292" height="70" rx="8" fill="#0284c7" stroke="#0369a1" stroke-width="1.5"/>
+  <text x="200" y="369" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">diffSystemPromptSections()</text>
+  <text x="200" y="391" text-anchor="middle" font-size="11" fill="#e0f2fe">仅在分段变化时发增量 SystemMessage</text>
+  <text x="200" y="405" text-anchor="middle" font-size="10.5" fill="#bae6fd">保住前序 prompt cache 不被打碎</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <path d="M366 265 L392 265" fill="none" stroke="#0284c7" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+
+  <!-- Stage 2: Pull -->
+  <rect x="394" y="100" width="332" height="330" rx="12" fill="#ffffff"/>
+  <rect x="394" y="100" width="332" height="44" rx="12" fill="#f0fdfa"/>
+  <rect x="394" y="128" width="332" height="16" fill="#f0fdfa"/>
+  <rect x="394" y="100" width="332" height="330" rx="12" fill="none" stroke="#0f766e" stroke-width="1.8"/>
+  <text x="416" y="128" font-size="14.5" font-weight="700" fill="#0f766e">② 导航（Pull）· 按需拉取正文</text>
+
+  <rect x="414" y="162" width="292" height="84" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+  <text x="560" y="188" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f766e">&lt;docs&gt; 轻量主题地图</text>
+  <text x="560" y="210" text-anchor="middle" font-size="11" fill="#115e59">指向随包 getDocsPath() / Examples</text>
+  <text x="560" y="230" text-anchor="middle" font-size="11" fill="#475569">43 篇 docs/*.md 平时不占上下文</text>
+
+  <rect x="414" y="260" width="292" height="72" rx="8" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.4"/>
+  <text x="560" y="286" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f766e">&lt;skills&gt; 元数据目录</text>
+  <text x="560" y="308" text-anchor="middle" font-size="11" fill="#115e59">只列 name / description / location</text>
+
+  <rect x="414" y="346" width="292" height="66" rx="8" fill="#0f766e" stroke="#115e59" stroke-width="1.5"/>
+  <text x="560" y="373" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">模型判断匹配后再读磁盘全文</text>
+  <text x="560" y="395" text-anchor="middle" font-size="11" fill="#ccfbf1">read / bash 读取 docs 与 SKILL.md</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <path d="M726 265 L752 265" fill="none" stroke="#0f766e" stroke-width="2.2" marker-end="url(#arrow-teal)"/>
+
+  <!-- Stage 3: Recycle & Gate -->
+  <rect x="754" y="100" width="332" height="330" rx="12" fill="#ffffff"/>
+  <rect x="754" y="100" width="332" height="44" rx="12" fill="#fffbeb"/>
+  <rect x="754" y="128" width="332" height="16" fill="#fffbeb"/>
+  <rect x="754" y="100" width="332" height="330" rx="12" fill="none" stroke="#b45309" stroke-width="1.8"/>
+  <text x="776" y="128" font-size="14.5" font-weight="700" fill="#92400e">③ 回收与闸门（Recycle &amp; Gate）</text>
+
+  <rect x="774" y="162" width="292" height="72" rx="8" fill="#fffbeb" stroke="#b45309" stroke-width="1.5"/>
+  <text x="920" y="188" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400e">Compaction 上下文回收</text>
+  <text x="920" y="210" text-anchor="middle" font-size="11" fill="#78350f">/compact 或阈值/溢出自动触发摘要压缩</text>
+
+  <rect x="774" y="248" width="292" height="66" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.4"/>
+  <text x="920" y="274" text-anchor="middle" font-size="12.5" font-weight="700" fill="#334155">hiddenTools 声明闸门</text>
+  <text x="920" y="295" text-anchor="middle" font-size="11" fill="#475569">隐藏工具同步从 &lt;tools&gt;/&lt;rules&gt; 剔除</text>
+
+  <rect x="774" y="328" width="292" height="84" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="920" y="352" text-anchor="middle" font-size="12.5" font-weight="700" fill="#991b1b">Skills 读取三态闸门</text>
+  <text x="920" y="374" text-anchor="middle" font-size="11.5" font-weight="600" fill="#7f1d1d">read → bash → indirect → 不生成</text>
+  <text x="920" y="395" text-anchor="middle" font-size="10.5" fill="#991b1b">均不可达时整段省略，防空头支票</text>
+
+  <!-- Bottom loop-back bar -->
+  <rect x="34" y="454" width="1052" height="58" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/>
+  <text x="560" y="479" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">与 04 篇形成闭环：工具自述直接同源聚合，文档与 skill 按需拉取，model 身份每次请求前同步刷新</text>
+  <text x="560" y="499" text-anchor="middle" font-size="11.5" fill="#475569">每次发请求前由 AgentSession._preparePromptAndToolLoadout() 重算 hiddenTools 与 &lt;model&gt;，仅变更时打增量补丁</text>
+</svg>

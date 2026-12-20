@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="668" viewBox="0 0 1120 668" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">pi-ai 协议分派与 ModelRuntime 统一认证链路</title>
+  <desc id="desc">展示 packages/ai 从 catalog 模型目录生成到按需加载 19 个 wire API（chat/image/classifier），以及 ModelRuntime 替代旧 authStorage+modelRegistry 并通过 resolveProviderAuth 与 10 路 OAuth 流程解析凭证的完整链路。</desc>
+  <defs>
+    <marker id="arrow-slate" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-amber" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#b45309"/>
+    </marker>
+    <marker id="arrow-violet" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#6d28d9"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="668" rx="12" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <text x="560" y="42" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a">pi-ai 协议分派与 ModelRuntime 统一认证链路</text>
+  <text x="560" y="68" text-anchor="middle" font-size="13.5" fill="#475569">目录生成、按需协议加载与凭证解析三层解耦：外部只面对 Models 接口与极窄的 ModelAuth</text>
+
+  <!-- LANE 1: API & Catalog Dispatch -->
+  <rect x="34" y="96" width="1052" height="218" rx="14" fill="#edf5ff" stroke="#0284c7" stroke-width="1.8"/>
+  <rect x="52" y="84" width="388" height="24" rx="6" fill="#0284c7"/>
+  <text x="246" y="100" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">主链路 A · 目录生成 → 44 Provider / 19 Wire API 分派（5.1）</text>
+
+  <!-- Stage 1: catalog/ -->
+  <rect x="56" y="126" width="248" height="162" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="1.8"/>
+  <text x="180" y="152" text-anchor="middle" font-size="14" font-weight="700" fill="#0f766e">1. 声明式目录 catalog/</text>
+  <line x1="74" y1="164" x2="286" y2="164" stroke="#99f6e4" stroke-width="1"/>
+  <text x="74" y="188" font-size="12" fill="#1e293b">• sources/（models.dev v2 等）</text>
+  <text x="74" y="210" font-size="12" fill="#1e293b">• providers/ + families/ 规则</text>
+  <text x="74" y="232" font-size="12" fill="#1e293b">• 输出 *.models.ts + data/*.json</text>
+  <text x="74" y="254" font-size="11.5" fill="#475569">• compat-check 守卫最低版本</text>
+  <text x="74" y="274" font-size="11.5" fill="#0f766e">OpenRouter 支持按 key 个性化</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <path d="M304 207 L356 207" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <text x="330" y="196" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0369a1">api 字段</text>
+
+  <!-- Stage 2: Models / lazyApi -->
+  <rect x="358" y="126" width="276" height="162" rx="10" fill="#0284c7" stroke="#0369a1" stroke-width="2"/>
+  <text x="496" y="153" text-anchor="middle" font-size="14.5" font-weight="700" fill="#ffffff">2. Models 统一分派入口</text>
+  <line x1="376" y1="166" x2="616" y2="166" stroke="#7dd3fc" stroke-width="1"/>
+  <text x="376" y="190" font-size="12" fill="#e0f2fe">• 43+（当前 44）个内置 Provider</text>
+  <text x="376" y="212" font-size="12" fill="#e0f2fe">• lazyApi() 包装为轻量闭包</text>
+  <text x="376" y="234" font-size="12" fill="#e0f2fe">• lazyStream() 同步返回流对象</text>
+  <text x="376" y="256" font-size="12" fill="#ffffff" font-weight="600">• 失败编码为 error 事件，永不 throw</text>
+  <text x="376" y="276" font-size="11" fill="#bae6fd">src/api/ 共 56 文件 / 19 .lazy.ts</text>
+
+  <!-- Arrows 2 -> 3 families -->
+  <path d="M634 157 L684 157" fill="none" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+  <path d="M634 207 L684 207" fill="none" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+  <path d="M634 257 L684 257" fill="none" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+  <rect x="636" y="128" width="46" height="19" rx="4" fill="#edf5ff"/>
+  <text x="659" y="141" text-anchor="middle" font-size="10" font-weight="600" fill="#0369a1">首调加载</text>
+
+  <!-- Stage 3: 3 Protocol Families -->
+  <rect x="686" y="124" width="378" height="50" rx="9" fill="#ffffff" stroke="#0284c7" stroke-width="1.6"/>
+  <rect x="698" y="135" width="88" height="28" rx="6" fill="#dbeafe"/>
+  <text x="742" y="153" text-anchor="middle" font-size="11.2" font-weight="700" fill="#0369a1">Chat · 11</text>
+  <text x="798" y="146" font-size="10.8" fill="#1e293b">anthropic / openai-responses / codex /</text>
+  <text x="798" y="163" font-size="10.8" fill="#475569">google-* / bedrock / mistral / pi-messages</text>
+
+  <rect x="686" y="182" width="378" height="50" rx="9" fill="#ffffff" stroke="#0f766e" stroke-width="1.6"/>
+  <rect x="698" y="193" width="88" height="28" rx="6" fill="#ccfbf1"/>
+  <text x="742" y="211" text-anchor="middle" font-size="11.2" font-weight="700" fill="#115e59">Image · 3</text>
+  <text x="798" y="204" font-size="10.8" fill="#1e293b">openrouter-images · openrouter-chat-images</text>
+  <text x="798" y="221" font-size="10.8" fill="#475569">pi-image（POST /image，统一错误信封）</text>
+
+  <rect x="686" y="240" width="378" height="50" rx="9" fill="#ffffff" stroke="#6d28d9" stroke-width="1.6"/>
+  <rect x="698" y="251" width="88" height="28" rx="6" fill="#ede9fe"/>
+  <text x="742" y="269" text-anchor="middle" font-size="11.2" font-weight="700" fill="#5b21b6">Decision · 5</text>
+  <text x="798" y="262" font-size="10.8" fill="#1e293b">system-one (typesafe / cf) · llama-cpp</text>
+  <text x="798" y="279" font-size="10.8" fill="#475569">openai-decisions · pi-decision（POST /decision）</text>
+
+  <!-- Vertical integration arrow: ModelRuntime -> Models -->
+  <path d="M518 394 L518 290" fill="none" stroke="#0f766e" stroke-width="2.2" marker-end="url(#arrow-teal)"/>
+  <rect x="402" y="328" width="232" height="24" rx="6" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.2"/>
+  <text x="518" y="344" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">applyAuth() · identity · telemetry span</text>
+
+  <!-- LANE 2: Unified Auth & OAuth -->
+  <rect x="34" y="366" width="1052" height="218" rx="14" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+  <rect x="52" y="354" width="398" height="24" rx="6" fill="#0f766e"/>
+  <text x="251" y="370" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">主链路 B · ModelRuntime 统一认证与 OAuth 凭证解析（5.2）</text>
+
+  <!-- Legacy / Superseded Box -->
+  <rect x="56" y="394" width="218" height="164" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="1.8" stroke-dasharray="6 4"/>
+  <rect x="74" y="408" width="122" height="22" rx="5" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+  <text x="135" y="423" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">已收拢 / 兼容外观</text>
+  <text x="74" y="454" font-size="13" font-weight="700" fill="#92400e">authStorage +</text>
+  <text x="74" y="473" font-size="13" font-weight="700" fill="#92400e">modelRegistry</text>
+  <text x="74" y="499" font-size="11.5" fill="#78350f">旧双对象组合已由</text>
+  <text x="74" y="517" font-size="11.5" fill="#78350f">ModelRuntime 替代；</text>
+  <text x="74" y="535" font-size="11.5" fill="#78350f">ModelRegistry 仅保留</text>
+  <text x="74" y="551" font-size="11.5" font-weight="600" fill="#92400e">面向扩展的同步 facade</text>
+
+  <!-- Arrow Legacy -> ModelRuntime -->
+  <path d="M274 476 L318 476" fill="none" stroke="#b45309" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arrow-amber)"/>
+  <text x="296" y="465" text-anchor="middle" font-size="10.5" font-weight="600" fill="#92400e">替代</text>
+
+  <!-- ModelRuntime Box -->
+  <rect x="320" y="394" width="246" height="164" rx="10" fill="#0f766e" stroke="#115e59" stroke-width="2"/>
+  <text x="443" y="422" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">ModelRuntime</text>
+  <text x="443" y="440" text-anchor="middle" font-size="11" fill="#ccfbf1">implements Models（coding-agent）</text>
+  <line x1="338" y1="452" x2="548" y2="452" stroke="#5eead4" stroke-width="1"/>
+  <text x="338" y="476" font-size="12" fill="#f0fdfa">• 统一装载 models.json 与凭证</text>
+  <text x="338" y="498" font-size="12" fill="#f0fdfa">• AuthStorage 专注 auth.json 读写</text>
+  <text x="338" y="520" font-size="12" fill="#f0fdfa">• 收敛输出唯一极窄 ModelAuth：</text>
+  <text x="338" y="542" font-size="11.5" font-weight="600" fill="#99f6e4">{ apiKey?, headers?, baseUrl? }</text>
+
+  <!-- Arrow ModelRuntime -> resolveProviderAuth -->
+  <path d="M566 476 L602 476" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)"/>
+
+  <!-- resolveProviderAuth Box -->
+  <rect x="604" y="394" width="236" height="164" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="722" y="420" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0369a1">resolveProviderAuth()</text>
+  <line x1="622" y1="432" x2="822" y2="432" stroke="#bae6fd" stroke-width="1"/>
+  <text x="622" y="456" font-size="12" fill="#1e293b">1. override apiKey（最高）</text>
+  <text x="622" y="478" font-size="11.5" fill="#475569">   跳过 store 与 ambient</text>
+  <text x="622" y="502" font-size="12" fill="#1e293b">2. CredentialStore 已存凭证</text>
+  <text x="622" y="524" font-size="11.5" fill="#475569">   屏蔽旧 env · OAuth 双检锁</text>
+  <text x="622" y="546" font-size="12" fill="#1e293b">3. ambient（env / AWS / OIDC）</text>
+
+  <!-- Arrow resolveProviderAuth -> OAuth -->
+  <path d="M840 476 L868 476" fill="none" stroke="#6d28d9" stroke-width="2" marker-end="url(#arrow-violet)"/>
+
+  <!-- OAuth Infra Box -->
+  <rect x="870" y="394" width="194" height="164" rx="10" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.8"/>
+  <text x="967" y="420" text-anchor="middle" font-size="13.5" font-weight="700" fill="#5b21b6">OAuth · 10 路流程</text>
+  <line x1="886" y1="432" x2="1048" y2="432" stroke="#ddd6fe" stroke-width="1"/>
+  <text x="886" y="456" font-size="11.5" fill="#1e293b">• pkce / device-code</text>
+  <text x="886" y="478" font-size="11.5" fill="#1e293b">• callback-server / DPoP</text>
+  <text x="886" y="500" font-size="11.5" fill="#1e293b">• trustedHttpUrl() 防护</text>
+  <text x="886" y="522" font-size="11.5" fill="#475569">• 余 &lt;5min 锁内刷新</text>
+  <text x="886" y="544" font-size="11.5" fill="#5b21b6">15 文件（5 公共 + 10 路）</text>
+
+  <!-- Bottom 3 invariant pills -->
+  <rect x="34" y="602" width="340" height="48" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.4"/>
+  <text x="52" y="623" font-size="11.5" font-weight="700" fill="#991b1b">非破坏性刷新取消</text>
+  <text x="52" y="640" font-size="11" fill="#7f1d1d">signal 只取消锁等待；刷新启动后跑完（15s 超时）</text>
+
+  <rect x="390" y="602" width="340" height="48" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+  <text x="408" y="623" font-size="11.5" font-weight="700" fill="#1e293b">Brand 与三层参数合并</text>
+  <text x="408" y="640" font-size="11" fill="#475569">TranscriptContext 防误传；samplingParams 逐级覆盖</text>
+
+  <rect x="746" y="602" width="340" height="48" rx="8" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1.4"/>
+  <text x="764" y="623" font-size="11.5" font-weight="700" fill="#115e59">成本与性能守卫</text>
+  <text x="764" y="640" font-size="11" fill="#0f766e">cache-warming（净省 ≥ $0.05）· StreamingJsonParser</text>
+</svg>

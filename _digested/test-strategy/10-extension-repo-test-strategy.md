@@ -1,5 +1,21 @@
 # 10 — Extension Repo 测试策略搭建指南：从 DSH 插件测试政策到 pi 生态
 
+单个扩展怎么测（见 [08 篇](08-extension-testing-playbook.md)）和**整个 extension repo 的测试策略怎么定**是两回事。照搬“多写单测”或盲目 mock 整个 `ExtensionAPI`，最常见结果是单测全绿、真加载即坏、热重载后监听泄漏、无 UI 模式下直接崩溃。
+
+本篇把 DSH 插件测试三件套背后的六条设计原理翻译到 Pi 生态，落成**五阶证据阶梯 + 三车道 CI 矩阵 + 按承诺挑组合的检查单**，让新建扩展仓可直接照搬。
+
+![供应链证据锁与扩展仓 CI 矩阵](figures/extension-repo-ci-matrix.svg)
+
+**核心判断与边界**：
+- **导出守卫方向与 DSH 相反**：DSH 禁 default export，而 Pi 要求 default export 为 factory 函数且跨两次加载注册集一致（挡掉模块级可变状态）。
+- **组装证据必须走真加载路径**：只用 `loadExtensionFromFactory()` 不算组装证据；必须用 `loadExtensions()` 读真实临时目录（车道 B/C），子进程 smoke 验证可选依赖缺席时不 probe。
+- **清理幂等矩阵与四模式矩阵是 Pi 特有维度**：不仅测 `session_shutdown` 幂等，还要测 `ctx.reload()` 移除监听、session 替换失效旧 ctx、handler 自移除；带 UI 交互的扩展至少要在 `createTestUiContext` 无 UI 假体下跑通主路径。
+- **外部仓必须自带薄 harness**：`packages/coding-agent/package.json` 不导出 `test/suite/harness.ts`；车道 A 仅限纯逻辑 handler，集成证据必须来自车道 B（公开 SDK + `pi.registerProvider()` 脚本模型）。
+
+---
+
+## 深水区：源政策原理、机制映射与自足搭建蓝图
+
 > **本篇自足**：没读过 DSH 的源政策也能照做。源政策是 DSH 仓（DeepSeek Harness，另一个 agent 产品的仓库，非 pi-mono）的插件测试三件套：`08-plugin-testing.md`（政策）、`09`（实战）、`10`（检查单）；本篇把它移植成“今后建 pi extension repo 时怎么搭测试策略”。回答三件事：**① 源政策的设计方法**（构思层——它为什么长这样）；**② 移植到 pi 时什么平移、什么反转、什么新增**；**③ 照什么搭**（文档结构、harness 车道、证据阶梯、检查单）。机制以当前仓库源码实测为准，文内路径与符号锚点均已核验。[08 篇](08-extension-testing-playbook.md)讲“单个扩展怎么测”，本篇讲“整个 extension repo 的测试策略怎么定”，互补不重复。
 >
 > **名词速览**（本篇用到的 pi 机制）：**ExtensionAPI**——扩展工厂收到的注册接口（`pi.registerTool/on/...`）；**扩展**——default export 一个工厂 `(pi: ExtensionAPI) => void` 的 TS/JS 模块，由 pi 用 jiti（免构建的 TS 加载器）从扩展目录直接加载；**AgentSession**——pi 的会话对象，持有模型、工具、转录与扩展运行时；**脚本化模型**——按剧本吐响应、不发真请求的模型替身（pi 仓内叫 faux provider）；**台阶**——证据的递进层级（本篇第四节）；**车道**——测试的执行方式分级（本篇第六节 A/B/C）。

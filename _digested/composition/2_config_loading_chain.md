@@ -1,5 +1,18 @@
 # 2. 配置加载链：全局层、项目层、CLI 层的叠加规则
 
+往 `.pi/` 里塞了 `mcp.json` 或扩展，重启 Pi 却什么也没加载；或者改了项目 `.pi/settings.json` 里的 `cacheWarming`，行为毫无变化。这类“配置像没读到”的排查，根源不在配置文件格式，而在 Pi 把发现路径拆成了**全局免 trust、项目 `.pi/` 需 trust、上下文文件链免 trust、CLI 一次性覆盖**四条规则，且不同资源各自采用合并、替换或仅全局语义。
+
+![Pi 配置加载链：全局层、项目层、上下文链与 CLI 覆盖](figures/config-loading-chain.svg)
+
+### 先记住四个核心判断
+
+- **项目 `.pi/` 默认受 project trust 拦截**：除 `sessionDir` 会在判定前读取外，受保护资源与项目 `packages` 都必须经过 CLI 参数、`project_trust` 钩子、`trust.json` 或 `defaultProjectTrust` 放行；非交互模式下 `"ask"` 和 `"never"` 均直接跳过。
+- **上下文文件链不受 trust 保护**：`AGENTS.override.md` → `AGENTS.md` → `AGENTS.MD` → `CLAUDE.md` → `CLAUDE.MD` 从 `agent-dir` 和祖先目录沿 cwd 收集，同目录取首个命中，因此任何仓库里的文本指令都应视为不可信输入。
+- **五个键仅全局层有效**：`defaultProjectTrust`、`cacheWarming`、`httpProxy`、`selfUpdateCommand`、`deviceId` 写在项目 `.pi/settings.json` 会被忽略。
+- **`--tools` 不再隐式移除 MCP**：未命中的 MCP 工具仍可通过 `codemode` / `tool_search` 调用；要彻底关掉 MCP，需显式传 `mcp__*`、`--exclude-tools 'mcp__*'` 或 `--no-mcp`。
+
+## 深水区：三层目录、叠加全景与最小例证
+
 ## 用户问题
 
 在 `.pi/` 放了一个 prompt template 或 `mcp.json`，启动 pi 后它没出现；或在 `~/.pi/agent/` 放了一个 skill，也没出现。为什么？

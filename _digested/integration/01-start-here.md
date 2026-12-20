@@ -1,5 +1,20 @@
 # 01 Start Here：先判断能不能接
 
+很多宿主一上来就去找“pi 的 HTTP server 端口”或“怎么遥控 TUI 面板”，结果在错误的抽象层兜圈。`pi-coding-agent` 是 **library-first** 的单会话引擎，没有 `opencode serve` 等价物；真正的第一步是沿着“持久化 / 远程 → 交互生命周期 → 语言与隔离”三步选对轨道。
+
+![宿主选型决策树：SDK、RPC 还是 Track 2](figures/integration-start-decision.svg)
+
+## 先记住四条核心判断
+
+- **能无 TUI 接入，但路线分两条**：Track 1（`@earendil-works/pi-coding-agent` SDK / RPC）覆盖本地单会话；Track 2（`pi-durable` + `pi-env` + `chord` v2）覆盖崩溃续跑、SSH/relay 远程工作区与多进程插件应用。
+- **JS/TS 首选 SDK 同进程，跨语言或隔离选 RPC 子进程**：SDK 直接对象调用零序列化；RPC 通过 stdin/stdout 的严格 LF-only JSONL 协议暴露 33 个命令。
+- **不要追求 TUI parity**：runtime 负责 agent 循环、工具、compaction 与扩展；快捷键、dialog、picker、布局与权限弹窗由宿主自己承接。
+- **Web 界面有三条有效路线**：Track 1 + 自建 HTTP/WS 后端、Track 2（`chord/http` + surfaces，参考 `apps/p4`），或仅用 `pi-ai` + `pi-agent-core` 纯浏览器直连（无本地 fs/shell）。
+
+---
+
+## 深水区：包分层、最小示例与选型细节
+
 ## 先给结论
 
 pi-mono 可以无 TUI 接入。选型先区分**两条现代嵌入轨道**：

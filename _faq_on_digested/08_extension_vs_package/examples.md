@@ -1,8 +1,24 @@
 # 08 附篇：把 Extension / Package 讲明白（例子驱动版）
 
-> 结论以当前源码为准（全局研究基线与版本台账见 [`../README.md`](../README.md)）。
+## 换一种讲法：先看四个真实例子，再看结论
 
-主篇 [`answer.md`](answer.md) 给的是结论。这篇换一种讲法：先把"谁是谁"定义成一句话，再用四个例子把同一套机制走一遍。看完应该能自己回答"我这个场景算 extension 还是 package"。
+抽象定义很容易读完还是分不清「我这个目录算 extension 还是 package」。这篇不重复推导，直接用四个递进例子（单文件 → 本地多资源目录 → npm 包 1:N → SDK 内联函数）走一遍同一套加载管道。
+
+结论以当前源码为准（全局研究基线与版本台账见 [`../README.md`](../README.md)）；理论收束见主篇 [`answer.md`](answer.md)。
+
+![Extension vs Package：三层概念与两条 settings 解析路径](figures/extension-vs-package-matrix.svg)
+
+## 三条核心判断
+
+- **四个例子终点相同**：最终都汇入 `DefaultResourceLoader` 变成独立的 `Extension` 对象；差别只在“路径怎么被解析出来”。
+- **同一本地目录，写进哪个键结果天差地别**：写进 `settings.packages` 会展开全部四类资源（`origin: "package"`，rank 4）；误写进 `settings.extensions` 只会扫单类扩展，且没有根入口时整目录都会被跳过。
+- **如果两键同时写同一路径**：`packages` 先处理且 `addResource()` 先到先得，因此先按包语义展开，后续重复路径会被跳过。
+
+> 下面是三层概念对照、四个完整示例、汇总流程图、身份证字段表、决策树、六个常见误解与源码索引。
+
+---
+
+## 深水区：四个例子、汇总图与决策树
 
 ## 0. 三个词，各指一层
 

@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="642" viewBox="0 0 1120 642" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">ExtensionRunner 生命周期：两阶段绑定、事件分发与错误隔离</title>
+  <desc id="desc">展示 ExtensionRunner 从模块加载与两阶段绑定（stub/pending 队列到 bindCore 与 UI 上下文），到按加载顺序事件 fan-out 的三类返回值语义（blocking/mutating/observing）与错误隔离（含 emitToolCall fail-close 例外），再到退订、失效检查与重载回收。</desc>
+  <defs>
+    <marker id="arrow-slate" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-amber" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#b45309"/>
+    </marker>
+    <marker id="arrow-violet" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#6d28d9"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="642" rx="12" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <text x="560" y="42" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a">ExtensionRunner：两阶段绑定、事件分流与 fail-close 边界</text>
+  <text x="560" y="68" text-anchor="middle" font-size="13.5" fill="#475569">加载期注册先落 pending 队列，运行期由 bindCore() 接管；常规异常局部隔离，唯有 tool_call 异常直接阻断执行</text>
+
+  <!-- Band 1: Two-phase Loading & Binding -->
+  <rect x="34" y="96" width="1052" height="128" rx="14" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
+  <rect x="56" y="84" width="332" height="24" rx="6" fill="#dbeafe" stroke="#0284c7" stroke-width="1.2"/>
+  <text x="222" y="100" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">第一阶段：加载与 stub 登记  →  第二阶段：宿主绑定</text>
+
+  <rect x="56" y="128" width="206" height="74" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.6"/>
+  <text x="159" y="156" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e293b">1. 发现与 jiti 编译</text>
+  <text x="159" y="177" text-anchor="middle" font-size="11.5" fill="#475569">三源扫描 · 4 种运行环境</text>
+  <text x="159" y="193" text-anchor="middle" font-size="10.5" fill="#64748b">22 项 VIRTUAL_MODULES</text>
+
+  <path d="M262 165 L292 165" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+
+  <rect x="294" y="128" width="218" height="74" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="1.6"/>
+  <text x="403" y="156" text-anchor="middle" font-size="13.5" font-weight="700" fill="#92400e">2. factory(api) 登记</text>
+  <text x="403" y="177" text-anchor="middle" font-size="11.5" fill="#78350f">Provider 进 pending 队列</text>
+  <text x="403" y="193" text-anchor="middle" font-size="10.5" fill="#b45309">抛错则 discard() 回收状态</text>
+
+  <path d="M512 165 L574 165" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <rect x="522" y="139" width="42" height="18" rx="4" fill="#edf5ff"/>
+  <text x="543" y="152" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0369a1">绑定</text>
+
+  <rect x="576" y="128" width="232" height="74" rx="10" fill="#edf5ff" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="692" y="156" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0369a1">3. bindCore() 接管</text>
+  <text x="692" y="177" text-anchor="middle" font-size="11.5" fill="#1e293b">替换 stub · 注入真实能力</text>
+  <text x="692" y="193" text-anchor="middle" font-size="10.5" fill="#0369a1">flush pending → ModelRegistry</text>
+
+  <path d="M808 165 L844 165" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+
+  <rect x="846" y="128" width="218" height="74" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/>
+  <text x="955" y="156" text-anchor="middle" font-size="13.5" font-weight="700" fill="#115e59">4. Command + UI 绑定</text>
+  <text x="955" y="177" text-anchor="middle" font-size="11.5" fill="#0f766e">bindCommandContext()</text>
+  <text x="955" y="193" text-anchor="middle" font-size="10.5" fill="#0f766e">setUIContext()（默认 no-op）</text>
+
+  <!-- Transition arrow down -->
+  <path d="M560 224 L560 248" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+
+  <!-- Band 2 Left: Event Fan-out & Return Semantics -->
+  <rect x="34" y="250" width="724" height="244" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8"/>
+  <rect x="56" y="238" width="386" height="24" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.2"/>
+  <text x="249" y="254" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">事件 Fan-out（按加载顺序 · 41 个 on() 重载 · 快照语义）</text>
+
+  <!-- Blocking -->
+  <rect x="56" y="280" width="216" height="142" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8"/>
+  <text x="164" y="308" text-anchor="middle" font-size="14" font-weight="700" fill="#991b1b">Blocking 短路拦截</text>
+  <line x1="76" y1="320" x2="252" y2="320" stroke="#fecaca" stroke-width="1.2"/>
+  <text x="164" y="342" text-anchor="middle" font-size="11.5" font-weight="600" fill="#7f1d1d">emitToolCall · emitInput</text>
+  <text x="164" y="361" text-anchor="middle" font-size="11.5" fill="#7f1d1d">emit (session_before_*)</text>
+  <text x="164" y="387" text-anchor="middle" font-size="11" fill="#991b1b">{ block: true, terminate? }</text>
+  <text x="164" y="405" text-anchor="middle" font-size="11" fill="#991b1b">handled / cancel 立即短路</text>
+
+  <!-- Mutating -->
+  <rect x="288" y="280" width="216" height="142" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="1.8"/>
+  <text x="396" y="308" text-anchor="middle" font-size="14" font-weight="700" fill="#92400e">Mutating 流水线改写</text>
+  <line x1="308" y1="320" x2="484" y2="320" stroke="#fde68a" stroke-width="1.2"/>
+  <text x="396" y="342" text-anchor="middle" font-size="11" font-weight="600" fill="#78350f">emitMessageEnd · emitContext</text>
+  <text x="396" y="361" text-anchor="middle" font-size="11" font-weight="600" fill="#78350f">emitToolResult · before_agent_start</text>
+  <text x="396" y="387" text-anchor="middle" font-size="11" fill="#92400e">emitBeforeProviderRequest</text>
+  <text x="396" y="405" text-anchor="middle" font-size="11" fill="#92400e">校验 role 一致 · 入口深拷贝</text>
+
+  <!-- Observing -->
+  <rect x="520" y="280" width="216" height="142" rx="10" fill="#edf5ff" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="628" y="308" text-anchor="middle" font-size="14" font-weight="700" fill="#0369a1">Observing / 收集</text>
+  <line x1="540" y1="320" x2="716" y2="320" stroke="#bfdbfe" stroke-width="1.2"/>
+  <text x="628" y="342" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1e3a8a">emitResourcesDiscover</text>
+  <text x="628" y="361" text-anchor="middle" font-size="11.5" fill="#1e3a8a">emitBeforeProviderHeaders</text>
+  <text x="628" y="387" text-anchor="middle" font-size="11" fill="#0369a1">收集路径 / 原地改 headers</text>
+  <text x="628" y="405" text-anchor="middle" font-size="11" fill="#0369a1">ui_prompt_start/end 微任务通知</text>
+
+  <!-- Bottom shared strip -->
+  <rect x="56" y="438" width="680" height="40" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="396" y="462" text-anchor="middle" font-size="11.5" fill="#334155"><tspan font-weight="700" fill="#1e293b">共享 EventBus（api.events）：</tspan>同批扩展互通，异常局部捕获上报  ·  <tspan font-weight="700" fill="#1e293b">重名命令：</tspan>分配 name:2 / name:3 不静默覆盖</text>
+
+  <!-- Band 2 Right: Error Isolation -->
+  <rect x="778" y="250" width="308" height="244" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8"/>
+  <rect x="800" y="238" width="166" height="24" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="1.2"/>
+  <text x="883" y="254" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">错误隔离与关键例外</text>
+
+  <rect x="798" y="280" width="268" height="90" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+  <text x="932" y="308" text-anchor="middle" font-size="13.5" font-weight="700" fill="#115e59">常规 emit*()：fail-open 隔离</text>
+  <text x="932" y="331" text-anchor="middle" font-size="11.5" fill="#0f766e">包裹 try-catch → 转为 ExtensionError</text>
+  <text x="932" y="352" text-anchor="middle" font-size="11.5" fill="#0f766e">emitError() 上报，后续 handler 照跑</text>
+
+  <rect x="798" y="388" width="268" height="90" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="932" y="416" text-anchor="middle" font-size="13.5" font-weight="700" fill="#991b1b">例外 emitToolCall()：fail-close</text>
+  <text x="932" y="439" text-anchor="middle" font-size="11.5" fill="#7f1d1d">刻意不包 try-catch · 异常直传宿主</text>
+  <text x="932" y="460" text-anchor="middle" font-size="11.5" fill="#991b1b">beforeToolCall 拦截，宁报错不放行</text>
+
+  <!-- Band 3: Unsubscribe, Invalidate & Reload -->
+  <path d="M560 494 L560 518" fill="none" stroke="#6d28d9" stroke-width="1.8" marker-end="url(#arrow-violet)"/>
+  <rect x="34" y="520" width="1052" height="98" rx="14" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.8"/>
+  <rect x="56" y="508" width="256" height="24" rx="6" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.2"/>
+  <text x="184" y="524" text-anchor="middle" font-size="12" font-weight="700" fill="#5b21b6">退订、失效保护与重载回收路径</text>
+
+  <rect x="56" y="544" width="308" height="58" rx="10" fill="#ffffff" stroke="#6d28d9" stroke-width="1.5"/>
+  <text x="210" y="569" text-anchor="middle" font-size="13" font-weight="700" fill="#5b21b6">on() 返回 () =&gt; void 退订</text>
+  <text x="210" y="589" text-anchor="middle" font-size="11" fill="#475569">派发中增删 handler 走快照，不乱序</text>
+
+  <path d="M364 573 L404 573" fill="none" stroke="#6d28d9" stroke-width="1.6" marker-end="url(#arrow-violet)"/>
+
+  <rect x="406" y="544" width="316" height="58" rx="10" fill="#ffffff" stroke="#6d28d9" stroke-width="1.5"/>
+  <text x="564" y="569" text-anchor="middle" font-size="13" font-weight="700" fill="#5b21b6">invalidate() · 防 stale context</text>
+  <text x="564" y="589" text-anchor="middle" font-size="11" fill="#475569">每个 ctx getter 先调 assertActive()</text>
+
+  <path d="M722 573 L762 573" fill="none" stroke="#6d28d9" stroke-width="1.6" marker-end="url(#arrow-violet)"/>
+
+  <rect x="764" y="544" width="300" height="58" rx="10" fill="#ffffff" stroke="#6d28d9" stroke-width="1.5"/>
+  <text x="914" y="569" text-anchor="middle" font-size="13" font-weight="700" fill="#5b21b6">shutdown() / /reload</text>
+  <text x="914" y="589" text-anchor="middle" font-size="11" fill="#475569">回收旧 runner，重载时回到阶段 1</text>
+</svg>

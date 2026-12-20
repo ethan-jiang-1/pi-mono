@@ -1,5 +1,18 @@
 # 1. Pi 的核心哲学：从设计取舍到配置决策
 
+用惯了“全家桶式” coding agent 的工程师，打开 Pi 的第一反应往往是少了内置 plan mode、sub-agent 和权限弹窗。把这些能力强塞进核心固然省事，但会让所有宿主和工作流一起背负固定的产品假设。Pi 选择把核心收在通用闭环上，把工作流、状态载体、多端编排和 OS 隔离逐层外置，让用户按实际风险和成本自行组装。
+
+![Pi 核心哲学：极简内核与责任向外分层](figures/core-philosophy-minimalism.svg)
+
+### 先记住四个核心判断
+
+- **先找责任层，不先扩大 core**：事实放 `AGENTS.md`，重复指令放 prompt，多步知识放 skill，运行时行为放 extension，多进程应用才进宿主或 Chord v2。
+- **文件可编辑，不等于程序不管状态**：`SessionManager` 仍自动持久化会话、重试和压缩；修改磁盘上的计划文件后，必须让 agent 重新 `read` 才算刷新上下文。
+- **安全按隔离覆盖面选，不数弹窗**：`project trust` 和 `tool_call` 拦截只是防误操作护栏，保护宿主文件、网络和凭据必须上容器、受管沙箱或 VM。
+- **完成边界看 `agent_settled`**：一轮模型输出结束后仍可能触发自动重试或溢出压缩续跑，外部宿主不要只盯 `agent_end`。
+
+## 深水区：设计取舍、决策空间与最小例证
+
 > **局部复核锚点**：`cb18c7cbc89d5becbb4ea2e490a6e7ad0e989f04`。本篇把理念转成配置选择；完整原生论证见 [理念 FAQ](../../_faq_on_digested/12_pi_philosophy/answer.md)，证据入口见 [理念地图](15_pi_philosophy_evidence_map.md)。
 
 ## 用户问题

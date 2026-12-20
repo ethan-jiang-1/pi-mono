@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="535" viewBox="0 0 1120 535" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">应用层演进轨迹：p2 原型 → p3 退役 → p4 旗舰家族</title>
+  <desc id="desc">展示 pi-mono 应用层的四阶段演进时间线与三代产品对比：左侧 apps/p2 与 apps/p2-mac 为过渡原型（will be gone soon，48 插件），中间 p3 三件套已整体删除或更名迁移，右侧 apps/p4 家族为现役主力（One Pi per person，31 插件，双原生桌面壳）。</desc>
+
+  <rect width="1120" height="535" rx="12" fill="#f8fafc"/>
+
+  <text x="560" y="42" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a">应用层演进：p2 原型 → p3 退役 → p4 旗舰家族</text>
+  <text x="560" y="68" text-anchor="middle" font-size="13.5" fill="#475569">新代码与依赖禁止落入 apps/p2；历史 p3 系列已清理或更名，现役重心全面收敛至 apps/p4</text>
+
+  <defs>
+    <marker id="arrow-time" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+  <!-- Timeline track -->
+  <line x1="140" y1="138" x2="1014" y2="138" stroke="#94a3b8" stroke-width="3" marker-end="url(#arrow-time)"/>
+
+  <!-- Node 1: phase 1 -->
+  <circle cx="150" cy="138" r="10" fill="#b45309" stroke="#ffffff" stroke-width="3"/>
+  <rect x="64" y="96" width="172" height="28" rx="6" fill="#fffbeb" stroke="#b45309" stroke-width="1.2"/>
+  <text x="150" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">阶段 1 · apps/ 落地</text>
+  <text x="150" y="166" text-anchor="middle" font-size="11.5" fill="#334155">p2 (8788) + p3 (8789)</text>
+  <text x="150" y="182" text-anchor="middle" font-size="10.5" fill="#64748b">随后增 p2-mac spike</text>
+
+  <!-- Node 2: phase 2 -->
+  <circle cx="420" cy="138" r="10" fill="#0284c7" stroke="#ffffff" stroke-width="3"/>
+  <rect x="330" y="96" width="180" height="28" rx="6" fill="#edf5ff" stroke="#0284c7" stroke-width="1.2"/>
+  <text x="420" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">阶段 2 · 拷贝创立 p4</text>
+  <text x="420" y="166" text-anchor="middle" font-size="11.5" fill="#334155">p3 冻结 · 增原生桌面壳</text>
+  <text x="420" y="182" text-anchor="middle" font-size="10.5" fill="#64748b">逐字拷贝 p3 → p4 (8799)</text>
+
+  <!-- Node 3: phase 3 -->
+  <circle cx="695" cy="138" r="10" fill="#dc2626" stroke="#ffffff" stroke-width="3"/>
+  <rect x="600" y="96" width="190" height="28" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="1.2"/>
+  <text x="695" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">阶段 3 · p3 退役迁移</text>
+  <text x="695" y="166" text-anchor="middle" font-size="11.5" fill="#7f1d1d">移除 p3 本体 (568 .ts)</text>
+  <text x="695" y="182" text-anchor="middle" font-size="10.5" fill="#64748b">桌面壳更名迁入 p4 家族</text>
+
+  <!-- Node 4: current -->
+  <circle cx="966" cy="138" r="10" fill="#0f766e" stroke="#ffffff" stroke-width="3"/>
+  <rect x="874" y="96" width="184" height="28" rx="6" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.2"/>
+  <text x="966" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">现役 · 主力收口</text>
+  <text x="966" y="166" text-anchor="middle" font-size="11.5" fill="#115e59">31 插件 + 标准平台目录</text>
+  <text x="966" y="182" text-anchor="middle" font-size="10.5" fill="#64748b">p2 适配 chord.plugins 布局</text>
+
+  <!-- 3 comparison columns -->
+  <!-- Col 1: apps/p2 legacy -->
+  <rect x="34" y="218" width="332" height="270" rx="12" fill="#fffbeb" stroke="#b45309" stroke-width="1.8" stroke-dasharray="7 4"/>
+  <rect x="54" y="236" width="292" height="32" rx="6" fill="#fef3c7"/>
+  <text x="200" y="257" text-anchor="middle" font-size="14" font-weight="700" fill="#92400e">apps/p2 + apps/p2-mac（过渡原型）</text>
+
+  <text x="58" y="294" font-size="12" font-weight="700" fill="#b45309">定位："It will be gone soon."</text>
+  <text x="58" y="320" font-size="11.5" fill="#334155">• 规模：114.6k 非测试行 · 48 插件目录</text>
+  <text x="58" y="344" font-size="11.5" fill="#334155">• 端口/目录：127.0.0.1:8788 · ~/.pi/p2</text>
+  <text x="58" y="368" font-size="11.5" fill="#334155">• 鉴权：owner-key + 30 天签名 Cookie</text>
+  <text x="58" y="392" font-size="11.5" fill="#334155">• 特色：--permission 沙箱 TUI (Node 26.5+)</text>
+  <text x="58" y="416" font-size="11.5" fill="#334155">• 语音：独立 Python CPU 语音服务代理</text>
+  <text x="58" y="440" font-size="11.5" fill="#334155">• 桌面壳：AppKit + WKWebView spike</text>
+  <text x="58" y="468" font-size="11" font-weight="600" fill="#92400e">留存价值：plugin-practices.md · nightly CI</text>
+
+  <!-- Col 2: p3 deleted -->
+  <rect x="394" y="218" width="332" height="270" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="4 4"/>
+  <rect x="414" y="236" width="292" height="32" rx="6" fill="#fee2e2"/>
+  <text x="560" y="257" text-anchor="middle" font-size="14" font-weight="700" fill="#991b1b">p3 三件套（已退役 / 已更名）</text>
+
+  <text x="418" y="294" font-size="12" font-weight="700" fill="#dc2626">状态：不再存在于仓库工作树</text>
+  <text x="418" y="320" font-size="11.5" fill="#7f1d1d">• p3 本体：14a5a08fe 整体移除</text>
+  <text x="418" y="344" font-size="11.5" fill="#7f1d1d">  （原 8789 端口 · 568 .ts · 旧 v1* 出口）</text>
+  <text x="418" y="368" font-size="11.5" fill="#7f1d1d">• mac 壳：6fbf28e5a 迁为 p4-mac</text>
+  <text x="418" y="392" font-size="11.5" fill="#7f1d1d">• windows 壳：d9e6d5421 迁为 p4-windows</text>
+  <text x="418" y="416" font-size="11.5" fill="#7f1d1d">• 旧云端 bundle CI：700b8a2f8 移除</text>
+  <text x="418" y="440" font-size="11.5" fill="#7f1d1d">• 早期决策编号仍见 things-decisions.md</text>
+  <text x="418" y="468" font-size="11" font-weight="600" fill="#991b1b">完整退役记录见本文文末「版本史」</text>
+
+  <!-- Col 3: apps/p4 flagship -->
+  <rect x="754" y="218" width="332" height="270" rx="12" fill="#f0fdfa" stroke="#0f766e" stroke-width="2.2"/>
+  <rect x="774" y="236" width="292" height="32" rx="6" fill="#0f766e"/>
+  <text x="920" y="257" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">apps/p4 家族（现役主力产品）</text>
+
+  <text x="778" y="294" font-size="12" font-weight="700" fill="#0f766e">定位："One Pi per person"</text>
+  <text x="778" y="320" font-size="11.5" fill="#1e293b">• 规模：~166.8k 核心行 · 31 内置插件</text>
+  <text x="778" y="344" font-size="11.5" fill="#1e293b">• 端口/运行：8799 · Node ≥ 26.3.1</text>
+  <text x="778" y="368" font-size="11.5" fill="#1e293b">• 控制/鉴权：POSIX socket + 纯 token</text>
+  <text x="778" y="392" font-size="11.5" fill="#1e293b">• 架构：极简 Base + Things 统一权限世界</text>
+  <text x="778" y="416" font-size="11.5" fill="#1e293b">• 纪律：24 份变异测试 · 16 基准 (≤55 MiB)</text>
+  <text x="778" y="440" font-size="11.5" fill="#1e293b">• 桌面壳：SwiftUI (WK 26.2) + WinUI 3 AOT</text>
+  <text x="778" y="468" font-size="11" font-weight="600" fill="#0f766e">主力入口：apps-p4.md（含双主图 SVG）</text>
+
+  <text x="560" y="514" text-anchor="middle" font-size="11.5" fill="#64748b">三代应用均在根 npm run check / test.sh 之外维护独立检查与测试门禁</text>
+</svg>

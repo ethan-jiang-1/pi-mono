@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="618" viewBox="0 0 1120 618" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">Compaction 压缩流水线：非破坏性切分与摘要追加</title>
+  <desc id="desc">展示自动压缩从阈值触发、反向寻切点、顺序摘要生成到非破坏性追加 CompactionEntry 的完整链路，以及压缩前后历史保留与 toolCall/toolResult 配对保护、异常拒绝与双栈失败语义差异。</desc>
+  <defs>
+    <marker id="arrow-slate" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-amber" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#b45309"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="618" rx="12" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <text x="560" y="42" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a">Compaction 压缩流水线：非破坏性切分与摘要追加</text>
+  <text x="560" y="67" text-anchor="middle" font-size="13.5" fill="#475569">旧消息永远留在历史中不被删改；压缩只追加一个摘要边界，并保护近期对话与工具调用配对</text>
+
+  <!-- Row 1: 4 Pipeline Steps -->
+  <!-- Step 1 -->
+  <rect x="36" y="96" width="232" height="122" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="1.8"/>
+  <text x="152" y="123" text-anchor="middle" font-size="14" font-weight="700" fill="#92400e">1. 阈值触发</text>
+  <text x="152" y="146" text-anchor="middle" font-size="12" fill="#1e293b">tokens &gt; contextWindow</text>
+  <text x="152" y="166" text-anchor="middle" font-size="12" fill="#1e293b">− reserveTokens (16384)</text>
+  <rect x="58" y="182" width="188" height="24" rx="5" fill="#fef3c7" stroke="#fcd34d" stroke-width="1"/>
+  <text x="152" y="198" text-anchor="middle" font-size="10.5" font-weight="600" fill="#92400e">agent_end / submit / turn</text>
+
+  <path d="M268 157 L304 157" fill="none" stroke="#b45309" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <text x="286" y="148" text-anchor="middle" font-size="10" font-weight="600" fill="#92400e">触发</text>
+
+  <!-- Step 2 -->
+  <rect x="308" y="96" width="232" height="122" rx="10" fill="#edf5ff" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="424" y="123" text-anchor="middle" font-size="14" font-weight="700" fill="#0369a1">2. 反向寻切点</text>
+  <text x="424" y="146" text-anchor="middle" font-size="12" fill="#1e293b">从末尾攒够 keepRecentTokens</text>
+  <text x="424" y="166" text-anchor="middle" font-size="12" fill="#1e293b">跳过 toolResult 与配置变更</text>
+  <rect x="330" y="182" width="188" height="24" rx="5" fill="#dbeafe" stroke="#93c5fd" stroke-width="1"/>
+  <text x="424" y="198" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0369a1">默认保留 ≈ 20000 tokens</text>
+
+  <path d="M540 157 L576 157" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <text x="558" y="148" text-anchor="middle" font-size="10" font-weight="600" fill="#0369a1">切点</text>
+
+  <!-- Step 3 -->
+  <rect x="580" y="96" width="232" height="122" rx="10" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.8"/>
+  <text x="696" y="123" text-anchor="middle" font-size="14" font-weight="700" fill="#6d28d9">3. 顺序生成摘要</text>
+  <text x="696" y="146" text-anchor="middle" font-size="12" fill="#1e293b">① 历史六段（可增量更新）</text>
+  <text x="696" y="166" text-anchor="middle" font-size="12" fill="#1e293b">② split turn 前缀三段</text>
+  <rect x="602" y="182" width="188" height="24" rx="5" fill="#ede9fe" stroke="#c4b5fd" stroke-width="1"/>
+  <text x="696" y="198" text-anchor="middle" font-size="10.5" font-weight="600" fill="#5b21b6">省略 thinking · 合并 Usage</text>
+
+  <path d="M812 157 L848 157" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)"/>
+  <text x="830" y="148" text-anchor="middle" font-size="10" font-weight="600" fill="#115e59">摘要</text>
+
+  <!-- Step 4 -->
+  <rect x="852" y="96" width="232" height="122" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+  <text x="968" y="123" text-anchor="middle" font-size="14" font-weight="700" fill="#115e59">4. 非破坏性追加</text>
+  <text x="968" y="146" text-anchor="middle" font-size="12" fill="#1e293b">追加 CompactionEntry 节点</text>
+  <text x="968" y="166" text-anchor="middle" font-size="12" fill="#1e293b">带 fileOps 与摘要 Usage</text>
+  <rect x="870" y="182" width="196" height="24" rx="5" fill="#ccfbf1" stroke="#5eead4" stroke-width="1"/>
+  <text x="968" y="198" text-anchor="middle" font-size="10.5" font-weight="600" fill="#115e59">retainedTail / firstKeptEntryId</text>
+
+  <!-- Middle Band: Before vs After Timeline -->
+  <rect x="36" y="242" width="1048" height="190" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="60" y="268" font-size="13.5" font-weight="700" fill="#0f172a">压缩前后对照：历史永不删除，只在构建上下文时折叠旧前缀</text>
+
+  <!-- Cut point marker line -->
+  <line x1="646" y1="283" x2="646" y2="352" stroke="#dc2626" stroke-width="2" stroke-dasharray="4 3"/>
+  <rect x="536" y="274" width="220" height="21" rx="4" fill="#fef2f2" stroke="#fca5a5" stroke-width="1"/>
+  <text x="646" y="288" text-anchor="middle" font-size="10.5" font-weight="700" fill="#991b1b">cutPoint · 禁止切进 toolResult</text>
+
+  <!-- Before row -->
+  <text x="62" y="328" font-size="12.5" font-weight="700" fill="#334155">压缩前</text>
+  <rect x="122" y="302" width="332" height="44" rx="7" fill="#f1f5f9" stroke="#64748b" stroke-width="1.4"/>
+  <text x="288" y="321" text-anchor="middle" font-size="12" font-weight="600" fill="#1e293b">旧历史消息 + 上次 retainedTail</text>
+  <text x="288" y="338" text-anchor="middle" font-size="10.5" fill="#64748b">重新入池，避免形成压缩死区</text>
+
+  <rect x="462" y="302" width="176" height="44" rx="7" fill="#fffbeb" stroke="#b45309" stroke-width="1.4" stroke-dasharray="5 3"/>
+  <text x="550" y="321" text-anchor="middle" font-size="11.5" font-weight="600" fill="#92400e">Turn 前缀（可选）</text>
+  <text x="550" y="338" text-anchor="middle" font-size="10.5" fill="#b45309">split turn 被切断时出现</text>
+
+  <rect x="654" y="302" width="290" height="44" rx="7" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/>
+  <text x="799" y="321" text-anchor="middle" font-size="12" font-weight="600" fill="#115e59">近期完整对话（含工具配对）</text>
+  <text x="799" y="338" text-anchor="middle" font-size="10.5" fill="#0f766e">toolCall 与 toolResult 保持成对</text>
+
+  <text x="1008" y="328" text-anchor="middle" font-size="11.5" fill="#64748b">待追加新消息 →</text>
+
+  <!-- Transformation arrows -->
+  <path d="M288 346 L288 368" fill="none" stroke="#64748b" stroke-width="1.4" stroke-dasharray="3 2" marker-end="url(#arrow-slate)"/>
+  <text x="278" y="363" text-anchor="end" font-size="10" fill="#475569">原样留盘</text>
+
+  <path d="M396 346 L496 371" fill="none" stroke="#0284c7" stroke-width="1.6" marker-end="url(#arrow-blue)"/>
+  <path d="M550 346 L550 370" fill="none" stroke="#b45309" stroke-width="1.6" marker-end="url(#arrow-amber)"/>
+  <text x="598" y="363" text-anchor="middle" font-size="10" font-weight="600" fill="#0369a1">合并摘要</text>
+
+  <path d="M799 346 L799 370" fill="none" stroke="#0f766e" stroke-width="1.6" marker-end="url(#arrow-teal)"/>
+  <text x="836" y="363" font-size="10" font-weight="600" fill="#115e59">直接保留</text>
+
+  <!-- After row -->
+  <text x="62" y="400" font-size="12.5" font-weight="700" fill="#0369a1">投影后</text>
+  <rect x="122" y="374" width="332" height="44" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="288" y="393" text-anchor="middle" font-size="12" fill="#64748b">历史仍留在磁盘（不可变）</text>
+  <text x="288" y="410" text-anchor="middle" font-size="10.5" fill="#94a3b8">可随时通过 /tree 回溯或分叉</text>
+
+  <rect x="462" y="374" width="176" height="44" rx="7" fill="#dbeafe" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="550" y="393" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">CompactionEntry</text>
+  <text x="550" y="410" text-anchor="middle" font-size="10.5" fill="#0369a1">compactionSummary 注入</text>
+
+  <rect x="654" y="374" width="290" height="44" rx="7" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.6"/>
+  <text x="799" y="393" text-anchor="middle" font-size="12" font-weight="700" fill="#115e59">retainedTail</text>
+  <text x="799" y="410" text-anchor="middle" font-size="10.5" fill="#0f766e">模型看到摘要 + 完整近期尾部</text>
+
+  <rect x="954" y="374" width="108" height="44" rx="7" fill="#edf5ff" stroke="#0284c7" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text x="1008" y="400" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0369a1">+ 后续对话</text>
+
+  <!-- Bottom Dual Guard Cards -->
+  <rect x="36" y="454" width="510" height="142" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/>
+  <text x="60" y="482" font-size="14" font-weight="700" fill="#991b1b">硬边界与失败拒绝（防止脏摘要落盘）</text>
+  <text x="60" y="509" font-size="12" fill="#334155">• 拒绝异常摘要：stopReason 为 error / length 或返回 toolCall</text>
+  <text x="60" y="532" font-size="12" fill="#334155">• 省略 thinking 块：防止摘要请求反比 live context 更大</text>
+  <text x="60" y="555" font-size="12" fill="#334155">• reserveTokens 不再限制输出上限：改按模型上限余量裁剪</text>
+  <text x="60" y="578" font-size="12" fill="#334155">• 合法切点排除 toolResult、compaction 与模型/工具变更条目</text>
+
+  <rect x="574" y="454" width="510" height="142" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/>
+  <text x="598" y="482" font-size="14" font-weight="700" fill="#115e59">双栈触发与错误语义差异</text>
+  <text x="598" y="509" font-size="12" fill="#334155">• coding-agent Overflow：压缩后最多自动重试 1 次（防死循环）</text>
+  <text x="598" y="532" font-size="12" fill="#334155">• coding-agent Between-turn：工具结果后、下轮请求前原地压缩</text>
+  <text x="598" y="555" font-size="12" fill="#334155">• durable 阻塞阈值：非 completed 直接 failModelError() 不发请求</text>
+  <text x="598" y="578" font-size="12" fill="#334155">• durable pi.live.compactionFailure：仅新摘要落盘时才清除</text>
+</svg>

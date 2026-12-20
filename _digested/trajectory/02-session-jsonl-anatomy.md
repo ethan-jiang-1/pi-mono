@@ -1,5 +1,21 @@
 # 02 · 载体：session JSONL 的完整形态与轨迹资产通道
 
+当会话既要支持分支回滚、又要支持压缩与跨进程续跑，如果只存线性对话数组，历史一旦被改写就再也回不到决策点。更隐蔽的混淆是把“进 LLM 上下文的消息”和“仅用于 UI 统计/扩展状态的元数据”搅在一起。
+
+Pi 的载体是一个 **append-only JSONL 树文件**（当前写入版本 v3）：每条记录既是运行态的持久事实源，也是可导出、分享、诊断与重放的一等轨迹资产。
+
+![Session JSONL 解剖与 DIY 录制回放通路](figures/jsonl-anatomy-and-replay.svg)
+
+**核心判断与边界**：
+- **6 行完成一次工具闭环**：最小轨迹序列为 `session` → `system` → `user` → `assistant(toolUse)` → `toolResult` → `assistant(stop)`，其中 `system` 行直接承载 [01](01-model-visible-invariant.md) 的 model-visible 状态。
+- **严格区分进/不进上下文**：`message`、`compaction`、`branch_summary`、`custom_message`、`context_edit` 经 `buildSessionProjection()` 折叠进请求；`usage`、`custom`、`label`、`session_info` 不进上下文，`model_change` 与 `thinking_level_change` 经 settings 折叠。
+- **旧轨迹永不作废，但别和 durable session 混淆**：v1/v2 载入时就地内存迁移到 v3；coding-agent 的 JSONL 树是生产路径的上下文重放载体，不同于 experimental 线的 durable session（records/documents/seq 崩溃恢复语义）。
+- **可移植不等于测试语料**：仓库全链路支持 open/fork/export/import/share/bug-report/evals（含终端 OSC 7577 续跑协议），但尚未内置录制夹具回归框架（DIY 通路见 [04](04-record-replay-diy-fixture.md)）。
+
+---
+
+## 深水区：条目类型全表、迁移规则与官方资产通道
+
 ## 一句话
 
 **一条会话就是一个 append-only 的 JSONL 树文件；它是轨迹（trajectory）的载体——记模型可见状态（system message）、完整对话往返（user/assistant/toolResult）、以及所有影响上下文的宿主决策（模型切换、压缩、分支、上下文改写）。** 本篇只讲"文件里有什么、怎么演化、作为资产怎么流动"；树结构与编排语义归 [orchestration/06](../orchestration/06-session-plane.md)，压缩机制归 [agent/03-Memory/3.1](../agent/03-Memory/3.1_Compaction.md)。

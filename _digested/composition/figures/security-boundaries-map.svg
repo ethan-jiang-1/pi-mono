@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="640" viewBox="0 0 1120 640" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">Pi 安全边界与四档隔离策略</title>
+  <desc id="desc">展示 Pi 无内置 OS 沙箱前提下的控制面边界（project trust、工具白名单、--no-mcp、0o600+wx 输出文件、QuickJS codemode、Chord v2 多进程）与四档外部隔离策略（YOLO 到专用 VM）。</desc>
+  <defs>
+    <marker id="arrow-red" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#dc2626"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0f766e"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="640" rx="12" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <text x="560" y="42" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a">安全边界：分清「防误操作护栏」与「OS 隔离边界」</text>
+  <text x="560" y="68" text-anchor="middle" font-size="13.5" fill="#475569">project trust 与工具拦截挡不住 shell 权限与 prompt injection；真正的硬边界来自容器、沙箱或 VM</text>
+
+  <!-- Left: Trust & Process Boundaries inside Pi -->
+  <rect x="34" y="102" width="526" height="404" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/>
+  <text x="56" y="132" font-size="15.5" font-weight="700" fill="#0f172a">Pi 运行时内部的真实边界（哪些挡什么）</text>
+
+  <!-- Box 1: Global vs Project trust -->
+  <rect x="54" y="148" width="486" height="82" rx="9" fill="#edf5ff" stroke="#0284c7" stroke-width="1.5"/>
+  <text x="72" y="172" font-size="13" font-weight="700" fill="#0369a1">配置信任边界：全局免 trust vs 项目 .pi/ 需 trust</text>
+  <text x="72" y="193" font-size="11.5" fill="#334155">✓ project trust 挡住未授权 .pi/extensions、settings、mcp.json、packages</text>
+  <text x="72" y="213" font-size="11.5" fill="#991b1b">✗ 不挡 AGENTS.md 文本注入 · 不限制已启用工具的 OS 权限</text>
+
+  <!-- Box 2: Tool allowlist and MCP switch -->
+  <rect x="54" y="242" width="486" height="82" rx="9" fill="#fffbeb" stroke="#b45309" stroke-width="1.5"/>
+  <text x="72" y="266" font-size="13" font-weight="700" fill="#92400e">接口收窄面：--tools / --exclude-tools / --no-mcp / output-files</text>
+  <text x="72" y="287" font-size="11.5" fill="#334155">✓ 禁止调用未授权工具；--no-mcp 压掉 builtin:mcp；auth 仅限全局 mcp.json</text>
+  <text x="72" y="307" font-size="11.5" fill="#334155">✓ 临时输出文件统一 0o600 + wx 标志防符号链接抢占（一旦放开 bash 即失效）</text>
+
+  <!-- Box 3: Extensions & QuickJS Codemode -->
+  <rect x="54" y="336" width="486" height="72" rx="9" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="72" y="360" font-size="13" font-weight="700" fill="#991b1b">扩展与 Codemode 边界（极易误判）</text>
+  <text x="72" y="381" font-size="11.5" fill="#7f1d1d">• 普通扩展（轴 1–7）与 Pi 同进程运行，拥有宿主完整用户权限与环境变量</text>
+  <text x="72" y="399" font-size="11.5" fill="#7f1d1d">• QuickJS 只隔离脚本求值（256 MB）；调用工具仍走宿主 executeTool()</text>
+
+  <!-- Box 4: Chord v2 -->
+  <rect x="54" y="420" width="486" height="68" rx="9" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.5"/>
+  <text x="72" y="444" font-size="13" font-weight="700" fill="#5b21b6">Chord v2 多宿主边界（轴 8 · apps/p4）</text>
+  <text x="72" y="465" font-size="11.5" fill="#334155">独立会话 worker + 受控 TUI 子进程 + principal / ticks 准入控制</text>
+  <text x="72" y="481" font-size="11" fill="#6d28d9">（注意：执行 shell 工具的最终 OS 权限仍取决于宿主机运行环境）</text>
+
+  <!-- Right: 4 Isolation Tiers -->
+  <rect x="586" y="102" width="500" height="404" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/>
+  <text x="608" y="132" font-size="15.5" font-weight="700" fill="#0f172a">四档隔离策略（从松到严）</text>
+
+  <!-- Tier 0 -->
+  <rect x="606" y="148" width="460" height="72" rx="9" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/>
+  <rect x="618" y="160" width="66" height="24" rx="5" fill="#dc2626"/>
+  <text x="651" y="177" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">档位 0</text>
+  <text x="698" y="177" font-size="13.5" font-weight="700" fill="#991b1b">YOLO 默认（无内置沙箱）</text>
+  <text x="618" y="203" font-size="11.5" fill="#7f1d1d">当前 OS 账号全权（读写删/联网/读密钥），仅适合无敏感凭证本地环境</text>
+
+  <!-- Tier 1 -->
+  <rect x="606" y="232" width="460" height="72" rx="9" fill="#fffbeb" stroke="#b45309" stroke-width="1.6"/>
+  <rect x="618" y="244" width="66" height="24" rx="5" fill="#b45309"/>
+  <text x="651" y="261" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">档位 1</text>
+  <text x="698" y="261" font-size="13.5" font-weight="700" fill="#92400e">白名单 + --no-mcp + project trust</text>
+  <text x="618" y="287" font-size="11.5" fill="#78350f">只收窄接口面（防误操作安全网，非 OS 边界），配置与日常成本极低</text>
+
+  <!-- Tier 2 -->
+  <rect x="606" y="316" width="460" height="90" rx="9" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+  <rect x="618" y="328" width="66" height="24" rx="5" fill="#0f766e"/>
+  <text x="651" y="345" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">档位 2</text>
+  <text x="698" y="345" font-size="13.5" font-weight="700" fill="#0f766e">工具级隔离 / 整进程容器（OS 硬边界）</text>
+  <text x="618" y="370" font-size="11.5" fill="#115e59">• 整进程：Plain Docker · Docker Sandboxes (sbx) · OpenShell</text>
+  <text x="618" y="390" font-size="11.5" fill="#115e59">• 工具级：Gondolin micro-VM（内置工具+!） · Linux bwrap（bash）</text>
+
+  <!-- Tier 3 -->
+  <rect x="606" y="418" width="460" height="70" rx="9" fill="#edf5ff" stroke="#0284c7" stroke-width="1.8"/>
+  <rect x="618" y="430" width="66" height="24" rx="5" fill="#0284c7"/>
+  <text x="651" y="447" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">档位 3</text>
+  <text x="698" y="447" font-size="13.5" font-weight="700" fill="#0369a1">专用 VM / 一次性环境（最强边界）</text>
+  <text x="618" y="473" font-size="11.5" fill="#1e293b">完全虚拟化隔离，exit 即销毁；干净 CI runner 或无敏感数据工作副本</text>
+
+  <!-- Bottom Recommended Phased Workflow -->
+  <rect x="34" y="528" width="1052" height="84" rx="12" fill="#0f172a"/>
+  <text x="560" y="556" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">推荐分阶段降权工作流（按阶段把能力面收紧到刚好够用）</text>
+
+  <rect x="62" y="569" width="290" height="30" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="1.2"/>
+  <text x="207" y="589" text-anchor="middle" font-size="11.5" fill="#e0f2fe">1. 探索：read,grep,find,ls + --no-mcp</text>
+  <text x="378" y="589" text-anchor="middle" font-size="14" fill="#94a3b8">→</text>
+
+  <rect x="404" y="569" width="312" height="30" rx="6" fill="#1e293b" stroke="#fbbf24" stroke-width="1.2"/>
+  <text x="560" y="589" text-anchor="middle" font-size="11.5" fill="#fef3c7">2. 计划：追加 write 写 PLAN.md + --no-mcp</text>
+  <text x="742" y="589" text-anchor="middle" font-size="14" fill="#94a3b8">→</text>
+
+  <rect x="768" y="569" width="290" height="30" rx="6" fill="#1e293b" stroke="#34d399" stroke-width="1.2"/>
+  <text x="913" y="589" text-anchor="middle" font-size="11.5" fill="#d1fae5">3. 实现：可信仓库或容器内全工具执行</text>
+</svg>

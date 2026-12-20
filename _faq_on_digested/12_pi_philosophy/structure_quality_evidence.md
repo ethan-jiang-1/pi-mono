@@ -1,5 +1,20 @@
 # Pi 结构与质量工程：证据研究
 
+为什么一次看似无害的 `export *` 或一个未声明的 workspace import，不会在单机开发环境里立刻炸锅，却会在下游打包或发布安装时毁掉边界？本报告从仓库源码、manifest 和测试门禁出发，解释 Pi 如何把“极简”与“可嵌入”变成可失败的机器合同。
+
+![Pi 理念五支柱与五份专题证据映射图](figures/pi-philosophy-pillars.svg)
+
+**先记住 4 个核心判断**：
+
+- **公开入口是成本合同，但并非所有入口都被预算覆盖**：`check-entry-graphs.mjs` 仅追踪静态 value import，覆盖 5 个包共 12 个声明入口（13 条预算规则）；未列出的入口保持 unbounded。
+- **portable / browser-safe 靠双重门禁验证**：既检查源图禁止 `node:` import（如 durable 与 Chord 的显式宿主子路径），也通过 esbuild `platform: "browser"` 实际打包 smoke 拒绝 Node adapter 混入。
+- **消息与工具边界由类型和测试双锁**：内部 `AgentMessage` 必须经 `convertToLlm` → `normalizeContext` 产出 branded `TranscriptContext`；并发工具执行按完成顺序发 `tool_execution_end`，但按 assistant 源码顺序生成 `toolResult` 配对。
+- **核心克制是分层，不是全仓无复杂度**：Chord（仅放行 `pi-telemetry` 与 `pi-schema` 两叶包）、telemetry 与 experimental durable 都各自携带 conformance、adapter 与恢复合同。
+
+---
+
+## 深水区：七节结构质量合同、反例与测试证据
+
 ## 证据边界
 
 本报告只使用仓库内的一手证据：源码、包 manifest、仓库脚本及其测试。初稿核对自工作树 `0834f00835992629a6f84d9498e7ea427049981c`，现已同步对齐本目录统一基线（见 [`_evidence/corpus.json`](../_evidence/corpus.json) 与 [目录索引](../README.md)）。这里的“设计意图”指 README/JSDoc/注释明确写出的目标；“自动检查”指脚本或测试实际执行的约束；“推断”只表示由结构和检查范围归纳出的工程含义，不把推断冒充作者宣言。未运行 build、tests、install，也未修改其它文件。

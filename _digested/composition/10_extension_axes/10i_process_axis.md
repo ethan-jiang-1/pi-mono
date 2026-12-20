@@ -1,5 +1,11 @@
 # 10i. 第八根轴：进程 / 环境轴（Chord v2）
 
+前七条轴都建立在“全部代码挤在同一个 `coding-agent` 进程、共享同一个 `ExtensionAPI`”的前提上。一旦应用需要常驻 server、每会话独立 worker 进程、浏览器视图或沙箱 TUI，单进程扩展模型就不够用了——这就是横切前七轴的**第八根轴（Chord v2）**。
+
+- **按 host 拆 facet，共享只留 `contract.ts`**：插件目录内 `<kind>.ts(x)`（或 `chord.plugins` 清单）各自跑在所属 host，彼此禁止直接 import 实现代码。
+- **通信与权限统一走对象引用 + link protocol v5**：`local()`/`remote()`、`defineTable()`/`defineDocument()`、`defineRegistry()` 与 principal/ticks 准入一起支撑按 host 热重载。
+- **CLI 用户日常无需碰这一层**：单机 `pi` 定制全在轴 1–7；构建多端常驻应用（如 `apps/p4`）时才从第一天决定 `server.ts` / `worker.ts` / `web.tsx` 的归属。
+
 ## 用户问题
 
 当系统不再把 agent、服务端权威状态、持久存储和 UI 塞在同一个进程里——例如 server 常驻主机、每个会话一个独立 worker 进程、前端跑在浏览器或沙箱 TUI——“扩展”这个概念还成立吗？它和 `packages/coding-agent` 的前七条轴是什么关系？

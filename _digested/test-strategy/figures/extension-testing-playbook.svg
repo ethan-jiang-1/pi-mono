@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="608" viewBox="0 0 1120 608" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">Pi 扩展测试金字塔与无头工作流</title>
+  <desc id="desc">展示 Pi 扩展开发从轻量契约单测、Faux 会话集成测试、真实装配与生命周期验证到子进程安装冒烟的四级测试阶梯，以及五大离线隔离铁律。</desc>
+  <defs>
+    <marker id="arrow-slate" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0284c7"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="608" rx="12" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <text x="560" y="42" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a">Pi 扩展测试金字塔：零 Token、无 TTY 的四级验证流</text>
+  <text x="560" y="68" text-anchor="middle" font-size="13.5" fill="#475569">按事故成本与真实性递增分层：绝大多数回归在 L1/L2 毫秒级收口，L3/L4 只验证装配与发布形态</text>
+
+  <!-- Left panel: Anti-pattern warning -->
+  <rect x="36" y="102" width="236" height="398" rx="12" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.6"/>
+  <rect x="54" y="90" width="144" height="24" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="1.2"/>
+  <text x="126" y="106" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">旧模式：易脆且昂贵</text>
+
+  <rect x="54" y="138" width="200" height="70" rx="8" fill="#ffffff" stroke="#fecaca" stroke-width="1.2"/>
+  <text x="154" y="165" text-anchor="middle" font-size="13.5" font-weight="700" fill="#991b1b">手工启动真实终端</text>
+  <text x="154" y="187" text-anchor="middle" font-size="11.5" fill="#7f1d1d">反复敲斜杠命令肉眼观察</text>
+
+  <rect x="54" y="226" width="200" height="70" rx="8" fill="#ffffff" stroke="#fecaca" stroke-width="1.2"/>
+  <text x="154" y="253" text-anchor="middle" font-size="13.5" font-weight="700" fill="#991b1b">直连付费 LLM API</text>
+  <text x="154" y="275" text-anchor="middle" font-size="11.5" fill="#7f1d1d">慢、偶发超时、烧 Token</text>
+
+  <rect x="54" y="314" width="200" height="70" rx="8" fill="#ffffff" stroke="#fecaca" stroke-width="1.2"/>
+  <text x="154" y="341" text-anchor="middle" font-size="13.5" font-weight="700" fill="#991b1b">真实弹窗依赖 TTY</text>
+  <text x="154" y="363" text-anchor="middle" font-size="11.5" fill="#7f1d1d">无头 CI 中直接挂起卡死</text>
+
+  <rect x="54" y="402" width="200" height="70" rx="8" fill="#ffffff" stroke="#fecaca" stroke-width="1.2"/>
+  <text x="154" y="429" text-anchor="middle" font-size="13.5" font-weight="700" fill="#991b1b">污染宿主工作区</text>
+  <text x="154" y="451" text-anchor="middle" font-size="11.5" fill="#7f1d1d">残留测试文件与脏 Git 状态</text>
+
+  <!-- Arrow from anti-pattern to pyramid -->
+  <path d="M274 301 L312 301" fill="none" stroke="#0f766e" stroke-width="2.2" marker-end="url(#arrow-teal)"/>
+  <text x="293" y="290" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">升级</text>
+
+  <!-- Main Pyramid Container -->
+  <rect x="318" y="102" width="766" height="398" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/>
+  <rect x="338" y="90" width="228" height="24" rx="6" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.2"/>
+  <text x="452" y="106" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">Pi 扩展测试四级阶梯（自底向上）</text>
+
+  <!-- L4 Top (Narrowest) -->
+  <rect x="498" y="130" width="406" height="72" rx="10" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.8"/>
+  <rect x="514" y="144" width="66" height="24" rx="5" fill="#6d28d9"/>
+  <text x="547" y="160" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">L4 冒烟</text>
+  <text x="700" y="158" text-anchor="middle" font-size="14" font-weight="700" fill="#5b21b6">安装形态与子进程 Smoke</text>
+  <text x="700" y="182" text-anchor="middle" font-size="11.5" fill="#4c1d95">spawn pi --extension / 可选依赖缺席不 probe · 秒级</text>
+
+  <!-- Vertical connector L3 -> L4 -->
+  <path d="M701 224 L701 205" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+
+  <!-- L3 -->
+  <rect x="438" y="226" width="526" height="72" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="1.8"/>
+  <rect x="456" y="240" width="66" height="24" rx="5" fill="#b45309"/>
+  <text x="489" y="256" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">L3 装配</text>
+  <text x="716" y="254" text-anchor="middle" font-size="14" font-weight="700" fill="#92400e">真实 Loader、清理幂等与转录断言</text>
+  <text x="716" y="278" text-anchor="middle" font-size="11.5" fill="#78350f">loadExtensions(临时目录) · reload/shutdown 幂等 · getBranch() 持久条目</text>
+
+  <!-- Vertical connector L2 -> L3 -->
+  <path d="M701 320 L701 301" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+
+  <!-- L2 -->
+  <rect x="378" y="322" width="646" height="74" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+  <rect x="396" y="336" width="76" height="24" rx="5" fill="#0f766e"/>
+  <text x="434" y="352" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">L2 集成</text>
+  <text x="720" y="350" text-anchor="middle" font-size="14.5" font-weight="700" fill="#115e59">Faux 会话集成（Harness Integration）· 唯一集成证据</text>
+  <text x="720" y="374" text-anchor="middle" font-size="11.5" fill="#134e4a">createHarness + fauxAssistantMessage / fauxToolCall + createTestUiContext · 10–20 ms</text>
+
+  <!-- Vertical connector L1 -> L2 -->
+  <path d="M701 418 L701 399" fill="none" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+
+  <!-- L1 Base (Widest) -->
+  <rect x="342" y="420" width="718" height="66" rx="10" fill="#edf5ff" stroke="#0284c7" stroke-width="2"/>
+  <rect x="360" y="434" width="76" height="24" rx="5" fill="#0284c7"/>
+  <text x="398" y="450" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">L1 契约</text>
+  <text x="722" y="447" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0369a1">轻量契约单测（最小 ExtensionAPI Mock）</text>
+  <text x="722" y="470" text-anchor="middle" font-size="11.5" fill="#1e40af">仅限纯逻辑 handler：斜杠命令解析 / 快捷键 / 单点事件 / setActiveTools · 1–2 ms</text>
+
+  <!-- Right-side side labels -->
+  <text x="1064" y="168" text-anchor="end" font-size="10.5" fill="#6d28d9" font-weight="600">发布前验证</text>
+  <text x="1064" y="264" text-anchor="end" font-size="10.5" fill="#b45309" font-weight="600">防装配/泄漏</text>
+
+  <!-- Bottom Strip: 5 Iron Rules -->
+  <rect x="36" y="520" width="1048" height="64" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+  <rect x="52" y="538" width="84" height="28" rx="6" fill="#0f172a"/>
+  <text x="94" y="556" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">五大铁律</text>
+
+  <text x="160" y="546" font-size="12" font-weight="700" fill="#0f766e">1. 绝对离线</text>
+  <text x="160" y="566" font-size="11" fill="#475569">零外网、零真 API key</text>
+
+  <line x1="322" y1="532" x2="322" y2="572" stroke="#e2e8f0" stroke-width="1.2"/>
+  <text x="342" y="546" font-size="12" font-weight="700" fill="#0369a1">2. Tempdir 隔离</text>
+  <text x="342" y="566" font-size="11" fill="#475569">afterEach 自动 cleanup()</text>
+
+  <line x1="518" y1="532" x2="518" y2="572" stroke="#e2e8f0" stroke-width="1.2"/>
+  <text x="538" y="546" font-size="12" font-weight="700" fill="#991b1b">3. 错误边界</text>
+  <text x="538" y="566" font-size="11" fill="#475569">插件异常宿主优雅降级</text>
+
+  <line x1="704" y1="532" x2="704" y2="572" stroke="#e2e8f0" stroke-width="1.2"/>
+  <text x="724" y="546" font-size="12" font-weight="700" fill="#92400e">4. 幂等清理</text>
+  <text x="724" y="566" font-size="11" fill="#475569">reload / shutdown 不残留</text>
+
+  <line x1="896" y1="532" x2="896" y2="572" stroke="#e2e8f0" stroke-width="1.2"/>
+  <text x="916" y="546" font-size="12" font-weight="700" fill="#5b21b6">5. 上下文预算</text>
+  <text x="916" y="566" font-size="11" fill="#475569">未改写时透传无损</text>
+</svg>

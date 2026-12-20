@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="650" viewBox="0 0 1120 650" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">01-Anatomy：6 文件纯内核与 coding-agent 宿主外壳</title>
+  <desc id="desc">展示 packages/agent 6 个源文件纯内核（AgentState、transcript 内 SystemMessage、AgentOptions 钩子与 AgentTool）如何与 packages/ai 协议底座以及 packages/coding-agent 宿主外壳（createAgentSession、CustomAgentMessages、ToolDefinition、ExtensionRunner）分层解耦。</desc>
+  <defs>
+    <marker id="arrow-slate" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-amber" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#b45309"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="650" rx="12" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <text x="560" y="42" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a">静态解剖图：6 文件纯内核 vs coding-agent 宿主外壳</text>
+  <text x="560" y="68" text-anchor="middle" font-size="13.5" fill="#475569">packages/agent 不内置角色、UI 与扩展系统；所有产品能力通过配置钩子、声明合并与三层工具包装从外向内装配</text>
+
+  <!-- Left Container: packages/agent (6 files pure kernel) -->
+  <rect x="34" y="96" width="490" height="360" rx="14" fill="#f0f9ff" stroke="#0284c7" stroke-width="2"/>
+  <rect x="54" y="83" width="292" height="26" rx="6" fill="#dbeafe" stroke="#0284c7" stroke-width="1.2"/>
+  <text x="200" y="101" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0369a1">packages/agent 纯内核（6 个源文件）</text>
+
+  <!-- 6 files strip -->
+  <rect x="54" y="120" width="450" height="32" rx="7" fill="#ffffff" stroke="#bae6fd" stroke-width="1.2"/>
+  <text x="279" y="140" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0369a1">index.ts · agent.ts · agent-loop.ts · types.ts · stream-fn.ts · proxy.ts</text>
+
+  <!-- Node 1: Agent & AgentState -->
+  <rect x="54" y="168" width="216" height="122" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="162" y="195" text-anchor="middle" font-size="14" font-weight="700" fill="#0369a1">Agent &amp; AgentState</text>
+  <text x="162" y="217" text-anchor="middle" font-size="11.8" fill="#334155">model · thinkingLevel · tools</text>
+  <text x="162" y="236" text-anchor="middle" font-size="11.8" fill="#334155">messages（setter copy 保护）</text>
+  <text x="162" y="255" text-anchor="middle" font-size="11.8" fill="#334155">isStreaming · pendingToolCalls</text>
+  <text x="162" y="274" text-anchor="middle" font-size="11.2" fill="#0f766e">双队列 steer() / followUp()</text>
+
+  <!-- Node 2: SystemMessage in transcript -->
+  <rect x="288" y="168" width="216" height="122" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+  <text x="396" y="195" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f766e">SystemMessage 在流内</text>
+  <text x="396" y="217" text-anchor="middle" font-size="11.8" fill="#334155">systemPrompt 变为 readonly</text>
+  <text x="396" y="236" text-anchor="middle" font-size="11.8" fill="#334155">从 transcript 重放得出</text>
+  <text x="396" y="255" text-anchor="middle" font-size="11.8" fill="#334155">工具增删合并进 pending 消息</text>
+  <text x="396" y="274" text-anchor="middle" font-size="11.2" fill="#115e59">保住前缀缓存与分支重放</text>
+
+  <!-- Node 3: AgentOptions / Loop hooks -->
+  <rect x="54" y="308" width="216" height="126" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="162" y="335" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0369a1">AgentOptions 钩子契约</text>
+  <text x="162" y="357" text-anchor="middle" font-size="11.8" fill="#334155">streamFn（类型必填注入）</text>
+  <text x="162" y="376" text-anchor="middle" font-size="11.8" fill="#334155">transformContext / convertToLlm</text>
+  <text x="162" y="395" text-anchor="middle" font-size="11.8" fill="#334155">prepareRequest / finishTurn</text>
+  <text x="162" y="414" text-anchor="middle" font-size="11.2" fill="#64748b">beforeToolCall / afterToolCall</text>
+
+  <!-- Node 4: AgentTool (Layer 2) -->
+  <rect x="288" y="308" width="216" height="126" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="1.8"/>
+  <text x="396" y="335" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f766e">Layer 2: AgentTool</text>
+  <text x="396" y="357" text-anchor="middle" font-size="11.8" fill="#334155">label · execute(signal, onUpdate)</text>
+  <text x="396" y="376" text-anchor="middle" font-size="11.8" fill="#334155">prepareArguments? · outputSchema?</text>
+  <text x="396" y="395" text-anchor="middle" font-size="11.8" fill="#334155">executionMode: parallel | seq</text>
+  <text x="396" y="414" text-anchor="middle" font-size="11.2" fill="#64748b">AgentMessage = Message | Custom</text>
+
+  <!-- Right Container: packages/coding-agent shell -->
+  <rect x="596" y="96" width="490" height="360" rx="14" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
+  <rect x="616" y="83" width="286" height="26" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.2"/>
+  <text x="759" y="101" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400e">packages/coding-agent 宿主外壳</text>
+
+  <!-- Strip -->
+  <rect x="616" y="120" width="450" height="32" rx="7" fill="#ffffff" stroke="#fde68a" stroke-width="1.2"/>
+  <text x="841" y="140" text-anchor="middle" font-size="11.5" font-weight="600" fill="#92400e">sdk.ts · agent-session.ts · messages.ts · tools/ · core/extensions/</text>
+
+  <!-- Node 5: createAgentSession -->
+  <rect x="616" y="168" width="216" height="122" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="1.8"/>
+  <text x="724" y="195" text-anchor="middle" font-size="13.5" font-weight="700" fill="#92400e">createAgentSession()</text>
+  <text x="724" y="217" text-anchor="middle" font-size="11.8" fill="#334155">注入默认 streamFn / 钩子</text>
+  <text x="724" y="236" text-anchor="middle" font-size="11.8" fill="#334155">装配 ModelRuntime / Settings</text>
+  <text x="724" y="255" text-anchor="middle" font-size="11.8" fill="#334155">连接 SessionManager 树存储</text>
+  <text x="724" y="274" text-anchor="middle" font-size="11.2" fill="#64748b">收敛内核配置复杂度</text>
+
+  <!-- Node 6: CustomAgentMessages -->
+  <rect x="850" y="168" width="216" height="122" rx="10" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.8"/>
+  <text x="958" y="195" text-anchor="middle" font-size="13.5" font-weight="700" fill="#6d28d9">CustomAgentMessages</text>
+  <text x="958" y="217" text-anchor="middle" font-size="11.8" fill="#334155">declare module 声明合并</text>
+  <text x="958" y="236" text-anchor="middle" font-size="11.8" fill="#334155">bashExecution · custom</text>
+  <text x="958" y="255" text-anchor="middle" font-size="11.8" fill="#334155">branchSummary</text>
+  <text x="958" y="274" text-anchor="middle" font-size="11.8" fill="#334155">compactionSummary</text>
+
+  <!-- Node 7: ToolDefinition (Layer 3) -->
+  <rect x="616" y="308" width="216" height="126" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="1.8"/>
+  <text x="724" y="335" text-anchor="middle" font-size="13.5" font-weight="700" fill="#92400e">Layer 3: ToolDefinition</text>
+  <text x="724" y="357" text-anchor="middle" font-size="11.8" fill="#334155">8 内置工具 · exposure 五档</text>
+  <text x="724" y="376" text-anchor="middle" font-size="11.8" fill="#334155">pi-schema 校验 + 强制转换</text>
+  <text x="724" y="395" text-anchor="middle" font-size="11.8" fill="#334155">allowlist 三分支 / reachesTools</text>
+  <text x="724" y="414" text-anchor="middle" font-size="11.2" fill="#64748b">renderCall / renderResult / ctx</text>
+
+  <!-- Node 8: ExtensionRunner -->
+  <rect x="850" y="308" width="216" height="126" rx="10" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.8"/>
+  <text x="958" y="335" text-anchor="middle" font-size="13.5" font-weight="700" fill="#6d28d9">ExtensionRunner</text>
+  <text x="958" y="357" text-anchor="middle" font-size="11.8" fill="#334155">jiti 四环境 + 22 虚拟模块</text>
+  <text x="958" y="376" text-anchor="middle" font-size="11.8" fill="#334155">41 个 on() 事件重载</text>
+  <text x="958" y="395" text-anchor="middle" font-size="11.8" fill="#334155">chain / merge / cancel 扇出</text>
+  <text x="958" y="414" text-anchor="middle" font-size="11.2" fill="#6d28d9">bindCore() 两阶段 + stale 保护</text>
+
+  <!-- Cross-boundary arrows -->
+  <path d="M616 229 L524 229" fill="none" stroke="#b45309" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <rect x="528" y="206" width="84" height="20" rx="4" fill="#fef3c7" stroke="#fde68a"/>
+  <text x="570" y="220" text-anchor="middle" font-size="10.5" font-weight="600" fill="#92400e">装配注入</text>
+
+  <path d="M616 371 L506 371" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)"/>
+  <rect x="524" y="348" width="88" height="20" rx="4" fill="#f0fdfa" stroke="#99f6e4"/>
+  <text x="568" y="362" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f766e">wrapToolDef</text>
+
+  <!-- Internal arrow ExtensionRunner -> ToolDefinition -->
+  <path d="M850 371 L834 371" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow-slate)"/>
+
+  <!-- Bottom Foundation: packages/ai -->
+  <path d="M396 434 L396 488" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+  <text x="406" y="468" font-size="10.5" font-weight="600" fill="#475569">extends Tool</text>
+  <path d="M162 434 L162 488" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+  <text x="172" y="468" font-size="10.5" font-weight="600" fill="#475569">streamSimple 契约</text>
+  <path d="M958 434 L958 488" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+  <text x="946" y="468" text-anchor="end" font-size="10.5" font-weight="600" fill="#475569">pi-ai 兼容视图 + registerProvider</text>
+
+  <rect x="34" y="490" width="1052" height="72" rx="12" fill="#ffffff" stroke="#64748b" stroke-width="1.8"/>
+  <text x="560" y="518" text-anchor="middle" font-size="14" font-weight="700" fill="#1e293b">packages/ai 协议底座（与 UI / 会话树完全解耦）</text>
+  <text x="560" y="542" text-anchor="middle" font-size="12" fill="#475569">Layer 1: Tool（JSON Schema + constrainedSampling）  ·  Message 四元联合（System / User / Assistant / ToolResult）  ·  StreamFn / api-registry / usage</text>
+
+  <!-- Bottom 3-pillar summary -->
+  <rect x="34" y="582" width="332" height="48" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="50" y="611" font-size="12" font-weight="700" fill="#0369a1">零内置角色</text>
+  <text x="122" y="611" font-size="11.5" fill="#475569">无 build / plan 硬编码，全靠配置注入</text>
+
+  <rect x="394" y="582" width="332" height="48" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="410" y="611" font-size="12" font-weight="700" fill="#0f766e">三层工具解耦</text>
+  <text x="490" y="611" font-size="11" fill="#475569">Tool → AgentTool → ToolDefinition 转换</text>
+
+  <rect x="754" y="582" width="332" height="48" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="770" y="611" font-size="12" font-weight="700" fill="#6d28d9">单入口扩展</text>
+  <text x="842" y="611" font-size="11.5" fill="#475569">jiti 加载 + 两阶段绑定 + stale 防串写</text>
+</svg>

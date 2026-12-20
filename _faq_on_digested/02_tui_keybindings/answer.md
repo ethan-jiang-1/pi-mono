@@ -1,10 +1,23 @@
 # 答案：pi-mono TUI 快捷键
 
-## 一句话
+## 先说你一定会碰到的困惑
 
-pi-mono 的 TUI 由自研终端差分渲染库 `packages/tui`（运行依赖仅 `get-east-asian-width`、`marked`、`marked-cjk-friendly`，不依赖 React/Ink 类框架）驱动，它是 SDK 的 **consumer**——所有快捷键操作最终都调用 `AgentSession` 的方法。快捷键分 `tui.*`（`packages/tui/src/keybindings.ts` 的 `TUI_KEYBINDINGS`）与 `app.*`（`packages/coding-agent/src/core/keybindings.ts` 的 `APP_KEYBINDINGS`）两层，通过扁平的 `~/.pi/agent/keybindings.json` 自定义，并可在会话中运行 `/hotkeys` 查看当前生效键位。
+改了 `~/.pi/agent/keybindings.json` 却发现某些快捷键没生效，或者把 `Home`/`End` 绑给滚动后编辑器行首跳转没了？原因往往不在配置语法，而在 pi-mono 把键位拆成了 **`tui.*` 与 `app.*` 两层默认表**，并让按键按固定优先级穿过扩展拦截、上下文守卫与动作分发——**一旦哪处代码硬编码了 `matchesKey()`，用户改键就会被直接绕过**。
+
+![pi-mono TUI 快捷键配置合并与分发链路](figures/keybinding-dispatch.svg)
+
+## 核心判断与边界
+
+- **两层解耦，统一走 SDK**：pi-mono 的 TUI 由自研终端差分渲染库 `packages/tui`（运行依赖仅 `get-east-asian-width`、`marked`、`marked-cjk-friendly`，不依赖 React/Ink 类框架）驱动，它是 SDK 的 **consumer**——所有 `app.*` 快捷键最终都调用 `AgentSession` 的方法；默认键位分 `tui.*`（`TUI_KEYBINDINGS`）与 `app.*`（`APP_KEYBINDINGS`）两层，通过扁平的 `~/.pi/agent/keybindings.json` 自定义，并可在会话中运行 `/hotkeys` 查看当前生效键位。
+- **四级分发决定谁抢先**：按键进入 `CustomEditor.handleInput()` 后依次经过 `onExtensionShortcut(data)` → 补全与上下文守卫（`Esc`、`Ctrl+D`、显式历史绑定等）→ `defaultEditor.onAction()`（`app.*`）→ `super.handleInput()`（`tui.*` 编辑器回落）。
+- **扁平 Schema 与空数组禁用**：`keybindings.json` 必须是顶层扁平映射（不要再包一层 `"keybindings"`），设为 `[]` 即可禁用动作；运行 `/reload` 生效。
+- **全屏滚动与退出边界**：`tuiMode` 默认为 `"fullscreen"`，全屏下 `tui.altScreen.*` 优先于同名编辑器键位，但裸 `Home`/`End` 仍留给编辑器行首/行尾（`Ctrl+Home`/`Ctrl+End` 滚 transcript）；退出与外部 `SIGTSTP` 均会同步恢复终端模式（硬杀除外）。
+
+> 下面是完整的 `app.*`（43 项）与 `tui.*` 键位表、扁平配置示例、终端能力开关与源码锚点。
 
 ---
+
+## 深水区：完整键位表、配置 Schema 与终端行为
 
 ## 一、TUI 和 SDK 的关系
 

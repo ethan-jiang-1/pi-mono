@@ -1,5 +1,21 @@
 # 04 · 录制回放：Pi 缺的那一层，与一条已实测的 DIY 通路
 
+Pi 没有 DSH 那样的内置“录制快照 → 入库 → 无 key 回放”子系统；但当真实装配复杂到行为 spec 写不动、或者需要把一条线上事故固定成跨进程复现夹具时，手写 faux 剧本往往不够用。
+
+好消息是组成它的三件材料 Pi 全都有：**JSONL 轨迹载体**、**可注入磁盘会话的 `createHarness`**、以及**从 assistant 结算推导 `FauxResponseStep[]` 的薄转换函数**。本篇用一段实测跑绿的四阶段原型把它们接通。
+
+![Session JSONL 解剖与 DIY 录制回放通路](figures/jsonl-anatomy-and-replay.svg)
+
+**核心判断与边界**：
+- **缺少的只是推导函数**：`deriveFauxSteps()` 从落盘的 assistant 结算（content blocks + stopReason + toolCall id）还原 `FauxResponseStep[]`；其余载体与宿主注入缝都是现成能力。
+- **resume 装配责任在调用方**：`AgentSession` 构造函数只恢复工具，消息态必须显式灌入 `sessionManager.buildSessionContext().messages`（漏了这行运行态消息为空）。
+- **跨上下文 resume 会追加 patch 型 `system` 行**：新 cwd 带来不同 prompt sections 时文件会变成 base + patch 两条——重放两条仍得当前状态，恰恰验证了“重放轨迹得到当前状态”的不变量。
+- **默认不建，按触发条件启用**：接真实录制还需自理模型重映射、噪声清洗与隐私脱敏；不要照搬大型语料库的配额与委员会治理制度。
+
+---
+
+## 深水区：三件材料对照、四阶段原型代码与风险清单
+
 ## 一句话
 
 **DSH 的"录制会话快照 → 入库 → 无 key 回放比对"机制，Pi 没有；但组成它的三个件——轨迹载体、宿主注入缝、从持久化结算推导模型脚本——Pi 全都有，本篇用一段原型把它们接通并跑绿。** 通路成立后，值不值得用、什么触发条件下用，直接借用 DSH #05 的判断，不必重新发明。

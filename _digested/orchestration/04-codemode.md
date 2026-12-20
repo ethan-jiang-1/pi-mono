@@ -1,5 +1,11 @@
 # 04 · codemode：模型写代码编排工具调用
 
+扇出型工具调用（批量读文件、聚合多源数据）若逐轮走 LLM 对话，中间结果会把上下文迅速撑爆。codemode 把循环与数据变换搬进 QuickJS-WASM 沙箱——**中间结果留在 VM 内，只有脚本输出与返回值进上下文**。
+
+- **三种执行后端与双端平行实现**：`CodemodeSandbox`（worker 线程）、`InlineCodemodeSandbox` 与 `RemoteCodemodeSandbox`（含 `./portable` 与 Cloudflare Durable Object）；coding-agent 侧保存会话级 `store`，durable 侧用 `pi.codemode.journal` + 虚拟时钟支持确定性崩溃重放。
+- **默认零内联 + 按需发现**：`inlineBudget` 默认为 `0`，模型通过 `await api(...args)` 与 BM25 排序检索工具签名；`pendingNamespaces` 与 `reachesTools: () => []` 让启动不再被慢速 MCP server 阻塞。
+- **能力封闭但非 OS 沙箱**：`lockdown()` 与输出上限隔离的是 VM 能力面，调用的工具仍以宿主权限运行，且失败前已产生的外部副作用不会回滚。
+
 codemode 是官方包 `@earendil-works/pi-codemode` 与两套宿主集成共同构成的编排原语：模型写 JavaScript，在 QuickJS-WASM 沙箱中调用宿主注入的工具与非 LLM 模型能力。它编排的是**工具调用与数据流**，不是专用子代理原语。
 
 ## 为什么是这个形状：设计考量

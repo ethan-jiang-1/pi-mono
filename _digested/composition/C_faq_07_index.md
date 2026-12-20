@@ -1,5 +1,11 @@
 # 附录 C：`composition/` 与 `_faq_on_digested/07_pi_usage_scenarios/` 的对应关系
 
+读者同时看到 `composition/` 和 `_faq_on_digested/07_pi_usage_scenarios/` 时容易分不清哪个是结论、哪个是原始证据。本页标清两者的一一映射：**`07/` 保留调研现场和一手实证，`composition/` 是消化后的可操作配置框架**。
+
+- **查“为什么这么建议 / 原始数字哪来”** → 回查对应的 `07/` 调研文档（本机审计、头部包核查、社区实证）。
+- **查“我现在该怎么配 / 放哪层”** → 直接按 `composition/` 的 1–15 篇与附录 A–B 操作。
+- **边界**：`composition/` 的 `10i` 与部分内置 MCP 细节已在后续随上游基线同步，不限于最初 `07/` 的历史快照。
+
 本表记录 `composition/` 各篇与 `_faq_on_digested/07_pi_usage_scenarios/` 各文档的对应关系。`composition/` 是消化产物（面向任何想理解 pi 配置的人），`07/` 是问答（基于消化的二次研究）。
 
 ## 对应映射

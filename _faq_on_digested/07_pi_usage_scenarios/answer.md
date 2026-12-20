@@ -1,6 +1,25 @@
-# 总论:一句话判断 + "我应该做什么"清单
+# 总论：一句话判断与“我应该做什么”清单
 
-> 本文件是 `07_pi_usage_scenarios/` 的收束，按 `v1.10.0` 基线维护；其中 [04](04_local_audit.md)–[07](07_cross_harness.md) 为 2026-09-02 实地/生态快照。论证分层回:能力映射 [01](01_capability_map.md)、场景动作 [02](02_scenario_playbook.md)、组装 [03](03_starter_kit.md)、本机实证 [04](04_local_audit.md)、包生态 [05](05_package_ecosystem.md)、社区实战 [06](06_field_usage.md)、跨 harness 新实践 [07](07_cross_harness.md)、本仓库 `.pi/` 拆解 [08](08_pi_config_explained.md)。
+## 先说最容易误判的两件事
+
+刚上手 pi 时，几乎每个人都会产生同一个错觉：**“开箱只有 4 个工具、没有审批弹窗、没有内置 todo，是不是能力有限？”** 用了一阵子又容易走另一个极端：把十几个包和几百行规则一股脑塞进启动配置，结果每次 hello world 先烧掉 20k token，规则反而被模型忽略。
+
+事实上，「能力有限」是**默认值差异**，不是**能力上限差异**；本文件是 `07_pi_usage_scenarios/` 的收束，按 `v1.10.0` 基线维护（其中 [04](04_local_audit.md)–[07](07_cross_harness.md) 为 2026-09-02 实地/生态快照）。论证分层回：能力映射 [01](01_capability_map.md)、场景动作 [02](02_scenario_playbook.md)、组装 [03](03_starter_kit.md)、本机实证 [04](04_local_audit.md)、包生态 [05](05_package_ecosystem.md)、社区实战 [06](06_field_usage.md)、跨 harness 新实践 [07](07_cross_harness.md)、本仓库 `.pi/` 拆解 [08](08_pi_config_explained.md)。
+
+![Pi 能力地图：极简默认核、四种交互轨与可扩展生长口](figures/usage-capability-map.svg)
+
+## 四个核心判断
+
+- **两层证伪「能力有限」**：能力层与 CC/Codex 基本同构，差别只是默认值哲学（CC/Codex 替你配好，pi 留口子让你长）；实证层（04 篇）显示你体感的真实来源是 `~/.pi/agent/` 全局层为空，而同一台机器上 37 个技能、两本自建手册都在扫描路径一墙之隔——要做的不是忍受限制，是**接线**。
+- **三足证据链闭环**：映射上（[01 篇](01_capability_map.md)），CC 官方 16 条最佳实践在 pi 过半形态不变，其余有官方内置或扩展替代物（MCP 已自 `v1.0.0` 基线起作为内置扩展 `builtin:mcp` 落地）；本机上（04 篇），全局层仅 1 个装饰性扩展，而 `~/.claude/skills` 37 个、`~/.codex/AGENTS.md` 空文件、skills.sh 官方支持 Pi；外部生态上（05/06 篇），包生态 5,626 个、头部包 76 万月下载，社区验证的工作流全部长在 pi 会话树上。
+- **上下文最先耗尽，DX 大于长散文**：按 CC 新版官方文档，一切最佳实践都从「context 是最易耗尽的资源」推出（07 篇）；把检查做成 commit hook / CI 强制，比往 `AGENTS.md` 堆散文更有效（06 篇 E6）。
+- **什么时候不用 pi**：团队要统一零组装与审批合规、不想维护任何配置只做标准编码，直接选 Claude Code / Codex；要预装配重装体验则看发行版 fork（oh-my-pi / lazypi）并接受上下文膨胀与社区维护风险。
+
+> 下面是按顺序执行的操作清单、反模式对照表、与 `06_pi_vs_dsh` 的衔接，以及截至 `v1.10.0` 基线的能力面补充。
+
+---
+
+## 深水区：执行清单、反模式与基线能力补充
 
 ## 一句话判断
 
@@ -8,7 +27,7 @@
 
 ## 证据链(三足)
 
-1. **映射**:CC 官方 16 条最佳实践 → pi 过半形态不变，其余有官方内置或扩展替代物（MCP 已自 `v1.0.0` 起作为内置扩展 `builtin:mcp` 落地）；真差距只有"产品化逐条审批"和"官方托管编排"两样，且是 pi 主动不做（[01 篇](01_capability_map.md)）。
+1. **映射**:CC 官方 16 条最佳实践 → pi 过半形态不变，其余有官方内置或扩展替代物（MCP 已自 `v1.0.0` 基线起作为内置扩展 `builtin:mcp` 落地）；真差距只有"产品化逐条审批"和"官方托管编排"两样，且是 pi 主动不做（[01 篇](01_capability_map.md)）。
 2. **本机**:pi 全局层仅 1 个装饰性扩展;`~/.claude/skills` 37 个;`~/.codex/AGENTS.md` 空文件;skills.sh 官方支持 Pi。差距是纯接线问题(04 篇)。
 3. **外部**:包生态 5,626 个、头部包 76 万月下载(05 篇);社区专家共识是"极简核心 + 自扩展 + 上下文纪律 + 隔离",且被验证的具体工作流(discuss→计划文件→n2c 标注→执行→新上下文评审)全部构建在 pi 的会话树上(06 篇)。
 
@@ -52,11 +71,10 @@
 
 各章文末已给全量来源(网络快照 2026-09-02)。总入口:CC [best practices(重写版)](https://code.claude.com/docs/en/best-practices)、[agents.md](https://agents.md)、[pi.dev/packages](https://pi.dev/packages)、[Mario Year in Review 2025](https://mariozechner.at/posts/2025-12-22-year-in-review-2025/)、[Armin: Pi, the minimal agent](https://lucumr.pocoo.org/2026/1/31/pi/)、[esc.sh 实测](https://blog.esc.sh/claude-code-to-pi/)、[skills.sh CLI(官方支持 Pi)](https://github.com/vercel-labs/skills)。
 
-
 ## 截至 `v1.10.0` 基线的能力面补充
 
 相比 2026-09 调研时点，Pi 官方主线补充了以下直接影响使用方式的能力（均保持默认核心极简，按需激活）：
 
-- **内置 MCP（自 `v1.0.0` 起）**：`@earendil-works/pi-mcp` 与内置扩展 `builtin:mcp` 原生支持 stdio / Streamable HTTP、`mcp.json`、`/mcp`、`pi mcp`、`--no-mcp` 与 MCP `2026-07-28` 无状态修订；默认采用 `codemode` 暴露（搭配 `tool_search` 延迟加载），控制上下文开销。
+- **内置 MCP（自 `v1.0.0` 基线起）**：`@earendil-works/pi-mcp` 与内置扩展 `builtin:mcp` 原生支持 stdio / Streamable HTTP、`mcp.json`、`/mcp`、`pi mcp`、`--no-mcp` 与 MCP `2026-07-28` 无状态修订；默认采用 `codemode` 暴露（搭配 `tool_search` 延迟加载），控制上下文开销。
 - **扩展与运行控制**：`ExtensionAPI.on()` 扩展至 41 个事件重载；`--tools +name`/`-name` 支持在恢复会话已有工具集上增量叠加；`/share` 通过 `sessionShareDestination`（`auto` / `gist` / `radius`）可选目的地；`codemode` 内置 worker 并发排队（默认全进程最多 2 个 worker，`PI_CODEMODE_MAX_WORKERS` 可调）。
 - **远端执行与持久化底座**：`@earendil-works/pi-env` 为 Durable 宿主提供远端 SSH + Rust daemon 执行能力；`@earendil-works/pi-durable` 支持跨重启的长时等待（`sleeping` / `sleepUntil`）与 SQLite v3 存储模式（供 `apps/p2`、`apps/p4` 消费）。

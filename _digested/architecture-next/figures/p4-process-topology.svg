@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="570" viewBox="0 0 1120 570" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">apps/p4 进程拓扑与 Base / Plugin 热更新边界</title>
+  <desc id="desc">展示 apps/p4 的 One Pi per person 进程拓扑：本地 CLI 通过 POSIX Unix socket 与 supervisor 通信，浏览器与原生壳通过 WebSocket /chord 连接 server，每个活跃 session 拉起独立 worker 并按需创建 QuickJS-WASI codemode 线程；底部标明修改 Base 需 restart，修改 31 个内置插件通过 p4 apply 热重载。</desc>
+  <defs>
+    <marker id="arrow-slate" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-amber" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#b45309"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="570" rx="12" fill="#f8fafc"/>
+
+  <text x="560" y="42" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a">apps/p4：One Pi per person 的进程拓扑与热更新边界</text>
+  <text x="560" y="68" text-anchor="middle" font-size="13.5" fill="#475569">一个人一个常驻 server，一个活跃 session 一个隔离 worker；极简 Base 负责活下来，31 个插件负责所有业务</text>
+
+  <!-- Trust boundary zone: POSIX local machine -->
+  <rect x="330" y="96" width="756" height="360" rx="14" fill="#ffffff" stroke="#64748b" stroke-width="1.8" stroke-dasharray="7 5"/>
+  <rect x="350" y="83" width="388" height="24" rx="6" fill="#e2e8f0" stroke="#64748b" stroke-width="1.2"/>
+  <text x="544" y="100" text-anchor="middle" font-size="12" font-weight="700" fill="#1e293b">本机 OS 用户边界（POSIX 0700 · Windows 待 ERNDL-1059）</text>
+
+  <!-- Left column: CLI & Clients -->
+  <rect x="34" y="128" width="236" height="92" rx="10" fill="#ffffff" stroke="#475569" stroke-width="1.8"/>
+  <text x="152" y="158" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0f172a">p4 CLI (bin.ts)</text>
+  <text x="152" y="180" text-anchor="middle" font-size="12" fill="#475569">start / stop / restart / apply</text>
+  <text x="152" y="200" text-anchor="middle" font-size="12" fill="#64748b">无 HTTP、无 token</text>
+
+  <rect x="34" y="274" width="236" height="148" rx="10" fill="#edf5ff" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="152" y="304" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0369a1">三类客户端壳</text>
+  <text x="152" y="330" text-anchor="middle" font-size="12.5" fill="#1e293b">• 浏览器 (Elanor React 19)</text>
+  <text x="152" y="352" text-anchor="middle" font-size="12.5" fill="#1e293b">• p4-mac (SwiftUI / WK 26.2)</text>
+  <text x="152" y="374" text-anchor="middle" font-size="12.5" fill="#1e293b">• p4-windows (WinUI 3 / 远程优先)</text>
+  <text x="152" y="400" text-anchor="middle" font-size="11.5" fill="#0369a1">必须支持 Navigation API</text>
+
+  <!-- Arrows from CLI & Clients -->
+  <path d="M270 174 L356 174" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow-slate)"/>
+  <text x="313" y="160" text-anchor="middle" font-size="11" font-weight="600" fill="#475569">Unix Socket</text>
+  <text x="313" y="191" text-anchor="middle" font-size="10.5" fill="#64748b">*.sock</text>
+
+  <path d="M270 348 L356 348" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <text x="313" y="334" text-anchor="middle" font-size="11" font-weight="600" fill="#0369a1">WS /chord</text>
+  <rect x="275" y="355" width="76" height="18" rx="4" fill="#f8fafc"/>
+  <text x="313" y="368" text-anchor="middle" font-size="10" fill="#0369a1">token 无 cookie</text>
+
+  <!-- supervisor.ts -->
+  <rect x="358" y="130" width="224" height="88" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="1.8"/>
+  <text x="470" y="159" text-anchor="middle" font-size="14" font-weight="700" fill="#92400e">supervisor.ts</text>
+  <text x="470" y="180" text-anchor="middle" font-size="12" fill="#78350f">守护 · 崩溃退避 1s..30s</text>
+  <text x="470" y="200" text-anchor="middle" font-size="11.5" fill="#92400e">RESTART_EXIT = 75 立即重拉</text>
+
+  <path d="M470 218 L470 264" fill="none" stroke="#b45309" stroke-width="2" marker-end="url(#arrow-amber)"/>
+  <text x="480" y="246" font-size="11" fill="#92400e">托管 + 原子切入恢复目录</text>
+
+  <!-- server.ts -->
+  <rect x="358" y="266" width="240" height="156" rx="10" fill="#0284c7" stroke="#0369a1" stroke-width="2"/>
+  <text x="478" y="296" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">server.ts</text>
+  <text x="478" y="317" text-anchor="middle" font-size="12" fill="#e0f2fe">Host: Server() · 默认端口 8799</text>
+  <rect x="376" y="332" width="204" height="74" rx="7" fill="#f0f9ff"/>
+  <text x="478" y="355" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">ThingsStore + SQLite</text>
+  <text x="478" y="375" text-anchor="middle" font-size="11.5" fill="#334155">admitRoute · serverCoreFacet</text>
+  <text x="478" y="394" text-anchor="middle" font-size="11.5" fill="#334155">server.ts plugins (每 Pi 一份)</text>
+
+  <!-- IPC arrow server -> worker -->
+  <path d="M598 344 L656 344" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)"/>
+  <text x="627" y="328" text-anchor="middle" font-size="11" font-weight="600" fill="#0f766e">1 IPC</text>
+  <text x="627" y="362" text-anchor="middle" font-size="10.5" fill="#0f766e">每 session</text>
+
+  <!-- worker.ts (stacked visual to show 1 per active session) -->
+  <rect x="670" y="256" width="218" height="156" rx="10" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.4"/>
+  <rect x="658" y="266" width="218" height="156" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+  <text x="767" y="295" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0f766e">worker.ts (×N)</text>
+  <text x="767" y="316" text-anchor="middle" font-size="12" fill="#115e59">Host: Session({ session })</text>
+  <rect x="674" y="330" width="186" height="76" rx="7" fill="#ffffff" stroke="#99f6e4" stroke-width="1.2"/>
+  <text x="767" y="352" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Durable Harness</text>
+  <text x="767" y="372" text-anchor="middle" font-size="11.5" fill="#334155">静置 USS ≤ 55 MiB</text>
+  <text x="767" y="391" text-anchor="middle" font-size="11.5" fill="#334155">禁止 worker 互连</text>
+
+  <!-- QuickJS codemode VM -->
+  <path d="M876 344 L916 344" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+  <text x="896" y="328" text-anchor="middle" font-size="10.5" fill="#475569">按需</text>
+
+  <rect x="918" y="286" width="148" height="116" rx="10" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.8"/>
+  <text x="992" y="320" text-anchor="middle" font-size="13.5" font-weight="700" fill="#5b21b6">QuickJS-WASI</text>
+  <text x="992" y="344" text-anchor="middle" font-size="12" fill="#4c1d95">codemode 线程</text>
+  <text x="992" y="366" text-anchor="middle" font-size="11.5" fill="#6d28d9">64 MiB 堆上限</text>
+  <text x="992" y="386" text-anchor="middle" font-size="11" fill="#64748b">每脚本隔离</text>
+
+  <!-- pi-env daemon sidecar -->
+  <rect x="658" y="130" width="408" height="88" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="1.6"/>
+  <text x="862" y="158" text-anchor="middle" font-size="14" font-weight="700" fill="#1e293b">pi-env 原生守护进程 (Rust 2024)</text>
+  <text x="862" y="180" text-anchor="middle" font-size="12" fill="#475569">PTY 跨刷新 / p4 apply / server 重启保活 · 文件检索</text>
+  <text x="862" y="200" text-anchor="middle" font-size="11.5" fill="#64748b">data 与 state 目录通过 MachineHost.hidden 对本机 Agent 隐藏</text>
+  <path d="M767 266 L767 220" fill="none" stroke="#475569" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow-slate)"/>
+
+  <!-- Bottom comparison bar: Base vs Plugins -->
+  <rect x="34" y="484" width="516" height="62" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/>
+  <text x="56" y="510" font-size="13.5" font-weight="700" fill="#991b1b">Base（apps/p4/src/）· 宿主单例 · 改动需 restart</text>
+  <text x="56" y="532" font-size="12" fill="#7f1d1d">@earendil-works/p4/v1{,/server,/web,/worker} · Things 权限核 · 薄页面壳</text>
+
+  <rect x="570" y="484" width="516" height="62" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/>
+  <text x="592" y="510" font-size="13.5" font-weight="700" fill="#0f766e">31 个内置插件（apps/p4/plugins/）· p4 apply 热重载</text>
+  <text x="592" y="532" font-size="12" fill="#115e59">server.ts / worker.ts / web.tsx 三宿主 facet · 契约按拷贝打入调用方</text>
+</svg>

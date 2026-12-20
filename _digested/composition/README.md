@@ -1,5 +1,18 @@
 # composition/ — Pi 的组装哲学与通用配置框架
 
+读完机制分析仍然卡在同一步：拿到一个新项目，到底该往 `~/.pi/agent/`、`.pi/`、`AGENTS.md` 还是扩展里放东西？配置放早了白烧常驻 token、跨项目污染上下文；放晚了又要在每个会话里反复纠正同一个错误。本维度把前面机制维度的事实收束成一套可操作的**配置决策系统**，先定哲学与加载顺序，再按“不痛不加”逐层接线。
+
+![composition/ 语料全景地图](figures/composition-overview.svg)
+
+### 先记住四个核心判断
+
+- **最小是范围纪律，不是缺功能**：能靠 `AGENTS.md`、prompt template、skill 或扩展解决的事，不往 core 里堆；越靠外的层，升级与跨项目成本越低。
+- **三层加载链决定“为什么没生效”**：配置没出现，通常不是语法错，而是项目 `.pi/` 没过 project trust、覆盖键属于 global-only，或被 CLI 参数盖掉。
+- **扩展有两条正交坐标系**：轴 1–7（`10a`–`10g`）是在单进程 `ExtensionAPI` 上挂能力，轴 8（`10i`，Chord v2）是把同一 feature 拆到不同 host 进程。
+- **MCP 与 codemode 已内置**：不要沿用“Pi 没有内置 MCP”的旧印象；默认 `codemode` 暴露（`inlineBudget: 0`）把“工具可用”和“schema 塞爆 prompt”拆开。
+
+## 深水区：目录总览、阅读路径与内置 MCP 坐标
+
 > 本维度与 [`agent/`](../agent/)（机制解剖）、[`harness/`](../harness/)（平台评价）、[`extensions/`](../extensions/)（扩充思路）、[`integration/`](../integration/)（外部嵌入）、[`architecture-next/`](../architecture-next/)（Chord v2 / Durable / p4 演进）、[`_change_log/`](../_change_log/)（版本追踪）并列。全库基线声明见 [`_digested/README.md`](../README.md)。
 >
 > 它的主题不是“怎么运转”，而是“运转起来之后，作为用户应该怎么理解和配置它”。

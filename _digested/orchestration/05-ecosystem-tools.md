@@ -1,5 +1,11 @@
 # 05 · 外部工具生态：MCP 接入
 
+外部工具生态变化快、schema 质量参差不齐，如果直接把 MCP 做成运行时内核概念或无条件全量声明，单个非法属性名就能让整次 LLM 请求失败，慢速 server 还会卡死启动。
+
+- **独立客户端 + 声明与可达分离**：`packages/mcp` 不依赖官方 SDK；未命中 `--tools` 的 MCP 工具仍可经 codemode/搜索可达，未通过 `isMcpInputSchemaDeclarable` 校验的工具自动回退为仅限 codemode 间接调用。
+- **双协议与跨平台关停**：默认 `"auto"` 兼容有状态修订与 `2026-07-28` 无状态协议（`subscriptions/listen`）；`StdioTransport` 在 POSIX 清理进程组，在 Windows 用 `taskkill /T /F` 防孤儿进程挂管道。
+- **配置单一事实源与按需连接**：`./config-schema` 同时驱动 TS 类型与 `mcp.schema.json`；`pendingNamespaces` 允许会话先启动、脚本真正触及该命名空间时再等待就绪。
+
 pi 的编排阶梯需要外部能力时，入口是 MCP（`packages/mcp` 独立客户端 + coding-agent 内置扩展）。外部 server 的工具被适配成 `AgentTool` 后，与内置工具、扩展工具同走一条工具结算管线，阶梯上每一级（双队列、codemode 脚本、subagent 工具收缩）都天然覆盖它。但声明面与可达面分离：
 
 - **`--tools` 只选声明面**：未命中的 MCP 工具保持注册但**不直接声明给模型**，仅经 codemode 注入与 `tool_search` 间接可达（注册与声明分流见 `packages/coding-agent/src/core/agent-session.ts` 的 `_isAllowedTool` / `_isActivatable`）；除非 `--tools` 条目本身以 `mcp__` 开头，否则不会移除 MCP 工具。要彻底排除须显式 `--exclude-tools 'mcp__*'` 或 `--no-mcp`。

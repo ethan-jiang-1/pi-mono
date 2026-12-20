@@ -1,5 +1,23 @@
 # 04 Event Model：自己的 UI 怎么听 pi-mono
 
+写自定义聊天 UI 时，最常见的三个坑是：以为 RPC 事件外面包了一层 `{"type":"event"}`、把 `agent_end` 当成彻底空闲、以及在流式输出时直接把每帧完整消息快照推给前端导致平方级传输膨胀。
+
+下面这张图先给你完整投影骨架：单次 run 的 `snake_case` 事件时序、SDK 完整对象经 `toJsonEvent()` 裁剪后的 wire 纯 delta，以及 RPC stdout 上仅有的四类顶层记录。
+
+![事件模型：SDK 完整事件 vs Wire Delta 裁剪与排序](figures/event-model-delta-stream.svg)
+
+## 先记住五条核心判断
+
+- **RPC stdout 没有外层 `event` 包装，也没有 `ended` 记录**：顶层只有 `response`、`JsonAgentSessionEvent`、`extension_ui_request`、`extension_error` 四类 JSON 对象。
+- **`message_update` 在 wire 上是纯 delta**：`toJsonEvent()` 剥离了累积 `message` 与 `partial` 快照（防止长输出平方膨胀），只保留恒定大小 `usage` 与单个 delta；UI 按 `contentIndex` 拼装，并在 `message_end` 到达时做权威替换。
+- **idle 判定只看 `agent_settled`**：`agent_end.willRetry === true` 时还会紧跟自动重试或溢出 compaction；若 RPC `prompt` 应答 `data.disposition === "handled"`，则不会启动 run，也不要等待 `agent_settled`。
+- **扩展事件面远大于 wire 事件面**：`ExtensionAPI.on()` 共 41 个重载（返回取消函数），多数扩展专属事件不上 wire，也不进入 `session.subscribe()`。
+- **Track 2 不再手工拼装推式事件**：Durable 已删除旧 `watchEvents()`，改为经 Chord `WatchHandle` 观察窗口化的 `ConversationView` 与强类型文档。
+
+---
+
+## 深水区：事件全集、delta 拼装与 41 个扩展事件
+
 ## 为什么事件模型是 UI harness 的核心
 
 无 TUI 集成不能只靠一次函数返回值撑起完整交互。Agent 会流式输出文本与思考内容、发起并执行工具、上报长运行工具进度、遇错自动重试、触发 compaction、最后进入 idle。宿主 UI 需要把这些事件投影成自己的 timeline、tool cards、状态栏和错误提示。

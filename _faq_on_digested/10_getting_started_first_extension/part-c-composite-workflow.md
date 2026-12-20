@@ -1,13 +1,31 @@
 # Part C：复杂实战：多轴协同的审查门禁工作流
 
-在实际工程中，严肃的功能往往不是单一范式，而是**多条正交轴在同一个生命周期内的协同**。
+把命令、钩子、工具集、弹窗和持久化塞进同一个扩展时，最常见的失控点是两件事：**状态多处维护导致权限与 UI 脱节**，以及在 `before_agent_start` 里直接返回 `{ systemPrompt: ... }` 击穿 KV Prompt Cache。本篇用一个完整可运行的「安全审查与执行门禁（Audit Gate）」展示如何用单一 `GateState` 权威源把 6 条正交轴干净地收拢。
+
+![多轴协同审查门禁工作流架构与状态流](figures/composite-workflow-axes.svg)
+
+**读代码前先抓 4 条骨架判断**：
+
+- **单一状态源驱动全部副作用**：`GateState`（`active` / `planApproved` / `toolsBeforeGate`）是唯一事实源，所有工具降权与状态栏刷新均经由 `syncRuntimeState(ctx)`。
+- **硬权限隔离靠 `setActiveTools()`，不靠口头提醒**：未批准前仅放行 `read` / `grep` / `find` / `ls` 与 `submit_plan_for_approval`；无 UI 模式下 fail-closed 返回 `approved: false`。
+- **KV Cache 保护优先用 `event.systemPromptOptions.sections`**：Pi 的 `diffSystemPromptSections()` 只对变动的 `<audit_gate>` 区段发差量 patch，绝不返回 `{ systemPrompt }` 拍平并覆盖首条 system message。
+- **`/tree` 回溯零串线**：`session_start` 与 `session_tree` 共用 `reconstructState(ctx)`，先清空内存状态再按 `ctx.sessionManager.getBranch()` 回放。
+
+| 速查模块 | 核心职责 | 关键 API |
+|---|---|---|
+| 状态同步器 `syncRuntimeState` | 统一切换只读/恢复工具集与状态栏 | `setActiveTools()`、`getActiveTools()`、`setStatus()` |
+| 分支回放器 `reconstructState` | 覆盖启动、恢复、`/reload`、`/fork`、`/tree` | `session_start`、`session_tree`、`getBranch()` |
+| 缓存友好规则注入 | 门禁开启时挂载约束、解锁后删除区段 | `before_agent_start`、`systemPromptOptions.sections` |
+| 审批闭环工具 | 结构化提交方案 + 人工权限确认 | `registerTool({ outputSchema })`、`ctx.ui.confirm()` |
+
+---
+
+## 深水区：轴组合设计、完整实现与执行时序
 
 本节实现一个企业级常用功能：**安全审查与执行门禁（Audit Gate & Plan Mode）**，同时落地三项关键工程纪律：
 - 使用 **`import { Type } from "typebox"`**（而非旧的 `@earendil-works/pi-ai` 重导出）；
 - 通过 **`event.systemPromptOptions.sections`** 做结构化提示词区段贡献（消除覆写整段 `systemPrompt` 导致的 KV Prompt Cache 击穿）；
 - 同时监听 **`session_start`** 与 **`session_tree`** 并扫描 **`ctx.sessionManager.getBranch()`**，保证 `/tree` 分支跳转状态精确。
-
----
 
 ## 1. 业务目标与轴的组合设计
 

@@ -1,5 +1,32 @@
 # 05 Recipes：按产品形态选接法
 
+同样是嵌入 pi-mono，Web 桌面应用、CI 脚本、多仓库 Supervisor、IDE 插件和 Python 后端要面对的进程隔离、权限拦截、关机顺序完全不同。**直接照抄另一类形态的接线代码，通常会同时错配事件通道与生命周期。**
+
+下面先复用高阶装配图对齐关键注入与扩展挂载差异，再用速查表直接跳到你的产品配方。
+
+![高阶宿主装配：多会话生命周期、注入点与内置扩展差异](figures/integration-advanced-lifecycle.svg)
+
+## 先记住四条核心判断
+
+- **选进程模型优先于选语法糖**：Node/Bun 同进程交互（Web 后端 / Electron / IDE）用 Track 1 SDK；隔离、多仓库守护、CI 或跨语言统一用 RPC 子进程。
+- **工具参数 schema 不要再从 `pi-ai` 导入 `Type`**：请直接从 `"typebox"` 或 `"@earendil-works/pi-schema"` 导入。
+- **非 JS 实现 RPC 客户端只认 LF (`\n`)**： Python 必须开二进制管道用 `stdout.readline()`，绝不用 `str.splitlines()`（会被 `U+2028`/`U+2029` 切碎 JSON）。
+- **退出时先走有序关机**：SDK 调 `session.dispose()` / `await runtime.dispose()`，RPC 调 `await client.stop()` 或关闭 stdin，确保进行中的 OAuth 凭证刷新落盘。
+
+### 五类产品形态速查地图
+
+| 产品形态 | 推荐接法 | 核心入口 | 关键防坑点 |
+|---|---|---|---|
+| **Recipe 1：Web / 桌面 App** | Track 1 SDK + 自建 IPC / WS / HTTP | `createAgentSession()` + `tool_call` hook | 前端断连用 `session.messages` / `state` 重建；单面板切换用 `AgentSessionRuntime` |
+| **Recipe 2：CLI / CI Pipeline** | `RpcClient` 或 `pi --mode json` | `promptAndWait(msg, undefined, timeout)` | 默认 60s/30s 超时需显式放宽；优先调 `getLastAssistantText()` |
+| **Recipe 3：本地后台 Supervisor** | 每仓库独立 RPC 子进程 | `RpcClient` + `waitForIdle()` | 异常退出会 reject pending 请求；按 `disposition !== "handled"` 再等 idle |
+| **Recipe 4：IDE 插件** | Track 1 SDK 共享扩展进程 | `createAgentSession({ cwd: workspaceRoot })` | 在 `subscriptions` 注册 `unsubscribe()` 与 `dispose()`；`tool_execution_end` 接 Diff |
+| **Recipe 5：Python / Go / Rust** | RPC 子进程 + LF-only 二进制管道 | `pi --mode rpc` stdin/stdout | 关闭 stdin 有序退出；远程执行或多进程请直接评估 Track 2 |
+
+---
+
+## 深水区：五个可落地配方、对比矩阵与常见陷阱
+
 代码示例中的 API 均对照 `@earendil-works/pi-coding-agent`（SDK / RPC）与 `@earendil-works/pi-ai` 源码核对。若你的产品需要崩溃可恢复的长任务、SSH 远程工作区或多进程插件化 Web/TUI，请在评估下方 Track 1 方案的同时对照 Track 2（[`07-chord-and-facets.md`](07-chord-and-facets.md) 与 [`../architecture-next/durable-and-storage.md`](../architecture-next/durable-and-storage.md)）。
 
 ## 这张表解决什么问题

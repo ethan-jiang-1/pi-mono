@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="540" viewBox="0 0 1120 540" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">Pi 扩展的三秒开发循环与离线测试晋级路径</title>
+  <desc id="desc">左侧展示基于 jiti 的零编译 3 秒热重载循环（-e 临时挂载、编辑源码、/reload 保留会话上下文并失效旧运行时）；右侧展示从 faux provider 确定性单测、四大运行时陷阱防御到项目/全局/Pi Package 的工程晋级链路。</desc>
+  <defs>
+    <marker id="arrow-slate" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-amber" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#b45309"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="540" rx="12" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <text x="560" y="42" text-anchor="middle" font-size="22.5" font-weight="700" fill="#0f172a">零仪式开发循环与工程化晋级：从 3 秒热重载到离线确定性测试</text>
+  <text x="560" y="68" text-anchor="middle" font-size="13" fill="#475569">左图：免编译 jiti 加载 + /reload 热重载（保留会话分支）；右图：faux provider 单测、运行时守卫与分发层级</text>
+
+  <!-- Left Panel: 3-Second Dev Loop -->
+  <rect x="34" y="96" width="522" height="414" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/>
+  <text x="58" y="128" font-size="15.5" font-weight="700" fill="#0f172a">A. 三秒极速本地循环（Part A）</text>
+
+  <!-- Loop step 1 -->
+  <rect x="64" y="150" width="210" height="72" rx="9" fill="#edf5ff" stroke="#0284c7" stroke-width="1.6"/>
+  <text x="169" y="176" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0369a1">1. 写单个 .ts 工厂</text>
+  <text x="169" y="196" text-anchor="middle" font-size="11.5" fill="#334155">免 build / 免 package.json</text>
+  <text x="169" y="213" text-anchor="middle" font-size="11" fill="#475569">长资源延至 session_start 启动</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <path d="M274 186 L314 186" fill="none" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+
+  <!-- Loop step 2 -->
+  <rect x="316" y="150" width="210" height="72" rx="9" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/>
+  <text x="421" y="176" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f766e">2. 临时挂载运行</text>
+  <text x="421" y="196" text-anchor="middle" font-size="11.5" fill="#115e59">pi -e ./my-ext.ts</text>
+  <text x="421" y="213" text-anchor="middle" font-size="11" fill="#475569">jiti 直载源码 · scope=temporary</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <path d="M421 222 L421 258" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+
+  <!-- Loop step 3: Reload internals -->
+  <rect x="64" y="260" width="462" height="114" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="1.7"/>
+  <text x="84" y="286" font-size="13.5" font-weight="700" fill="#92400e">3. 改代码 → 交互输入 /reload（不重启进程）</text>
+  <rect x="84" y="298" width="126" height="58" rx="6" fill="#ffffff" stroke="#d97706" stroke-width="1.2"/>
+  <text x="147" y="320" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">失效旧运行时</text>
+  <text x="147" y="338" text-anchor="middle" font-size="10.5" fill="#475569">session_shutdown</text>
+  <text x="147" y="350" text-anchor="middle" font-size="10.5" fill="#475569">+ invalidate()</text>
+  <path d="M210 327 L225 327" fill="none" stroke="#b45309" stroke-width="1.5" marker-end="url(#arrow-amber)"/>
+
+  <rect x="227" y="298" width="144" height="58" rx="6" fill="#ffffff" stroke="#d97706" stroke-width="1.2"/>
+  <text x="299" y="320" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">清缓存重读</text>
+  <text x="299" y="338" text-anchor="middle" font-size="10.2" fill="#475569">clearExtensionCache</text>
+  <text x="299" y="350" text-anchor="middle" font-size="10.5" fill="#475569">重执行最新工厂</text>
+  <path d="M371 327 L386 327" fill="none" stroke="#b45309" stroke-width="1.5" marker-end="url(#arrow-amber)"/>
+
+  <rect x="388" y="298" width="120" height="58" rx="6" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.3"/>
+  <text x="448" y="320" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f766e">保活会话分支</text>
+  <text x="448" y="338" text-anchor="middle" font-size="10.5" fill="#115e59">session_start</text>
+  <text x="448" y="350" text-anchor="middle" font-size="10.5" fill="#115e59">上下文完整保留</text>
+
+  <!-- Loop back arrow -->
+  <path d="M64 316 L48 316 L48 186 L62 186" fill="none" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-blue)"/>
+
+  <!-- Debug tools bar inside Panel A -->
+  <rect x="64" y="394" width="462" height="94" rx="9" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.3"/>
+  <text x="82" y="418" font-size="12.5" font-weight="700" fill="#0f172a">官方排障模式（无全局调试开关 env）</text>
+  <rect x="82" y="430" width="136" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="150" y="449" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">--no-extensions</text>
+  <text x="150" y="465" text-anchor="middle" font-size="10" fill="#64748b">隔离冲突基线</text>
+
+  <rect x="228" y="430" width="134" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="295" y="449" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">--mode json -p</text>
+  <text x="295" y="465" text-anchor="middle" font-size="10" fill="#64748b">JSONL 工具流排查</text>
+
+  <rect x="372" y="430" width="136" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="440" y="449" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">--mode rpc</text>
+  <text x="440" y="465" text-anchor="middle" font-size="10" fill="#64748b">程序化对话框调试</text>
+
+  <!-- Right Panel: Verification & Packaging -->
+  <rect x="576" y="96" width="510" height="414" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/>
+  <text x="600" y="128" font-size="15.5" font-weight="700" fill="#0f172a">B. 确定性测试、防御与打包晋级（工程化）</text>
+
+  <!-- Layer 1: Faux provider tests -->
+  <rect x="604" y="150" width="454" height="90" rx="9" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.7"/>
+  <text x="624" y="176" font-size="13.5" font-weight="700" fill="#0f766e">① 离线确定性单测（禁止真实 API / 付费 Token）</text>
+  <text x="624" y="198" font-size="12" fill="#115e59">createHarness({ extensionFactories }) + fauxAssistantMessage</text>
+  <text x="624" y="218" font-size="11.5" fill="#475569">断言工具注册、钩子事件与状态迁移；单文件 vitest --run 毫秒级验证</text>
+
+  <path d="M831 240 L831 262" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow-slate)"/>
+
+  <!-- Layer 2: 4 runtime traps -->
+  <rect x="604" y="264" width="454" height="126" rx="9" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/>
+  <text x="624" y="289" font-size="13.5" font-weight="700" fill="#991b1b">② 上线前必查：四大运行时陷阱防御</text>
+
+  <rect x="620" y="302" width="204" height="36" rx="6" fill="#ffffff" stroke="#fca5a5"/>
+  <text x="722" y="324" text-anchor="middle" font-size="11.5" font-weight="600" fill="#7f1d1d">过期 ctx → 写入 withSession</text>
+
+  <rect x="838" y="302" width="204" height="36" rx="6" fill="#ffffff" stroke="#fca5a5"/>
+  <text x="940" y="324" text-anchor="middle" font-size="11.5" font-weight="600" fill="#7f1d1d">tool_call 抛错 → fail-closed 阻断</text>
+
+  <rect x="620" y="346" width="204" height="34" rx="6" fill="#ffffff" stroke="#fca5a5"/>
+  <text x="722" y="367" text-anchor="middle" font-size="11.5" font-weight="600" fill="#7f1d1d">同名冲突 → 加业务前缀区分</text>
+
+  <rect x="838" y="346" width="204" height="34" rx="6" fill="#ffffff" stroke="#fca5a5"/>
+  <text x="940" y="367" text-anchor="middle" font-size="11.5" font-weight="600" fill="#7f1d1d">宿主 5 包 → 仅写 peerDeps "*"</text>
+
+  <path d="M831 390 L831 412" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#arrow-slate)"/>
+
+  <!-- Layer 3: Promotion paths -->
+  <rect x="604" y="414" width="454" height="74" rx="9" fill="#edf5ff" stroke="#0284c7" stroke-width="1.6"/>
+  <text x="624" y="438" font-size="13" font-weight="700" fill="#0369a1">③ 按作用域落盘就位</text>
+
+  <rect x="620" y="447" width="136" height="30" rx="5" fill="#ffffff" stroke="#7dd3fc"/>
+  <text x="688" y="467" text-anchor="middle" font-size="11" font-weight="600" fill="#0369a1">.pi/extensions/</text>
+
+  <rect x="766" y="447" width="142" height="30" rx="5" fill="#ffffff" stroke="#7dd3fc"/>
+  <text x="837" y="467" text-anchor="middle" font-size="11" font-weight="600" fill="#0369a1">~/.pi/agent/extensions/</text>
+
+  <rect x="918" y="447" width="124" height="30" rx="5" fill="#0284c7"/>
+  <text x="980" y="467" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">Pi Package</text>
+</svg>

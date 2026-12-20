@@ -1,6 +1,24 @@
-# 篇三:最小组装——让"启动 pi 就能干活"的现成件(v2,经 2026-09 深挖修订)
+# 篇三：最小组装——让“启动 pi 就能干活”的现成件
 
-> 直答:**pi 的"组装"全部是文件,不是配置界面**——把东西放到 pi 会扫描的位置,下次启动自动生效。而本机审计([04 篇](04_local_audit.md))显示:你缺的件大部分**已经在你硬盘上**(37 个 Claude Code 技能、整库的 mattpocock/skills、两本自建手册),只是没接进 pi 的扫描路径。所以组装分三层,从"接线"开始,而不是从"手写"开始。
+## 先别急着手写模板
+
+很多用户给 pi 做初始化时，第一反应是到处抄一套 `prompts/` 和 `skills/`，结果要么重复造了硬盘上已经有的技能，要么一上来把所有推荐包全装上、把启动上下文撑爆。
+
+**pi 的“组装”全部是文件，不是配置界面**——把东西放进扫描路径，下次启动自动生效。而本机审计（[04 篇](04_local_audit.md)）显示：你缺的件大部分**已经在你硬盘上**（37 个 Claude Code 技能、整库的 mattpocock/skills、两本自建手册），只是没接进 pi 的扫描路径。所以组装按 Layer 0 → Layer 3 渐进推进，从“接线”开始。
+
+![Pi 渐进式装配路径：Layer 0 到 Layer 3](figures/philosophy-to-config.svg)
+
+## 三条核心判断
+
+- **第一层优先接线，零手写**：十分钟内挂载 `~/.claude/skills` 或用 `npx skills add ... --agent pi -g` 接入，再补 5–10 行全局 `~/.pi/agent/AGENTS.md`。
+- **第二层按场景挑包，别一次全装**：`builtin:mcp` 自 `v1.0.0` 基线起已内置（读取 `mcp.json`），仅需替代 `/mcp` 时再装 `pi-mcp-adapter`；方法论包别叠两套纪律。
+- **第三层 `starter-kit/` 是零依赖兜底**：没接外部技能库时直接拷贝到项目根并按项目改造；本仓库 `.pi/` 则是成熟活例参考。
+
+> 下面是 pi 启动时扫描的三层文件系统、三层组装命令、自建手册入口与本仓库活例对照表（v2，经 2026-09 深挖修订）。
+
+---
+
+## 深水区：文件系统、三层组装命令与成熟活例
 
 ## pi 启动时"看到"的文件系统
 
@@ -42,7 +60,7 @@ npx skills add mattpocock/skills --agent pi -g
 
 ## 第二层:按场景装包(不要一次全装,货号见 [05 篇](05_package_ecosystem.md))
 
-> 注：Pi 自 `v1.0.0` 起已内置 MCP 支持（`builtin:mcp`，读取 `~/.pi/agent/mcp.json` 与 `.pi/mcp.json`，可通过 `pi mcp add` 或会话内 `/mcp` 管理）；仅在希望用第三方 `/mcp` 扩展替代内置实现（如复用既有 `.mcp.json`）时再按需选装 `pi-mcp-adapter`（安装后会接管 `/mcp` 并替代内置 `mcp.json` 加载）。
+> 注：Pi 自 `v1.0.0` 基线起已内置 MCP 支持（`builtin:mcp`，读取 `~/.pi/agent/mcp.json` 与 `.pi/mcp.json`，可通过 `pi mcp add` 或会话内 `/mcp` 管理）；仅在希望用第三方 `/mcp` 扩展替代内置实现（如复用既有 `.mcp.json`）时再按需选装 `pi-mcp-adapter`（安装后会接管 `/mcp` 并替代内置 `mcp.json` 加载）。
 
 ```bash
 # 开发栈(按需挑)

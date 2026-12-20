@@ -1,8 +1,19 @@
 # 工程化、自动化测试与防坑避险
 
-当扩展从临时脚本走向生产维护时，必须解决**自动化测试**、**运行时陷阱防范**与**包化分发（Package）**三大工程命题。
+临时脚本在本地跑通往往很容易，真正让扩展在生产里崩盘的是四类运行时暗礁：**在测试里调真实大模型导致闪烁**、**会话替换后继续使用过期 `ctx`**、**`tool_call` 抛异常触发静默误判**，以及 **把宿主 5 个包误打包进 `dependencies`**。本篇把自动化测试夹具、四大陷阱防御与 Pi Package 打包规范一次对齐。
+
+![Pi 扩展的三秒开发循环与离线测试晋级路径](figures/first-ext-dev-loop.svg)
+
+**先记住 4 个核心判断**：
+
+- **测试绝不调真实 API / 消耗付费 Token**：仓库内用 `createHarness` + `fauxAssistantMessage`（外部包用 SDK `createAgentSession` + `registerFauxProvider`）做离线确定性断言。
+- **区分会话替换与 `/tree`**：`newSession()` / `fork()` / `switchSession()` / `reload()` 会触发 `invalidate()` 使旧 `ctx` 抛出普通 `Error`（后续操作必须放进 `withSession`）；而 `/tree` 在同一运行时内跳转分支，不会使 `ctx` 过期。
+- **`tool_call` 与 `user_bash` 都是 fail-closed**：未捕获异常会被当成阻断返回 `isError: true`，不要靠抛异常做正常控制流；预期拦截显式返回 `{ block: true, reason }`。
+- **宿主 5 包只写 `peerDependencies: "*"`**：`@earendil-works/pi-coding-agent`、`@earendil-works/pi-agent-core`、`@earendil-works/pi-ai`、`@earendil-works/pi-tui`、`typebox` 绝不放进 `dependencies` 或打包进产物。
 
 ---
+
+## 深水区：测试夹具、四大运行时陷阱与打包规范
 
 ## 一、自动化测试：使用 Harness 与 Faux Provider
 

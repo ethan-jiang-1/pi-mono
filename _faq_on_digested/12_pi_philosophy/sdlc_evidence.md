@@ -1,5 +1,20 @@
 # Pi SDLC 证据账本：需求准入、实施、质量、供应链与发布恢复
 
+工程口号和真实门禁之间常常隔着巨大的执行落差——比如把本地 `pre-commit` 当成 CI 必过项，或者把 `release` 脚本的失败恢复误读为“全局回滚”。本账本严格区分**文档宣称**、**代码自动执行**与**审阅推断**，完整还原 Pi 的软件开发生命周期闭环。
+
+![Pi 理念五支柱与五份专题证据映射图](figures/pi-philosophy-pillars.svg)
+
+**先记住 4 个核心判断**：
+
+- **准入 gate 只拦贡献资格、只在 `opened` 触发**：`issue-gate.yml` 与 `pr-gate.yml` 不检查技术可行性也不跑 `npm run check`；`lgtm` 不代表代码质量批准。
+- **`npm run check` 是 9 步静态与图门禁，不是全量测试**：依次覆盖 Biome、exact pin、runtime-deps、ts-imports、entry-graphs、install-lock、根 tsc、examples tsc 与 browser smoke。
+- **供应链控制分层且保留明确豁免面**：直接 registry 依赖（含内部包）exact pin、lockfile integrity、`--ignore-scripts`、allowlist（当前仅 `protobufjs@7.6.6`）与逐包 pack 消费端验证各自负责不同风险；`PI_ALLOW_LOCKFILE_CHANGE` 是有意的人工豁免。
+- **代码发布与模型目录数据发布是两条独立链**：`publish-model-catalog.yml` 按 SHA-256 revision 独立验证并发布，不由普通 `npm run check` 或 `npm test` 触发。
+
+---
+
+## 深水区：八节完整 SDLC 静态证据与触发边界
+
 ## 0. 范围、证据等级与阅读边界
 
 - **核对基线**：初稿核对自 `0834f00835992629a6f84d9498e7ea427049981c`，现已全量对齐本目录统一基线（见 [`_evidence/corpus.json`](../_evidence/corpus.json) 与 [目录索引](../README.md)）。本文只使用仓库内文档、工作流、脚本、清单和测试代码；不把 `_digested/` 的二手分析当作事实来源，也不推断作者未写出的意图。

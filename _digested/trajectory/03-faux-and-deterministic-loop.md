@@ -1,5 +1,21 @@
 # 03 · 确定性：faux provider 的表达力全表
 
+用真实模型测 Agent 循环，慢、烧钱、还会因为服务端抖动让 CI 无缘无故翻红；但用简陋的 `mock()` 返回死字符串，又测不到增量工具参数解析、流中途取消、延迟轮询与失败重试。
+
+Pi 的做法是在 `packages/ai/src/providers/faux.ts`（736 行）内置一个**零生产妥协的确定性假模型内核**：它实现完整 Provider 接口、复用同源的流式参数解析器，并把四类难测失败做成了一等 API。
+
+![Model-Visible 不变量与 Faux 确定性闭环](figures/faux-deterministic-loop.svg)
+
+**核心判断与边界**：
+- **动态工厂能看真实上下文**：`FauxResponseStep` 既支持静态 `AssistantMessage`，也支持接收 `(context, streamOptions, state, model)` 的闭包，用 `state.callCount` 两行就能写多轮分支与“前 N 次失败第 N+1 次成功”。
+- **工具参数流与真实 Provider 同源**：`streamWithDeltas()` 直接调用 `ToolCallArgumentsStream` 逐块生长 `partial.content[index].arguments`，UI 层和预览消费者看到的是真实增量对象而非一次性终态。
+- **失败注入一等原生，但剧本全靠手写**：请求前 throw、接受后部分流加 `error`/`aborted`、`AbortSignal` 逐块取消、`deferred` 挂起/轮询/取消、队列耗尽响亮报错全部内置；代价是没有“从真实录制推导”的默认来源。
+- **明确边界**：faux 绕过了各 API 适配器的请求序列化与 SSE 解析，usage 也只是估算值，不用于成本断言或协议层验证。
+
+---
+
+## 深水区：能力分层、失败注入全表与 Harness 接线面
+
 ## 一句话
 
 **轨迹的另一头是模型。Pi 让模型在测试里变成一个 736 行的确定性内核（faux provider）：剧本化的响应、能读真实上下文的动态工厂、与真实 provider 同源的增量流式解析、以及完整的一族失败注入。** 本篇是 [test-strategy/03](../test-strategy/03-faux-provider-and-harness.md)（驱动机制）的姊妹篇：那篇讲“怎么驱动循环”，本篇讲“这个假模型**能表达什么、不能表达什么**”——这决定了下一篇录制回放的覆盖面。

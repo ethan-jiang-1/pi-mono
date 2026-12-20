@@ -1,5 +1,26 @@
 # apps/p4：旗舰产品线（p4 + p4-mac + p4-windows）
 
+## 为什么值得先花 30 秒看清这张图
+
+如果你是冲着 `coding-agent` CLI 进的这个仓库，很容易误判全仓重心。实际上，仓内规模最大、演进最快的现役产品线是 **`apps/p4` 家族**——它在尝试解一个更棘手的工程题：**一个人一台本机常驻 server，怎么同时跑几十个可热重载插件、让每个活跃 session 进程隔离又控住内存（≤ 55 MiB USS）、还让浏览器与双原生桌面壳共用一套权限与 UI 契约？**
+
+答案是极简 **Base**（改了必须重启）+ **31 个 Chord 插件**（`p4 apply` 热重载）+ **Things 统一权限世界**。先看下面这张拓扑图，再决定你要往哪一层深潜。
+
+![apps/p4 进程拓扑与 Base / Plugin 热更新边界](figures/p4-process-topology.svg)
+
+## 先记住四条反直觉的边界
+
+- **仓内主力不在 `packages/coding-agent`，而在 `apps/p4`**：`apps/p4` + `p4-mac` + `p4-windows` 非测试核心源码约 166.8k 行（含 `p4-mac/scripts/` 约 168.8k），且位于根 `npm run check` 与 `test.sh` 之外，有自己独立的门禁（`cd apps/p4 && npm run check` / `npm test`）。
+- **本机控制通道不走 HTTP、不传 token**：`p4 CLI` 直接走 `0700` 私有目录下的 POSIX Unix socket（OS 用户即信任边界）；正因为 Windows Named Pipe 默认同机多用户可达（**ERNDL-1059**），`apps/p4-windows` 走远程 Pi 优先路线。
+- **插件之间互不直接 `import` 内部代码**：`server.ts` / `worker.ts` / `web.tsx` 只允许导入 `@earendil-works/p4/v1*` 版本化入口；宿主单例（改需 restart）和按拷贝打入的插件契约（改即 live reload）在构建期就被测试钉死。
+- **多插件应用的 ACL 与缓存只实现一次**：插件把领域对象申报为 Kind，统一挂载到 `pi.things`——不自己写权限检查，也不各自维护列表缓存。
+
+> 下面是完整的技术深水区（运行时硬要求、目录安全不变量、Base 分工、Things 管线、31 插件全表、原生壳对比与 12 条测试铁律）。历史原型 p2 与已删 p3 见 [`./apps-p2-legacy.md`](./apps-p2-legacy.md)。
+
+---
+
+## 深水区：完整架构与工程契约
+
 `apps/p4` 家族（`apps/p4` + `apps/p4-mac` + `apps/p4-windows`）是仓库内规模最大的应用产品线，非测试核心源码合计约 166.8k 行（含 `apps/p4-mac/scripts/` 约 168.8k 行；其中 `apps/p4` 含 2,287 个跟踪文件、2,174 个 `.ts/.tsx` 文件、`src/` + `plugins/` 非测试 TS/TSX 约 153.9k 行；`apps/p4-mac` 167 个文件，`App/` + `PiKit/Package.swift` + `PiKit/Sources/` 非测试 Swift 6,075 行，计入 `scripts/*.{swift,ts}` 为 8,055 行，明确不含 `PiKit/Tests/` 10,615 行测试；`apps/p4-windows` 161 个文件，`Pi.Core/` + `Pi/` 非测试 C# 约 6.9k 行）。它也是 `packages/chord`（v2）、`packages/durable`、`packages/env` 与 `packages/mcp` 共同汇聚的目标应用实现（[target-api](../../apps/p4/docs/target-api.md)）。
 
 > `apps/*` 虽在根 `package.json` 的 `workspaces` 中，但属于 `private` 应用，不计入 12 个 `packages/*` 包（11 个公开发布）；同时 `apps/p4` 位于根 `npm run check` 与根 `test.sh` 之外，拥有独立检查与测试入口（`cd apps/p4 && npm run check` / `npm test`）。历史上的 p3 与现役原型 p2 见 [`./apps-p2-legacy.md`](./apps-p2-legacy.md)。
@@ -102,6 +123,8 @@ Things 层作为核心 facet `pi.things` 运行在 base 内（Server 端与 Page
 4. **World（内存权限与视图引擎）**：由 `ThingsStore` 独占持有的内存态投影，基于 Chord **cached tables**（仅保留 `archivedAt === 0` 的活跃行与规则索引）实时维护，承载准入、列表与路径解析。
 
 ### 写入与发布管线（`store.ts` -> `checks.ts` -> `access-rules.ts` -> `world.ts`）
+
+![Things 写入与内存 World 发布四步管线](figures/p4-things-write-pipeline.svg)
 
 ```text
 caller write (Things / Workspace / People / Group)

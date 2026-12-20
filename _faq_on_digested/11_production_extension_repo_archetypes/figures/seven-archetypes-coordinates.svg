@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="600" viewBox="0 0 1120 600" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">七大头部生产 Pi 扩展的定性能力坐标图</title>
+  <desc id="desc">依据本专题 01–07 案与 2026-09 月下载量快照，在“作用面位置（会话内到跨进程/外部系统）”与“控制介入强度（被动能力扩展到主动拦截熔断）”二维定性平面上标示七个第三方 npm 扩展的定位，并总结四大共性工程启示。</desc>
+
+  <rect width="1120" height="600" rx="12" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <text x="560" y="40" text-anchor="middle" font-size="22" font-weight="700" fill="#0f172a">七大头部生产扩展的定性能力坐标（外部快照档案 01–07）</text>
+  <text x="560" y="65" text-anchor="middle" font-size="12.5" fill="#475569">位置表示核心职责侧重（非定量打分）；气泡大小对应 2026-09 npm 月下载量快照</text>
+
+  <!-- Chart frame -->
+  <rect x="76" y="88" width="1006" height="398" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/>
+
+  <!-- Quadrant subtle tints -->
+  <rect x="77" y="89" width="502" height="198" rx="11" fill="#fef2f2" opacity="0.38"/>
+  <rect x="579" y="89" width="502" height="198" rx="11" fill="#fffbeb" opacity="0.45"/>
+  <rect x="77" y="287" width="502" height="198" rx="11" fill="#f5f3ff" opacity="0.38"/>
+  <rect x="579" y="287" width="502" height="198" rx="11" fill="#edf5ff" opacity="0.42"/>
+
+  <!-- Crosshair dashed axes -->
+  <line x1="579" y1="98" x2="579" y2="476" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="5 5"/>
+  <line x1="88" y1="287" x2="1070" y2="287" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="5 5"/>
+
+  <!-- Quadrant corner labels -->
+  <text x="96" y="112" font-size="11.5" font-weight="700" fill="#991b1b" opacity="0.88">会话内守卫与审查门禁</text>
+  <text x="1062" y="112" text-anchor="end" font-size="11.5" font-weight="700" fill="#92400e" opacity="0.88">外部 / 跨进程受控编排</text>
+  <text x="96" y="473" font-size="11.5" font-weight="700" fill="#5b21b6" opacity="0.88">会话内呈现与状态持久化</text>
+  <text x="1062" y="473" text-anchor="end" font-size="11.5" font-weight="700" fill="#0369a1" opacity="0.88">外部协议与信息能力接入</text>
+
+  <!-- Axis titles -->
+  <text x="42" y="287" text-anchor="middle" font-size="12.5" font-weight="700" fill="#334155" transform="rotate(-90 42 287)">← 被动能力扩展　　控制介入强度　　主动拦截熔断 →</text>
+  <text x="579" y="510" text-anchor="middle" font-size="12.5" font-weight="700" fill="#334155">← 会话内 / 人机交互　　　　　　　作用面位置（核心职责侧重）　　　　　　　外部协议 / 跨进程 →</text>
+
+  <!-- Plot 07: @plannotator/pi-extension (58K) - top-left -->
+  <circle cx="206" cy="172" r="21" fill="#dc2626" fill-opacity="0.16" stroke="#dc2626" stroke-width="2"/>
+  <circle cx="206" cy="172" r="4.5" fill="#dc2626"/>
+  <rect x="88" y="200" width="236" height="44" rx="7" fill="#ffffff" stroke="#fca5a5" stroke-width="1.3"/>
+  <text x="206" y="218" text-anchor="middle" font-size="11.8" font-weight="700" fill="#991b1b">07 · @plannotator/pi-extension</text>
+  <text x="206" y="235" text-anchor="middle" font-size="10.6" fill="#475569">58K/月 · 写源码熔断 · 尾注保 KV Cache</text>
+
+  <!-- Plot 06: pi-lens (75K) - upper-center-left -->
+  <circle cx="446" cy="158" r="24" fill="#0f766e" fill-opacity="0.16" stroke="#0f766e" stroke-width="2"/>
+  <circle cx="446" cy="158" r="4.8" fill="#0f766e"/>
+  <rect x="336" y="190" width="220" height="44" rx="7" fill="#ffffff" stroke="#5eead4" stroke-width="1.3"/>
+  <text x="446" y="208" text-anchor="middle" font-size="11.8" font-weight="700" fill="#0f766e">06 · pi-lens</text>
+  <text x="446" y="225" text-anchor="middle" font-size="10.6" fill="#475569">75K/月 · Read-Guard · 诚实标签</text>
+
+  <!-- Plot 04: @juicesharp/rpiv-* (300K+) - bottom-left -->
+  <circle cx="264" cy="364" r="31" fill="#6d28d9" fill-opacity="0.15" stroke="#6d28d9" stroke-width="2"/>
+  <circle cx="264" cy="364" r="5" fill="#6d28d9"/>
+  <rect x="142" y="403" width="244" height="44" rx="7" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.3"/>
+  <text x="264" y="421" text-anchor="middle" font-size="11.8" font-weight="700" fill="#5b21b6">04 · @juicesharp/rpiv-*</text>
+  <text x="264" y="438" text-anchor="middle" font-size="10.6" fill="#475569">300K+/月 · TUI 覆盖层 · 分支归约状态</text>
+
+  <!-- Plot 02: pi-subagents (412K) - top-right -->
+  <circle cx="858" cy="144" r="33" fill="#b45309" fill-opacity="0.15" stroke="#b45309" stroke-width="2"/>
+  <circle cx="858" cy="144" r="5.2" fill="#b45309"/>
+  <rect x="728" y="183" width="260" height="44" rx="7" fill="#ffffff" stroke="#fcd34d" stroke-width="1.3"/>
+  <text x="858" y="201" text-anchor="middle" font-size="11.8" font-weight="700" fill="#92400e">02 · pi-subagents</text>
+  <text x="858" y="218" text-anchor="middle" font-size="10.6" fill="#475569">412K/月 · Worktree 隔离 · 防 Fork 炸弹</text>
+
+  <!-- Plot 05: pi-background-tasks (108K) - mid-right (strictly below 02 box y=227) -->
+  <circle cx="696" cy="257" r="22" fill="#b45309" fill-opacity="0.13" stroke="#d97706" stroke-width="1.9"/>
+  <circle cx="696" cy="257" r="4.5" fill="#d97706"/>
+  <rect x="590" y="286" width="214" height="44" rx="7" fill="#ffffff" stroke="#fde68a" stroke-width="1.3"/>
+  <text x="697" y="304" text-anchor="middle" font-size="11.8" font-weight="700" fill="#92400e">05 · pi-background-tasks</text>
+  <text x="697" y="321" text-anchor="middle" font-size="10.6" fill="#475569">108K/月 · Pty 托管 · 双环异步通知</text>
+
+  <!-- Plot 03: pi-web-access (404K) - bottom-mid-right (strictly below 05 box y=330) -->
+  <circle cx="697" cy="371" r="28" fill="#0284c7" fill-opacity="0.14" stroke="#0369a1" stroke-width="2"/>
+  <circle cx="697" cy="371" r="4.8" fill="#0369a1"/>
+  <rect x="590" y="407" width="214" height="44" rx="7" fill="#ffffff" stroke="#bae6fd" stroke-width="1.3"/>
+  <text x="697" y="425" text-anchor="middle" font-size="11.8" font-weight="700" fill="#0369a1">03 · pi-web-access</text>
+  <text x="697" y="442" text-anchor="middle" font-size="10.6" fill="#475569">404K/月 · 10+ 引擎回退 · SSRF 防御</text>
+
+  <!-- Plot 01: pi-mcp-adapter (866K) - bottom-right largest -->
+  <circle cx="946" cy="336" r="41" fill="#0284c7" fill-opacity="0.14" stroke="#0284c7" stroke-width="2.2"/>
+  <circle cx="946" cy="336" r="5.8" fill="#0284c7"/>
+  <rect x="826" y="385" width="240" height="44" rx="7" fill="#ffffff" stroke="#7dd3fc" stroke-width="1.4"/>
+  <text x="946" y="403" text-anchor="middle" font-size="11.8" font-weight="700" fill="#0369a1">01 · pi-mcp-adapter</text>
+  <text x="946" y="420" text-anchor="middle" font-size="10.6" fill="#475569">866K/月 · MCP 懒加载 · Output-Guard</text>
+
+  <!-- Bottom strip: 4 shared production lessons -->
+  <rect x="76" y="524" width="1006" height="56" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="98" y="557" font-size="12.5" font-weight="700" fill="#0f172a">四大共性规律：</text>
+  <rect x="206" y="537" width="194" height="30" rx="6" fill="#f0fdfa"/>
+  <text x="303" y="557" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f766e">① 零 Token 确定性测试</text>
+  <rect x="412" y="537" width="196" height="30" rx="6" fill="#fef2f2"/>
+  <text x="510" y="557" text-anchor="middle" font-size="11.5" font-weight="600" fill="#991b1b">② 防御性 Agent 指令网关</text>
+  <rect x="620" y="537" width="198" height="30" rx="6" fill="#fffbeb"/>
+  <text x="719" y="557" text-anchor="middle" font-size="11.5" font-weight="600" fill="#92400e">③ 诚实标签与降级账本</text>
+  <rect x="830" y="537" width="234" height="30" rx="6" fill="#edf5ff"/>
+  <text x="947" y="557" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0369a1">④ KV Cache 保护 + 输出硬截断</text>
+</svg>

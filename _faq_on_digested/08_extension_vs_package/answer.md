@@ -1,8 +1,25 @@
 # 08 — Extension vs Package
 
-> 结论以当前源码为准（全局研究基线与版本台账见 [`../README.md`](../README.md)）。
->
-> 本篇是结论。**看不懂就直接看 [`examples.md`](examples.md)**——同一套机制用四个例子从头走一遍。
+## 先说最容易踩的两个坑
+
+很多写 pi 扩展或装包的人会被两篇并列文档（`extensions.md`、`packages.md`）和 `settings.json` 里两个并列的键（`extensions`、`packages`）绕晕：**把一个含 `extensions/`、`skills/`、`prompts/`、`themes/` 的本地目录写进 `settings.extensions`，结果 skills/prompts/themes 全没加载，甚至连扩展文件本身都扫不到。**
+
+原因只有一条：**pi 运行时里根本没有 package 对象**；`settings.packages` 与 `settings.extensions` 走的是两条完全不同的解析函数。结论以当前源码为准（全局研究基线与版本台账见 [`../README.md`](../README.md)）；**想直接看例子走一遍就跳转 [`examples.md`](examples.md)**。
+
+![Extension vs Package：三层概念与两条 settings 解析路径](figures/extension-vs-package-matrix.svg)
+
+## 四个核心判断
+
+- **三个词各指一层**：**Extension** 是运行时唯一执行的可执行模块/工厂对象；**Package** 是分发容器（0..N 个 extension + skills/prompts/themes）；**Source** 是配置里指向资源的声明记录。
+- **两键绝不互通**：只有进入 `resolvePackageSources()` 的源（`settings.packages` 与 CLI `-e` 非内置源）才会调用 `collectPackageResources()` 展开四类资源；`settings.extensions` 走 `resolveLocalEntries()`，绝不展开其余三类资源。
+- **唯一身份证是 `origin` 与 `source`**：`origin: "package"` 才是包资源（rank 4，低于本地 rank 0–3、高于内置 rank 5）；`source: "builtin"` 是内置扩展；仅含 `changelogPath`/gallery 预览字段的 `pi` 对象仍回落到约定目录扫描。
+- **普通 npm 库包 ≠ Pi Package**：如 `@earendil-works/pi-env` 没有 `pi` 字段与约定目录，走普通模块 `import`，对 `DefaultPackageManager` 不可见。
+
+> 下面是完整对照表、源码级四轮解析判据、四条具体 trace、常见误解纠正与官方特例说明。
+
+---
+
+## 深水区：对照表、源码判据与具体 trace
 
 ## 三个词各指一层
 

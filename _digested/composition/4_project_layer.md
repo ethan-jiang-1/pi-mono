@@ -1,5 +1,11 @@
 # 4. 项目层：`.pi/` 目录的组织
 
+项目 `.pi/` 目录同时承载 `prompts/`、`skills/` 和 `extensions/`，新手最常把流程全写成重扩展，或把需要钩子拦截的逻辑硬塞进 Markdown 模板。判断放哪个子目录，本质上只看一个两难：**这条能力是否需要运行期代码介入**。
+
+- **纯文本初始指令 → `prompts/`**：无控制流、无状态，执行 `/<命令>` 时才展开为输入文本。
+- **按需领域清单与配套脚本 → `skills/`**：启动时只挂目录摘要进 `<available_skills>`，正文按需 `read` 或 `/skill:<name>` 加载。
+- **事件钩子、UI、工具拦截或会话状态 → `extensions/`**：需过 project trust，用 TypeScript 工厂函数接入 `ExtensionAPI`（多数 50–200 行）。
+
 ## 用户问题
 
 项目 `.pi/` 目录可以放 prompts、extensions、skills。但它们之间的分工是什么？什么场景只用 prompt 就够了、什么场景需要 extension？什么时候该把东西从 `.pi/` 移到全局层、什么时候该提成包？

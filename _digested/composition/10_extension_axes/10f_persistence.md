@@ -1,5 +1,11 @@
 # 10f. 轴 6：会话内与分支持久化
 
+扩展状态如果只放内存变量，一遇 `/compact`、`/reload` 或 `--resume` 就归零；如果直接塞进对话消息，又会白白烧掉 LLM token 甚至污染分支历史。轴 6 解决的正是**“状态跟着会话分支存活，但不进模型上下文”**。
+
+- **两类零 prompt token 持久化入口**：`pi.appendEntry(customType, data)` 存 `CustomEntry`（如 plan-mode 进度、`codemode-store`），`pi.appendUsage()` 存 `UsageEntry` 汇总外部费用。
+- **重建时扫 `getBranch()` 而非 `getEntries()`**：确保 `/tree` 切分支和 `/fork` 时各自只看到本分支的状态，并在 `session_start` 与 `session_tree` 同步恢复。
+- **`/new` 不继承分支状态**：跨完全独立会话交接或需要人机共编辑的数据，仍应落盘到 Markdown 文件（如 `TODO.md` / `PROGRESS.md`）。
+
 ## 用户问题
 
 Agent 运行在树形会话文件（JSONL）里。如果扩展维护了内部状态（例如计划模式的待办进度、`codemode` 的 `store()` 键值或外部子代理调用的 token 费用），怎样让这些状态在 `/compact`、`/reload`、`/tree` 分支导航、`/fork` 和 `--resume` / `-c` 恢复后不丢失，又不污染发给 LLM 的上下文？

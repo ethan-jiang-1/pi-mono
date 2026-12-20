@@ -1,5 +1,11 @@
 # 7. Skill 设计
 
+把几十步的领域操作手册直接写进 `AGENTS.md` 会把常驻上下文撑爆；写进 `prompts/` 又必须由用户每次手动敲命令并全量展开。Skill 解决的就是这个两难：**常驻只付索引价，正文与配套脚本按需拉取，并保持跨 harness 可移植**。
+
+- **推送 vs 拉取**：prompt 是用户 `/命令` 推送固定指令；skill 启动只把 `name`/`description` 放进 `<available_skills>`，正文由模型按需 `read` 或用户 `/skill:<name>` 触发。
+- **推荐目录 + `SKILL.md` 形态**：可附带 `scripts/`、`references/`、`assets/`；缺少 `description` 不会被加载，加 `disable-model-invocation: true` 可限制仅显式调用。
+- **复用优于重造**：既可通过 `npx skills add` 安装，也可在 `settings.json` 直接挂载 `["~/.claude/skills"]` 零拷贝复用。
+
 ## 用户问题
 
 Skill 和 prompt template 有什么区别？为什么要有两种东西？什么时候该写 skill 而不是 prompt？

@@ -1,5 +1,21 @@
 # 09 — 协议合规证据锁与工程守卫：MCP Conformance、幽灵依赖防御与打包消费验证
 
+单测全绿远不等于可以发版。在 Monorepo Agent 仓库里，最贵的发布事故往往发生在单测通过之后：Workspace 软链接掩盖了漏写的运行时依赖、某个 barrel 导出把轻量函数拖成数十 MB 模块图、`.tgz` 发包漏文件导致用户安装即崩，或者一次局部修复悄悄破坏了 MCP 协议握手。
+
+Pi-mono 为此建立了一条**供应链守卫与契约证据锁**防线：静态期阻断幽灵依赖与模块图膨胀，协议期用四版本 `baseline.json` 锁定回归，发布期逐包隔离安装 `.tgz` 并校验原生二进制 SHA-256。
+
+![供应链证据锁与扩展仓 CI 矩阵](figures/extension-repo-ci-matrix.svg)
+
+**核心判断与边界**：
+- **模块图与安装锁是显式成本合同**：`check-entry-graphs.mjs` 对 5 个包、12 条声明入口设文件数硬上限；`install-lock` 对 `hasInstallScript` 实施双向 allowlist，新增或过期条目都会报错。
+- **MCP 合规基线不跳过已知缺口**：覆盖 `2025-03-26` 至 `2026-07-28` 四个协议版本，把已知未实现项记录进 `baseline.json`，做到回归、新失败、漏测三类零容忍，修好则强制更新基线锁住战果。
+- **源码测试替代不了发包冒烟**：11 个公开包各自独享一个隔离消费者目录安装真实 `.tgz`；`pi-env` 的 8 目标 Rust daemon 在部署与启动前强制核验 SHA-256 并在 6 OS runner 实测发布产物。
+- **一致性锁覆盖跨后端与跨 OS**：`storage-conformance.ts` 约束 5 个存储后端语义等价，`env-conformance.ts` 约束 Node 与 SSH `RemoteExecutionEnv` 行为一致；`npm-audit.yml` 与模型目录兼容检查作为独立调度补齐持续防线。
+
+---
+
+## 深水区：源码锚点、契约门禁与一致性套件全览
+
 > **源码锚点**：
 > - 协议合规基线测试：`packages/coding-agent/test/mcp-conformance/`（`run.ts`、`baseline.json`）
 > - CI 工作流配置：`.github/workflows/ci.yml`（`mcp-conformance` Job）、`.github/workflows/npm-audit.yml`、`.github/workflows/env.yml`、`.github/workflows/env-daemons.yml`

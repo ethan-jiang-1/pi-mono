@@ -1,5 +1,22 @@
 # _digested
 
+第一次打开 `pi-mono` 仓库，最容易踩的误判是把注意力全押在 `packages/coding-agent` CLI 上，却忽略仓库里另一套体量更大的多进程持久运行时。`pi-mono` 实际上由**两条并行技术栈**组成：一条是单机 CLI / SDK / RPC 栈，另一条是面向常驻服务与原生桌面壳的 `chord v2 + durable + pi-env → apps/p4` 栈。
+
+> **唯一基线声明**：pi-mono **`v1.10.0`（upstream tag `23b38e60d`；merge `2c30940e1`）**。机器提取的硬事实快照见 [`_evidence/repo-facts.v1.10.0.json`](_evidence/repo-facts.v1.10.0.json)。历轮同步流水见文末 [版本史](#版本史)。
+
+![pi-mono 全仓双技术栈全景：12 个包 + 5 个应用](figures/monorepo-dual-stack.svg)
+
+先记住四条反直觉的边界：
+
+- **`coding-agent` 不依赖 `chord` 和 `durable`**：它是独立的 CLI/TUI/RPC/SDK 栈，内置没有 HTTP server 集成路径——嵌入要么走进程内 SDK，要么走 JSONL 子进程 RPC。
+- **仓内现役主力不在 CLI，而在 `apps/p4` 家族**：`apps/p4` + `p4-mac` + `p4-windows` 非测试核心约 166.8k LOC（含 `p4-mac/scripts/` 约 168.8k）；`packages/chord`（87.3k LOC）也已超过 `packages/coding-agent`（81.1k LOC）。
+- **包边界不是约定，而是测试锁死的**：`packages/agent` 是 6 文件纯循环核（不含 session/harness/工具）；`packages/codemode` 零 pi 依赖（不依赖 `pi-schema`）；`packages/schema` 被仓内精确 6 个包依赖。
+- **“harness” 在仓内有四层含义**：下文单独列表拆解，阅读源码前先对齐词义以免跨目录串台。
+
+---
+
+## 深水区：全仓地图、阅读路径与门禁
+
 ## 这是什么
 
 `_digested/` 是 pi-mono 的“消化层”：它不替代源码、README 或正式 docs，而是把源码里分散的入口、协议、事件、Agent loop、跨进程运行时与产品应用层重新整理成更容易进入的心智模型。
@@ -13,8 +30,6 @@
 - 理念证据入口：[`composition/15_pi_philosophy_evidence_map.md`](composition/15_pi_philosophy_evidence_map.md)
 
 ## pi-mono 是什么
-
-> **唯一基线声明**：pi-mono **`v1.10.0`（upstream tag `23b38e60d`；merge `2c30940e1`）**。机器提取的硬事实快照见 [`_evidence/repo-facts.v1.10.0.json`](_evidence/repo-facts.v1.10.0.json)。历轮同步流水见文末 [版本史](#版本史)。
 
 pi-mono 在当前基线由**两条并行技术栈**组成（本消化层概括为 **library-first**，不代表官方跨版本 API 稳定性承诺）：
 

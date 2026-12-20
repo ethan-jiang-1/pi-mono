@@ -1,8 +1,23 @@
 # 10 — Pi 插件开发指南：按性质选型、正交轴拼装与工程落地
 
+在重型 Agent harness 里，“写一个插件”常被拆成一套自顶向下的层级梯子（Skill → Agent → Sub-agent → MCP），哪怕只是拦截一条危险命令也要走完整脚手架。Pi 反其道而行之：**核心只保留最小 loop 和 8 个原子内置工具（默认激活 4 个）**，你想做的功能属于哪种诉求性质，就向既定接缝挂载哪几条正交轴，其余一切不碰。
+
+![Pi 扩展六类诉求性质与正交轴选型决策树](figures/extension-paradigms-decision.svg)
+
+**先记住 4 个核心判断**：
+
+- **能零代码就别写 TS**：静态 SOP 与审查清单写 `SKILL.md`，不要用钩子改写 `systemPrompt`；但注意 `allowed-tools` 会被 Pi 解析并忽略，硬性权限控制必须用扩展实现。
+- **硬拦截必须在宿主层 fail-closed**：安全守卫挂在 `tool_call` / `input` 返回 `{ block: true }`，绝不能指望模型自觉调用“安全检查工具”。
+- **跨分支工作流必须扫 `getBranch()`**：仅在 `session_start` 扫描 `getEntries()` 会导致 `/tree` 跳转后出现跨分支幽灵状态；必须同时监听 `session_start` 与 `session_tree`。
+- **绝不整段覆写 `systemPrompt`**：动态规则通过 `event.systemPromptOptions.sections` 增量注入，避免击穿 KV Prompt Cache。
+
 > 结论以当前源码为准（全局研究基线与版本台账见 [`../README.md`](../README.md)）。
 
-## 一、核心结论：扩展是"正交动作的组合"，不是"单一继承树"
+---
+
+## 深水区：选型矩阵、三问裁决与扩展面参考
+
+### 一、核心结论：扩展是"正交动作的组合"，不是"单一继承树"
 
 在 DeerFlow 等重型 harness 中，"开发 Flow"通常是自顶向下的层级梯子（Skill -> Agent -> Sub-agent -> MCP）。
 但在 Pi 的极简核哲学（Minimal Core）下：

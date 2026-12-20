@@ -1,5 +1,21 @@
 # 06 · 会话平面：append-only 树、分支与恢复
 
+编排会话一旦要支持重试、改道、回滚到某一步，如果底层是可变线性数组，改写历史就会破坏审计与派生状态；反过来，如果把 todo、plan 进度等状态另存一份外部文件，分支一分叉两边立刻失同步。
+
+Pi 的会话平面是 `SessionManager` 管理的 **append-only JSONL 树**：历史不可变，“当前进度”只是可移动的 `leaf` 指针。所有派生状态都从当前分支重新折叠，但内存队列、工作区文件改动与并发进程写入必须划清边界。
+
+![会话平面边界与状态隔离](figures/session-plane-isolation.svg)
+
+**核心判断与边界**：
+- **改道与回滚只是移动 `leaf` 指针**：每个条目带 `id` / `parentId`，分支不修改历史；`todo` 存 `toolResult.details`、`plan-mode` 重扫 `[DONE:n]`，因此分支后编排状态自动正确。
+- **恢复重建事实层，不复活运行态**：`open()` / `continueRecent` / 终端 OSC 7577 续跑重放树和扩展条目，但未投递的 `steer` / `followUp` 内存队列与进行中的 run 不会复活。
+- **树是指针级回滚，不是文件回滚**：分支不会撤销 cwd 工作区里的文件修改（需 `git-checkpoint` 等扩展）；且时间平面由人驱动，没有 wall-clock 触发器或 idle 续轮器。
+- **单进程单例与隔离演进**：同一会话文件不支持双进程同写；子代理默认 `--no-session` 不写父树（只回流工具结果），多会话并行与崩溃恢复需走 SDK 多实例或 durable session。
+
+---
+
+## 深水区：树结构语义、恢复机制与输入队列入口
+
 pi 的编排时间平面是**会话文件**：`SessionManager` 把会话存成 append-only 的 JSONL 树。这一页只讲它作为编排原语的四个事实：树结构、分支语义、状态重建惯例，以及 steer / followUp 的用户入口。压缩与 memory 的机制细节归 [`agent/03-Memory/`](../agent/03-Memory/)，轨迹不变量与 JSONL 条目解剖归 [`trajectory/`](../trajectory/)。
 
 ## 为什么是这个形状：设计考量

@@ -1,5 +1,11 @@
 # 10g. 轴 7：注册模型提供商、虚拟模型与 MCP 服务器
 
+静态兼容端点写在 `models.json` / `mcp.json` 最省心，但碰到企业动态刷新目录、自定义 `/login` OAuth、按轮次/成本动态路由，或者随扩展包捆绑 MCP 服务时，纯 JSON 配置就表达不了了。轴 7 的核心两难是**什么时候留在声明式配置，什么时候升格到扩展注册**。
+
+- **`pi.registerProvider()` 有两种粒度**：只传 `baseUrl`/`headers` 可重定向内置 provider 并继承模型目录；传完整 `Provider` 或 `models` 时注意 `rank` 跨全 provider 共享排序、`label` 参与搜索匹配。
+- **`pi.registerVirtualModel()` 分离选择态与派发态**：单条虚拟模型按请求动态选物理模型，并保留分支级路由 `state` 供重放与费用记账。
+- **`pi.registerMcpServer()` 不落盘且低于 `mcp.json`**：校验底层已统一到 `@earendil-works/pi-schema`；同名服务器以 `mcp.json` 为准，独立 `pi mcp` CLI 不加载扩展。
+
 ## 用户问题
 
 Pi 内置了主流模型提供商和内置 MCP 支持，但如果企业内部有自定义模型网关、私有协议后端、按任务动态选模型的路由器，或者需要随扩展一起动态注册 MCP 服务器，该怎么接入？什么时候用配置文件（`models.json` / `mcp.json`），什么时候写扩展？

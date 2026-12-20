@@ -1,5 +1,22 @@
 # 02 进阶：架构、协议和设计原理
 
+把 SDK 或 RPC 跑通并不难，难的是上线后踩到**默认装配差异与边界契约**：为什么直接调 `createAgentSession()` 没有 `codemode` 或 `mcp`？为什么 RPC 解析器不能用 Node `readline`？为什么权限拦截没有内建 HTTP 审批端点？
+
+这张图把 Track 1 宿主的依赖注入、CLI 与 SDK 的内置扩展挂载差异、运行期治理和有序关机放在同一屏，帮你先把边界对齐。
+
+![高阶宿主装配：多会话生命周期、注入点与内置扩展挂载差异](figures/integration-advanced-lifecycle.svg)
+
+## 先记住四条设计判断
+
+- **library-first 是刻意取舍**：Track 1 把状态与生命周期交给宿主（零序列化、好断点、可嵌 IDE/Electron），代价是没有内建 HTTP server 与多租户认证；跨语言与隔离由 RPC 子进程补齐。
+- **JSONL 协议必须按 LF-only 成帧**：刻意不用 Node `readline`（会把 JSON 字符串内合法的 `U+2028` / `U+2029` 当换行），stdout 只放四类顶层记录并遵守背压，诊断全走 stderr。
+- **权限是 hook-based，不是内置弹窗**：内核层 `beforeToolCall` / `afterToolCall`、扩展层 `tool_call`（`user_bash` fail-closed）、Durable 层 `beforeTool` 可持久挂起等待 `harness.signal()`。
+- **SDK 与 CLI 的默认扩展与关机语义要显式对齐**：CLI 默认挂载 `codemode`/`tool_search`/`mcp`/`llama`，SDK 需手动注册并 `bindExtensions({})`；关机优先走 stdin EOF / `SIGTERM` / `runtime.dispose()` 以等待 OAuth 刷新落盘。
+
+---
+
+## 深水区：12 包分层、33 个 RPC 命令与权限模型
+
 ## 前提
 
 读完 [`01-start-here.md`](01-start-here.md)，你已经知道 pi-mono 提供 Track 1（`pi-coding-agent` SDK / RPC）与 Track 2（`pi-durable` + `pi-env` + `chord` v2）两条嵌入路线。本文讲它**为什么**这样分层，以及 RPC 协议、远程执行与权限模型的设计取舍。

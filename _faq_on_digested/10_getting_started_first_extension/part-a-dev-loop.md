@@ -1,11 +1,21 @@
 # Part A：零仪式极速开发循环
 
-在很多框架中，开发一个插件需要配置 `tsconfig.json`、设置打包工具（Rollup / Webpack）、配置本地软链（`npm link`）并反复重启进程。
+多数框架开发插件的第一道门槛不是业务逻辑，而是仪式感：`tsconfig.json`、打包器、`npm link`、改一行重启一次进程。在 Pi 里，**一个导出了默认工厂函数的 `.ts` 文件就是合法扩展**——内置 `jiti` 加载器直接执行源码，配合 `-e` 与 `/reload` 可以把“改代码 → 验效果”压到 3 秒内，且不丢失当前会话上下文。
 
-**在 Pi 中，扩展开发是"零仪式"的**：
-Pi 内置了基于 `jiti` 的实时 TypeScript 模块加载器（见 `packages/coding-agent/src/core/extensions/loader.ts`），支持直接加载未编译的 `.ts` 源码，并通过宿主虚拟模块 / 别名自动映射 Pi 核心包与 `typebox`，配合 `/reload` 实现运行时热重载。
+![Pi 扩展的三秒开发循环与离线测试晋级路径](figures/first-ext-dev-loop.svg)
+
+**先记住 4 个核心判断**：
+
+- **零编译不等于可以顶层起长资源**：工厂函数在 `--list-models` 等非会话命令中也会执行；定时器、子进程、Socket 必须延到 `session_start` 启动并在 `session_shutdown` 幂等清理。
+- **`/reload` 会让旧运行时硬失效**：Pi 先发 `session_shutdown` 并调用 `oldRunner.invalidate()`，再清缓存重执行工厂，但当前对话分支完整保留。
+- **Pi 没有全局调试开关 env**：排查依靠 `--no-extensions`（隔离冲突）、`--mode json -p`（观测工具流）、`--mode rpc`（程序化对话框调试）与 `provider-payload.ts` 等官方扩展。
+- **TUI 下禁止 `console.log` / `console.error`**：交互模式下直接写 stdout/stderr 会破坏画面；非交互 `json`/`rpc` 模式下则应把临时日志写到 stderr 或本地文件。
 
 ---
+
+## 深水区：最小工厂、热重载细节与排障手段
+
+Pi 内置了基于 `jiti` 的实时 TypeScript 模块加载器（见 `packages/coding-agent/src/core/extensions/loader.ts`），支持直接加载未编译的 `.ts` 源码，并通过宿主虚拟模块 / 别名自动映射 Pi 核心包与 `typebox`，配合 `/reload` 实现运行时热重载。
 
 ## 1. 核心心智：无需编译，一个 `.ts` 即插件
 

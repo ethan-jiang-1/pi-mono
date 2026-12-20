@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="600" viewBox="0 0 1120 600" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">Pi 能力地图：极简默认核、四种交互轨与可扩展生长口</title>
+  <desc id="desc">展示 Pi 默认最小内核（4 个激活工具、按需 builtin:mcp 与会话树），中间四种运行与嵌入轨道（交互 TUI、Print 管道、JSONL/RPC、SDK），右侧四条生长口（文档与技能、41 事件扩展、Package 生态、pi-env 与 pi-durable 底座），底部说明主动不做的两项产品特性。</desc>
+  <defs>
+    <marker id="arrow-slate" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0f766e"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="600" rx="12" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <text x="560" y="42" text-anchor="middle" font-size="22.5" font-weight="700" fill="#0f172a">Pi「只是命令行」为什么是误解：极简默认核 × 全栈生长口</text>
+  <text x="560" y="68" text-anchor="middle" font-size="13" fill="#475569">能力上限与 CC / Codex 同构，差别只在默认值哲学：默认少注入，需要哪层才长出哪层</text>
+
+  <!-- Column 1: Minimal Default Core -->
+  <rect x="34" y="96" width="308" height="390" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/>
+  <text x="54" y="128" font-size="15" font-weight="700" fill="#0f172a">A. 极简默认内核（开箱面）</text>
+
+  <rect x="52" y="148" width="272" height="86" rx="10" fill="#0284c7" stroke="#0369a1" stroke-width="1.5"/>
+  <text x="188" y="178" text-anchor="middle" font-size="14.5" font-weight="700" fill="#ffffff">4 个默认激活工具</text>
+  <text x="188" y="201" text-anchor="middle" font-size="12.5" fill="#e0f2fe">read · bash · edit · write</text>
+  <text x="188" y="221" text-anchor="middle" font-size="11.5" fill="#bae6fd">grep / find / ls 按 --tools 显式开启</text>
+
+  <rect x="52" y="250" width="272" height="72" rx="10" fill="#edf5ff" stroke="#0284c7" stroke-width="1.5"/>
+  <text x="188" y="278" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0369a1">极简系统提示 · YOLO 默认</text>
+  <text x="188" y="301" text-anchor="middle" font-size="11.5" fill="#475569">提示词 &lt;1000 token，不内置审批弹窗</text>
+
+  <rect x="52" y="338" width="272" height="66" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+  <text x="188" y="366" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f766e">按需 builtin:mcp</text>
+  <text x="188" y="388" text-anchor="middle" font-size="11.5" fill="#115e59">默认 codemode + tool_search，未配零负担</text>
+
+  <rect x="52" y="420" width="272" height="50" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="188" y="450" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">会话树：/tree · /fork · /compact</text>
+
+  <!-- Column 2: Interaction & Embedding Tracks -->
+  <rect x="402" y="96" width="316" height="390" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/>
+  <text x="422" y="128" font-size="15" font-weight="700" fill="#0f172a">B. 四条运行与嵌入轨道</text>
+
+  <rect x="420" y="148" width="280" height="72" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/>
+  <text x="560" y="176" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f766e">交互式 TUI（写代码主场景）</text>
+  <text x="560" y="199" text-anchor="middle" font-size="11.5" fill="#115e59">@file · !cmd · steering · 跨模型切换</text>
+
+  <rect x="420" y="236" width="280" height="72" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/>
+  <text x="560" y="264" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f766e">Print / 管道（pi -p）</text>
+  <text x="560" y="287" text-anchor="middle" font-size="11.5" fill="#115e59">Unix filter · --no-tools · shell fan-out</text>
+
+  <rect x="420" y="324" width="280" height="72" rx="10" fill="#edf5ff" stroke="#0284c7" stroke-width="1.6"/>
+  <text x="560" y="352" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0369a1">JSONL / RPC（CI 与自定义 UI）</text>
+  <text x="560" y="375" text-anchor="middle" font-size="11.5" fill="#475569">--mode json 事件流 · --mode rpc 子进程</text>
+
+  <rect x="420" y="412" width="280" height="58" rx="10" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.6"/>
+  <text x="560" y="438" text-anchor="middle" font-size="13.5" font-weight="700" fill="#6d28d9">进程内 SDK</text>
+  <text x="560" y="458" text-anchor="middle" font-size="11.5" fill="#5b21b6">createAgentSession() 嵌入宿主应用</text>
+
+  <!-- Column 3: Growth & Durable Tracks -->
+  <rect x="778" y="96" width="308" height="390" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/>
+  <text x="798" y="128" font-size="15" font-weight="700" fill="#0f172a">C. 四条生长口与底座</text>
+
+  <rect x="796" y="148" width="272" height="72" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="1.6"/>
+  <text x="932" y="176" text-anchor="middle" font-size="13.5" font-weight="700" fill="#92400e">知识与模板层</text>
+  <text x="932" y="199" text-anchor="middle" font-size="11.5" fill="#78350f">AGENTS.md · Prompts · Skills 跨家复用</text>
+
+  <rect x="796" y="236" width="272" height="72" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="1.6"/>
+  <text x="932" y="264" text-anchor="middle" font-size="13.5" font-weight="700" fill="#92400e">Extensions（41 个事件重载）</text>
+  <text x="932" y="287" text-anchor="middle" font-size="11.5" fill="#78350f">注册工具 / 命令 / TUI / 生命周期钩子</text>
+
+  <rect x="796" y="324" width="272" height="72" rx="10" fill="#edf5ff" stroke="#0284c7" stroke-width="1.6"/>
+  <text x="932" y="352" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0369a1">Packages 分发生态</text>
+  <text x="932" y="375" text-anchor="middle" font-size="11.5" fill="#475569">npm / git / 本地四类资源成套安装</text>
+
+  <rect x="796" y="412" width="272" height="58" rx="10" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.6"/>
+  <text x="932" y="438" text-anchor="middle" font-size="13.5" font-weight="700" fill="#6d28d9">远端执行与持久化底座</text>
+  <text x="932" y="458" text-anchor="middle" font-size="11.5" fill="#5b21b6">@pi-env (SSH daemon) · @pi-durable</text>
+
+  <!-- Connectors between columns -->
+  <path d="M342 282 L400 282" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)"/>
+  <text x="371" y="270" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f766e">同一内核</text>
+
+  <path d="M718 282 L776 282" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <text x="747" y="270" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0284c7">按需挂载</text>
+
+  <!-- Bottom Honest Boundary Strip -->
+  <rect x="34" y="506" width="1052" height="66" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/>
+  <text x="56" y="534" font-size="13.5" font-weight="700" fill="#991b1b">主动不做的两项真差距（取舍，非上限）</text>
+  <text x="56" y="556" font-size="12" fill="#7f1d1d">① 产品化逐条审批弹窗 → 改用 --tools 白名单 / Docker / micro-VM 隔离　　② 官方托管 subagent 编排与云端会话 → 交给社区包 / Durable 宿主</text>
+  <text x="1064" y="544" text-anchor="end" font-size="11.5" font-weight="600" fill="#991b1b">基线参考：v1.10.0</text>
+</svg>

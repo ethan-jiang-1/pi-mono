@@ -1,10 +1,25 @@
 # 答案：Pi 静态层几乎没有"画地图"——它把地图委托给了运行时
 
-## 一句话结论
+## 先说你一定会碰到的困惑
 
-Pi 没有像 DSH 那样在静态层把仓库地图画全（薄内核页表 + tier taxonomy + 字数预算 + 文档链接门禁）。Pi 的静态层是**故意少画地图**：根 `AGENTS.md` 是厚规则（162 行 / 15 节）而不是仓库导航页表，仓库根部没有 `docs/`、`architecture.md` 或 `CLAUDE.md`，也没有文档链接或字数门禁。它最显眼的静态设计判断是**把面向用户的文档资产放进可发布包（`packages/coding-agent/docs/`，43 篇，随 npm 包分发）**，并把"怎么找到正确文档"的导航责任整体移交给运行时（见 [`05_root_entry_doc_navigation`](../05_root_entry_doc_navigation/answer.md)）。
+翻开 `pi-mono` 仓库根目录，你找不到 `docs/`、找不到 `architecture.md`，也没有 `CLAUDE.md` 软链和文档链接检查门禁；更反直觉的是，根 `README.md` 的包表里甚至漏了将近一半的 `packages/`。
+
+这不是维护疏漏，而是 Pi 在静态层的刻意取舍：**它放弃在仓库根画全量静态地图，只确保面向用户的文档随 npm 包分发，再把“怎么找到正确文档”整体委托给运行时。**
+
+![静态总地图 vs Pi 极轻静态层与运行时委托对比](figures/static-entry-vs-runtime-map.svg)
+
+## 核心判断与边界
+
+- **根 `AGENTS.md` 是厚规则而非导航页表**：Pi 没有像 DSH 那样在静态层把仓库地图画全（薄内核页表 + tier taxonomy + 字数预算 + 文档链接门禁）；根 `AGENTS.md` 共 162 行 / 15 节，只放常驻规则和少数复杂子项目（`apps/p2`、`apps/p4`）的局部入口指针，仓库根部无 `docs/`、`architecture.md` 或 `CLAUDE.md`。
+- **唯一显眼的静态硬设计是文档随包分发**：`packages/coding-agent/package.json` 的 `files` 显式纳入 `docs`（43 篇）、`examples`、`schemas`，让没有克隆源码的用户在安装后依然能通过运行时 `<docs>` 地图读取本机文档（见 [`05_root_entry_doc_navigation`](../05_root_entry_doc_navigation/answer.md)）。
+- **无文档门禁必然带来地图漂移**：`npm run check` 的 9 步门禁全部覆盖代码与打包，不含文档链接或目录覆盖检查；实证是仓库有 12 个 `packages/` + 5 个 `apps/`，根 `README.md` 的 `## Packages` 只列了 7 个核心包。
+- **什么时候会重新引入显式阅读路径**：当子项目复杂度突破单人记忆阈值（如 `apps/p4/docs/README.md`），Pi 仍会在局部采用“薄指针 + 强制阅读路径”。
+
+> 下面是根入口逐项分工表、与 DSH 静态层的逐维对照、12 包 vs 7 包漂移清单与可迁移判断。
 
 ---
+
+## 深水区：根入口分工、缺失清单与漂移实证
 
 ## 一、根入口的分工（Pi 静态层）
 

@@ -1,5 +1,11 @@
 # 10d. 轴 4：运行时切换工具集与暴露面
 
+接上几十个 MCP 工具后，全量声明会瞬间塞爆上下文；但如果直接把工具删掉，模型又没法干活。轴 4 解决的核心两难是**把“工具是否注册可执行”和“是否直接声明进每次请求的 schema”拆成两个独立维度**。
+
+- **`pi.setActiveTools()` 只控直接声明面**：`codemode` 与 `deferred` 暴露的工具即便不在活跃声明集里，仍可被 `codemode` 脚本或 `ctx.executeTool()` 调用。
+- **五档 `ToolExposure` 各司其职**：`direct`（常驻声明）、`model-only`（仅模型直调，防嵌套递归）、`codemode`（MCP 默认，近零声明开销）、`deferred`（`tool_search` 命中后再加载）、`hidden`（保留注册但屏蔽）。
+- **`--tools` 默认豁免 MCP**：要连同 MCP 一起过滤，需含 `mcp__*` 条目、显式 `--exclude-tools 'mcp__*'` 或 `--no-mcp`。
+
 ## 用户问题
 
 Pi 内置 8 个工具（默认激活 4 个：`read`、`bash`、`edit`、`write`；另含 `grep`、`find`、`ls`、`powershell`）。除了启动时筛选，怎么在运行时动态切换到只读讨论模式？面对几十个 MCP 工具或异步连接的服务，Pi 又是怎么做到“工具可执行，但不塞爆模型上下文”的？

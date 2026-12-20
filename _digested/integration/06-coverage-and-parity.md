@@ -1,5 +1,20 @@
 # 06 Coverage And Parity：哪些能接，哪些不是 TUI API
 
+评估嵌入成本时最容易犯两个相反的错：看到终端 TUI 功能齐全，就以为 SDK/RPC 能直接遥控快捷键和面板；或者只盯着 `pi-coding-agent` 的单会话边界，误以为整个仓库没有远程工作区、持久恢复与多进程能力。
+
+本文是一份**平铺可检索的能力边界核对清单**，同时标明 Track 1 覆盖面、近期破坏性变更增量、TUI 非公开体验，以及与 Track 2 / OpenCode 的能力对照。
+
+## 先记住四条边界判断
+
+- **核心 runtime 可接，TUI 交互外壳不可遥控**：快捷键、picker、dialog、全屏选区复制、`/thinking`、`/share` 均属客户端体验，宿主需自绘或投影。
+- **单会话边界 ≠ 全仓边界**：`pi-coding-agent` 仅管本地 `cwd` 与单会话 JSONL v3；远程 SSH/relay 工作区（`pi-env`）、事务化崩溃恢复（`pi-durable`）与多用户/多进程插件（`chord` v2 + `apps/p4`）都在 Track 2 官方栈中。
+- **近期集成面有几处硬破坏性变更**：Windows `getShellConfig()` 的 `commandTransport: "env"`、`SessionManager.open(path)` 目录语义、`openrouter-chat-images` 改名、以及 `codemode.reachesTools` 返回 `[]`（改用 `pi.registerPendingNamespace()`）。
+- **无内建 HTTP server、无 ACP、无内置权限弹窗 API**：Track 1 走 SDK / RPC（33 个 LF-only JSONL 命令）+ hook-based 审批；服务端 HTTP 与 `beforeTool` 挂起审批见 Track 2。
+
+---
+
+## 深水区：完整覆盖矩阵、变更增量与版本史
+
 ## 这张表解决什么问题
 
 外部集成最容易掉进两个误区：

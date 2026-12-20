@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="624" viewBox="0 0 1120 624" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">Model-Visible 不变量与 Faux 确定性闭环</title>
+  <desc id="desc">上半部分展示 Pi 如何通过 transcript.ts 重放 system message 与 declareToolChanges 保证 model-visible 状态以轨迹为唯一事实源；下半部分展示 faux provider 如何以零生产妥协替换不稳定 LLM 并提供完整的失败注入矩阵。</desc>
+  <defs>
+    <marker id="arrow-slate" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-red" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#dc2626"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="624" rx="12" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <text x="560" y="42" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a">Model-Visible 不变量与 Faux 确定性闭环</text>
+  <text x="560" y="68" text-anchor="middle" font-size="13.5" fill="#475569">轨迹是请求状态的唯一真相源（按构造成立），Faux Provider 把模型变成毫秒级可控状态机（零生产妥协）</text>
+
+  <!-- TOP LAYER: Model-Visible Invariant Chain -->
+  <rect x="36" y="100" width="1048" height="190" rx="12" fill="#ffffff" stroke="#0284c7" stroke-width="1.6"/>
+  <rect x="56" y="88" width="320" height="24" rx="6" fill="#dbeafe" stroke="#0284c7" stroke-width="1.2"/>
+  <text x="216" y="104" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">不变量主链：重放轨迹 === 当前 model-visible 状态</text>
+
+  <rect x="56" y="132" width="180" height="82" rx="10" fill="#edf5ff" stroke="#0284c7" stroke-width="1.5"/>
+  <text x="146" y="160" text-anchor="middle" font-size="13" font-weight="700" fill="#0369a1">Prompt + Tools</text>
+  <text x="146" y="182" text-anchor="middle" font-size="11" fill="#334155">首轮全量 / 后续差量</text>
+  <text x="146" y="199" text-anchor="middle" font-size="10.5" fill="#0284c7">sections · toolsAdded</text>
+
+  <path d="M236 173 L268 173" fill="none" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+
+  <rect x="270" y="132" width="184" height="82" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+  <text x="362" y="160" text-anchor="middle" font-size="13" font-weight="700" fill="#115e59">session.jsonl 轨迹</text>
+  <text x="362" y="182" text-anchor="middle" font-size="11" fill="#134e4a">唯一事实源（无独立存储）</text>
+  <text x="362" y="199" text-anchor="middle" font-size="10.5" fill="#0f766e">压缩带完整 checkpoint</text>
+
+  <path d="M454 173 L486 173" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+
+  <rect x="488" y="132" width="186" height="82" rx="10" fill="#edf5ff" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="581" y="160" text-anchor="middle" font-size="13" font-weight="700" fill="#0369a1">transcript.ts 求值</text>
+  <text x="581" y="182" text-anchor="middle" font-size="11" fill="#334155">getCurrentTools()</text>
+  <text x="581" y="199" text-anchor="middle" font-size="10.5" fill="#0284c7">getCurrentSystemMessage()</text>
+
+  <path d="M674 173 L706 173" fill="none" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+
+  <rect x="708" y="132" width="176" height="82" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="1.6"/>
+  <text x="796" y="160" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">declareToolChanges</text>
+  <text x="796" y="182" text-anchor="middle" font-size="11" fill="#451a03">差量写回 system 行</text>
+  <text x="796" y="199" text-anchor="middle" font-size="10.5" fill="#b45309">保证重放 === 可执行集</text>
+
+  <path d="M884 173 L916 173" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+
+  <rect x="918" y="132" width="146" height="82" rx="10" fill="#0284c7" stroke="#0369a1" stroke-width="1.8"/>
+  <text x="991" y="162" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">Provider 请求</text>
+  <text x="991" y="184" text-anchor="middle" font-size="11" fill="#e0f2fe">convertToLlm()</text>
+  <text x="991" y="201" text-anchor="middle" font-size="10" fill="#bae6fd">before_provider_request</text>
+
+  <!-- Invariant Boundary Note (sits cleanly between x=362 and x=991 arrows) -->
+  <rect x="394" y="232" width="566" height="40" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="677" y="256" text-anchor="middle" font-size="11" fill="#475569">账本级边界：context 钩子变换不落盘 · 流式 chunk 不持久化 · 文件工具副作用不在轨迹里</text>
+
+  <!-- Vertical Request/Response Bridge to Faux -->
+  <path d="M991 214 L991 344" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)"/>
+  <rect x="912" y="294" width="158" height="22" rx="5" fill="#ccfbf1" stroke="#0f766e" stroke-width="1"/>
+  <text x="991" y="309" text-anchor="middle" font-size="10.5" font-weight="700" fill="#115e59">标准 Provider 接口接缝</text>
+
+  <!-- Return arrow back to session.jsonl -->
+  <path d="M362 346 L362 216" fill="none" stroke="#0f766e" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-teal)"/>
+  <rect x="278" y="294" width="168" height="22" rx="5" fill="#f0fdfa" stroke="#5eead4" stroke-width="1"/>
+  <text x="362" y="309" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">结算消息 + 增量事件回流</text>
+
+  <!-- BOTTOM LAYER: Faux Provider Replacing Live LLM -->
+  <rect x="36" y="346" width="1048" height="196" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="1.6"/>
+  <rect x="56" y="334" width="286" height="24" rx="6" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.2"/>
+  <text x="199" y="350" text-anchor="middle" font-size="12" font-weight="700" fill="#115e59">Faux Provider 内核（faux.ts，736 行）</text>
+
+  <!-- 4 Cards inside Faux -->
+  <rect x="56" y="378" width="242" height="142" rx="10" fill="#edf5ff" stroke="#0284c7" stroke-width="1.5"/>
+  <text x="177" y="406" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0369a1">1. 剧本队列与动态工厂</text>
+  <text x="72" y="432" font-size="11.5" fill="#334155">• 静态 AssistantMessage</text>
+  <text x="72" y="453" font-size="11.5" fill="#334155">• 动态闭包读真实</text>
+  <text x="82" y="471" font-size="11" fill="#0369a1">TranscriptContext + state</text>
+  <text x="72" y="494" font-size="11.5" fill="#334155">• callCount 驱动多轮状态机</text>
+  <text x="72" y="511" font-size="10.5" fill="#64748b">队列耗尽即响亮报错</text>
+
+  <rect x="314" y="378" width="242" height="142" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+  <text x="435" y="406" text-anchor="middle" font-size="13.5" font-weight="700" fill="#115e59">2. 同源增量流式解析</text>
+  <text x="330" y="432" font-size="11.5" fill="#134e4a">• streamWithDeltas() 切块</text>
+  <text x="330" y="453" font-size="11.5" fill="#134e4a">• ToolCallArgumentsStream</text>
+  <text x="340" y="471" font-size="11" fill="#0f766e">与真实 Provider 同源</text>
+  <text x="330" y="494" font-size="11.5" fill="#134e4a">• 推送 partial 参数对象</text>
+  <text x="330" y="511" font-size="10.5" fill="#0f766e">UI 预览看到真实增量生长</text>
+
+  <rect x="572" y="378" width="256" height="142" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="700" y="406" text-anchor="middle" font-size="13.5" font-weight="700" fill="#991b1b">3. 一等失败注入全表</text>
+  <text x="588" y="432" font-size="11.5" fill="#7f1d1d">• 请求前 throw → error 结算</text>
+  <text x="588" y="453" font-size="11.5" fill="#7f1d1d">• 接受后部分流 + error 终止</text>
+  <text x="588" y="474" font-size="11.5" fill="#7f1d1d">• AbortSignal 逐块取消检查</text>
+  <text x="588" y="495" font-size="11.5" fill="#7f1d1d">• deferred 挂起/轮询/取消</text>
+  <text x="588" y="512" font-size="10.5" fill="#991b1b">无需 sidecar 覆盖文件</text>
+
+  <rect x="844" y="378" width="220" height="142" rx="10" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.5"/>
+  <text x="954" y="406" text-anchor="middle" font-size="13.5" font-weight="700" fill="#5b21b6">4. Harness 宿主缝合</text>
+  <text x="860" y="432" font-size="11.5" fill="#4c1d95">• 注入内存或磁盘会话</text>
+  <text x="860" y="453" font-size="11.5" fill="#4c1d95">• 真 AgentTool 与扩展</text>
+  <text x="860" y="474" font-size="11.5" fill="#4c1d95">• 事件流全量捕获断言</text>
+  <text x="860" y="495" font-size="11.5" fill="#4c1d95">• onPayload 请求终审截点</text>
+  <text x="860" y="512" font-size="10.5" fill="#6d28d9">零生产代码妥协</text>
+
+  <!-- Bottom Contrast Bar -->
+  <rect x="36" y="558" width="514" height="44" rx="8" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.2"/>
+  <text x="293" y="585" text-anchor="middle" font-size="11.5" font-weight="600" fill="#991b1b">Faux 边界：绕过 API 适配器请求序列化与 SSE 解析 · usage 为估算值</text>
+
+  <rect x="570" y="558" width="514" height="44" rx="8" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.2"/>
+  <text x="827" y="585" text-anchor="middle" font-size="11.5" font-weight="600" fill="#115e59">round-trip 合同测试：JSON 往返后重放声明不变（性质断言而非字节快照）</text>
+</svg>

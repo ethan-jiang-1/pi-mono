@@ -1,5 +1,20 @@
 # pi-schema：无 eval 的闭包 JSON Schema 校验器
 
+当运行时从 Node 扩展到 Cloudflare Workers、严格 CSP 浏览器沙箱以及动态抵达的 MCP 工具定义时，Ajv 在禁止动态代码生成时直接抛出 `EvalError`，而 TypeBox/Zod 回退解释器后嵌套联合对象校验慢一个数量级以上、3,200 个 schema 还要吃掉 50–170 MB 堆内存。`@earendil-works/pi-schema` 选择一条更克制的路：**零运行时依赖、不用 `eval` 或 `new Function`，把 JSON Schema 一次性编译为纯 JS 闭包**。
+
+![packages/schema：无 eval 闭包编译器与消费边界](figures/schema-zero-eval.svg)
+
+先记住四条硬边界：
+
+- **依赖方精确 6 个 `packages/`（不含 `codemode`）**：`agent`、`ai`、`chord`、`coding-agent`、`durable`、`mcp`（外加 `apps/p2`、`apps/p4`）。`packages/codemode` 只依赖 `quickjs-wasi`，零 pi 依赖。
+- **扩展编写面与运行校验面有意分离**：`coding-agent` 的 `VIRTUAL_MODULES` 与宿主 `peerDependencies` **不包含 `pi-schema`**；扩展作者继续写 TypeBox 或纯 JSON Schema，但所有工具入参进入 `pi-ai` 的 `utils/validation` 后统一由 `pi-schema` 执行三趟 coercion 与校验。
+- **`Type.Refine()` / `Format.Set()` / `Type.Codec()` 在校验阶段不执行**：`pi-schema` 只认标准 JSON Schema 语义与内置 21 项格式，自定义校验须放进工具 `execute()`。
+- **根导出 `.` 严禁引入 `./formats`**：`scripts/check-entry-graphs.mjs` 强制锁死根入口 `maxFiles: 10`，且 `durable/./tools` 禁引 `formats/`、`mcp` 根入口禁值导入 `schema/src/`。
+
+---
+
+## 深水区：基准对比、构建器、三趟 Coercion 与边界门禁
+
 > **定位（硬事实）**：`@earendil-works/pi-schema`（`packages/schema/`，43 个源码 `.ts` 文件，零运行时依赖）是 pi-mono 全栈共享的 JSON Schema（Draft 2020-12 与 Draft 7）构建器与校验引擎。它把 schema 一次性编译为纯 JavaScript 闭包，不使用 `eval` 或 `new Function`，体积约 8.5 KB（min + gzip），在官方 JSON-Schema-Test-Suite 核心测试中通过 **2,222 / 2,223** 项（Draft 2020-12 通过 1,297 / 1,298，Draft 7 通过 925 / 925），启用可选格式校验后在 Draft 2020-12 format 套件中通过 **895 / 895** 项。
 
 ## 它解决什么问题（为什么替代 TypeBox / Ajv）

@@ -1,5 +1,11 @@
 # 06 — 二进制本地 SSE 桩与 Tmux 受控交互测试：端到端冒烟工程学
 
+单测和 Harness 全绿，独立打包产物（Standalone Binary 或桌面端 Bundle）仍可能在最后一步翻车：漏打 `.wasm` 或原生资产、`worker_threads` 路径解析失效、真实终端下按键或渲染崩溃。
+
+- **本地 SSE 微桩闭环验证**：`smoke-test-codemode-binary.mjs` 起随机端口 HTTP 服务，用零外网两轮流式响应穿透“二进制加载 → Worker 调度 → QuickJS 求值 → 工具回传 → 退出”。
+- **`tmux` 验收必须跑完回复**：在 `/tmp` 下分别实测 Node 与 Bun release 二进制，提交 prompt 并等模型完整渲染；仅“能启动不报错”不算通过。
+- **桌面端同样脱离构建机验收**：`p4-mac.yml` 解包 `Pi.app` / `Pi.dmg` 到全新 runner，依次跑签名/公证核验、启动冒烟与内容预算对比。
+
 > **源码锚点**：
 > - 独立二进制 SSE 冒烟测试：`scripts/smoke-test-codemode-binary.mjs`（178 行）
 > - 终端交互式冒烟规程：`.pi/skills/interactive-testing.md`

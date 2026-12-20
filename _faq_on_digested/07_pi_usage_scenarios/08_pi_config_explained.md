@@ -1,8 +1,24 @@
 # Pi-mono 项目 `.pi/` 配置详解
 
-> 本文说明 `/Users/bowhead/pi-mono/.pi/` 目录的结构、每个文件干什么、以及"接线"逻辑——即这些配置如何被 pi agent 发现、加载、生效。
+## 先澄清最容易搞反的职责边界
+
+打开一个成熟仓库的 `.pi/` 目录时，很多人会以为“这里是 pi 的主配置文件，默认模型和权限应该写在这里”。其实正好相反：**行为参数归 `settings.json`，凭据与模型列表归 `~/.pi/agent/{auth,models}.json`，而 `.pi/` 专门负责注入项目特定的知识与工作流**（前提是项目已被 `/trust`）。
+
+本文拆解 `/Users/bowhead/pi-mono/.pi/` 的目录结构、每个文件的用途，以及它们如何被 pi 发现、加载与接线生效。
+
+![Pi 配置与资源加载五层模型及本仓库 .pi/ 解剖](figures/config-five-layers.svg)
+
+## 三条核心判断
+
+- **五层加载、rank 决胜**：CLI 临时覆盖 > 项目层 `.pi/`（rank 0–1，需 `/trust`）> 父目录链 `AGENTS.md` > 全局层 `~/.pi/agent/`（rank 2–3）> Package（rank 4）> 内置 `builtin:*`（rank 5）。
+- **`.pi/` 三类件各司其职**：`prompts/`（7 个 slash 模板）只影响 initial prompt；`extensions/`（4 个 TS 扩展）注入运行时命令、事件与 TUI widget；`skills/`（5 个按需手册）承载跨子系统 checklist 与规范。
+- **不预装全家桶，按需激活**：一次典型的 `/is` → 实现 → `/wr` 流程只显式调用 2 个 prompt、隐式触发 1 个 widget；其余扩展与 skill 各自沉睡在对应触发点上。
+
+> 下面是完整目录总览、7 个 prompts、4 个 extensions、5 个 skills 逐项拆解与端到端接线 trace。
 
 ---
+
+## 深水区：文件总览与逐文件拆解
 
 ## 一句话
 

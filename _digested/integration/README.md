@@ -1,5 +1,22 @@
 # 集成专题
 
+想把 pi-mono 接进自己的产品（Web、桌面应用、IDE 插件、CI 或后端任务），又不想把终端 TUI 当外壳时，你面临的第一个问题不是“调哪个 API”，而是：**选哪条嵌入轨道？**
+
+`pi-coding-agent` 没有内建 HTTP server，也不是 server-first 架构；仓库把外部嵌入清晰拆成了 **Track 1（单会话 library-first）** 与 **Track 2（持久会话 / 远程执行 / 多进程应用）**。先花 15 秒看清两条轨道的边界，再按你的场景跳转对应章节。
+
+![pi-mono 两条现代嵌入轨道与 library-first 边界](figures/integration-dual-track.svg)
+
+## 先记住四条边界
+
+- **两条轨道彼此解耦**：`@earendil-works/pi-coding-agent`（Track 1）**不依赖** `pi-durable` 或 `chord`（Track 2）；只做单会话嵌入完全不必碰 Chord。
+- **没有内建 HTTP server**：Track 1 走 SDK 同进程（`createAgentSession` / `AgentSessionRuntime`）或 RPC 子进程（`pi --mode rpc`，33 个严格 LF-only JSONL 命令）；暴露 Web 接口需宿主自建薄包装层，或直接改用 Track 2 的 `@earendil-works/chord/http` + `apps/p4`。
+- **TUI 不是可遥控的 UI API**：终端 TUI 只是基于 `@earendil-works/pi-tui` 的参考客户端，宿主可复用核心 agent runtime，但不能遥控快捷键、picker 与布局。
+- **先判持久化与远程需求，再判语言**：崩溃续跑、SSH 远程工作区或多进程插件热重载直接评估 Track 2；本地嵌入优先 JS/TS SDK，跨语言或隔离场景选 RPC 子进程。
+
+---
+
+## 深水区：完整导读、对比与源码锚点
+
 > 目标读者：想把 pi-mono 接进自己的产品，但不想直接使用终端 TUI 的人。
 
 ## 这个专题为什么重要

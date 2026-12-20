@@ -1,8 +1,8 @@
 # Prompts 即程序性合同：`.pi/prompts/` 的七个模板
 
-![七份程序性合同：职责、核心流程与禁止红线](./figures/prompts-boundaries.svg)
+如果高频评审和收尾流程只留在维护者脑子里，每个新会话的 agent 都会按自己的猜测行事。`.pi/prompts/` 下有**七个** prompt template：`is`、`pr`、`wr`、`deslop`、`sa`、`cl`、`dup`。它们把高频工作流写成版本化文件，预先划定职责与禁止红线，任何会话都可以用 `/is`、`/pr` 等命令按同一合同开工。（总表列全七个；正文逐节检视六个经典长模板，第七个精简模板 `dup` 的合同边界紧随其下说明。）
 
-`.pi/prompts/` 下有**七个** prompt template：`is`、`pr`、`wr`、`deslop`、`sa`、`cl`、`dup`。它们把高频工作流写成文件，任何会话以 `/is`、`/pr` 等命令调用。（总表列全七个；正文逐节检视六个经典长模板，第七个精简模板 `dup` 的合同边界紧随其下说明。）
+![七份程序性合同：职责、核心流程与禁止红线](./figures/prompts-boundaries.svg)
 
 > **`dup`（v1.2.0 引入的精简样本）**：第七个模板 **`dup`**（`bd21693b9` "docs: add dup prompt template"）有 frontmatter `description: Find potential duplicates of a GitHub issue` / `argument-hint: "<issue-url>"`，正文给出三步检索法（`gh issue view` 读原文 → `gh search issues` / `gh issue list --search` / `gh pr list --search` 多关键词变体 → 读候选确认同一问题）、一条判据（"same symptom with the same likely cause"，共享组件或报错**不算**）、一条产出约定（草稿评论 + AI 编写披露，原文拼作 "writte [sic] by AI"；无则回 "No duplicates found."）与一条禁止项（"Do not post, label, or close anything."）。**注意它并不比其它模板薄**：七个模板中有五个声明了 `argument-hint`（`dup`/`is`/`pr`/`sa`/`wr`，仅 `cl`/`deslop` 省略），它同样有条文式的边界；差别只在每条都压成一句。
 

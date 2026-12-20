@@ -2,6 +2,21 @@
 
 > **基线 `v1.10.0`（`23b38e60d`）**。本目录收纳 pi-mono 中跨越单包边界的新架构主干与产品应用层，共 **6 篇现役专章 + 2 份归档记录**。历史演进细节见文末 [版本史](#版本史)。
 
+单机 CLI 可以靠一个 JSONL 文件和一个进程闭环，但只要系统要同时承载多设备接入、插件热重载、进程崩溃恢复与远程执行环境，单进程模型就会在授权、存储一致性与代码更新三个点上同时失灵。本目录拆解 pi-mono 为解决这组两难而构建的**第二条技术栈**。
+
+![architecture-next：现代持久栈分层与专章地图](figures/architecture-next-overview.svg)
+
+先记住四条边界：
+
+- **依赖单向自下而上**：`pi-schema` / `pi-telemetry` → `chord`（v2）→ `durable` + `env` → `apps/p4` 家族；`coding-agent` 不经由这条栈。
+- **`packages/env` 依赖 `durable`，而非相反**：远程执行桥通过一致性测试与 `NodeExecutionEnv` 保持语义等价，单向复用其契约与流式原语。
+- **新开发重心在 `apps/p4`，不在 `apps/p2`**：`apps/p2` + `p2-mac` 是带警告的过渡原型，`apps/p3` 三件套已删除或更名迁移。
+- **2 份归档桩勿当现役文档读**：`apps-p2-p3.md` 只保留防断链重定向，`server-and-experimental-services.md` 记录早期已删 server 栈。
+
+---
+
+## 深水区：专题地图与启动方式
+
 ## 一句话主线
 
 pi-mono 在 `v1.10.0` 形成**两条并行技术栈**，各自消费底层的 `pi-schema`、`pi-telemetry` 与 `pi-ai`：

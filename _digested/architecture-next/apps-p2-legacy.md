@@ -1,5 +1,19 @@
 # apps/p2（原型）与 apps/p2-mac（Spike）
 
+在仓里看到 `apps/p2`（114.6k 行、48 插件）和 `apps/p2-mac`，很容易误以为它是和 `apps/p4` 并列维护的另一条产品线。实际上它的 README 顶部直接写着 **"p2 is a prototype. It will be gone soon."**——数据格式与 API 随时破坏性变更，真正的继任主力已经收敛到 `apps/p4` 家族，而中间代的 `apps/p3` 三件套已经删除或更名迁移。
+
+![应用层演进：p2 原型 → p3 退役 → p4 旗舰家族](figures/p2-vs-p4-evolution.svg)
+
+先记住三条判断：
+
+- **禁止在 `apps/p2` 上建立新依赖**：研究新架构、插件范本与原生桌面壳直接读 [`./apps-p4.md`](./apps-p4.md)；`p2` 仍在仓内只是过渡期尚未彻底清退。
+- **`p2` 仍有三项值得参考的历史资产**：`--permission` 沙箱 TUI（强依赖 Node `>=26.5.1`）、独立 Python 语音代理模式，以及总结自审查经验的 `apps/p2/docs/plugin-practices.md`。
+- **`apps/p2` 与 `apps/p4` 都在根 check / test 之外**：修改相关包时，`.husky/pre-commit` 会自动触发 `npm --prefix apps/p2 run check`；`p2-mac-nightly.yml` 的签名环境当前也被 `apps/p4-mac` 临时复用。
+
+---
+
+## 深水区：`apps/p2` 原型结构、`apps/p2-mac` 与历史退役记录
+
 `apps/p2` 与 `apps/p2-mac` 是面向替换的实验原型线。`apps/p2/README.md` 顶部警告明确声明：**"p2 is a prototype. It will be gone soon."**——不受支持、数据格式与 API 随时破坏性变更、禁止在其上构建依赖。新架构目标与主力实现已完全转入 [`./apps-p4.md`](./apps-p4.md)，但在研究 Chord v2 多宿主 Web + 沙箱 TUI 插件组合、语音代理与早期工程实践时，`apps/p2` 仍具参考价值。
 
 ## 1. `apps/p2`：自托管 Pi Durable UI 原型

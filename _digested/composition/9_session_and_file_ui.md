@@ -1,5 +1,11 @@
 # 9. 文件即 UI：PLAN.md、TODO.md、PROGRESS.md 的用法
 
+把计划与待办锁在内存 UI 里，人和 git 都插不上手；反过来误以为“Pi 不替你管理状态、全靠文件”，又会忽略 `SessionManager` 的自动持久化、分支和压缩机制。这个设计解决的是**“人机共享、可版本化工作资料”与“程序维护会话账本”怎么分工**。
+
+- **磁盘文件负责可见与交接，程序负责会话状态**：`PLAN.md`/`TODO.md`/`PROGRESS.md`（或 `.scratch/`）能跨 `/compact` 和 `/new` 存活，但改完文件必须让 agent 重新 `read` 才能刷新上下文。
+- **文件模式的四条短板**：没有变更通知、并发写无锁、不占独立屏幕空间、不强制人工审批——需要交互时叠加 TUI/浏览器工具（如 `rpiv-todo`、`plannotator`）。
+- **诊断面是例外**：`crashes.json` 是机器维护的崩溃 ring buffer，不是供用户编辑的共享 UI 文件。
+
 ## 用户问题
 
 Pi coding-agent 不将 plan mode 与 TODO 作为统一核心工作流；文件是作者推荐的一种可见状态载体，也可以使用示例扩展或 package。哪些场景文件有优势，哪些场景需要额外交互与状态管理？

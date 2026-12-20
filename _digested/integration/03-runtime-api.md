@@ -1,5 +1,33 @@
 # 03 Runtime API：SDK/RPC 调用顺序
 
+真要写代码接 `pi-coding-agent` 时，最容易翻车的是**顺序和归属**：忘了先订阅再发 `prompt` 会漏掉快速完成的流；在 `SessionManager` 上找 `fork()` / `switchSession()` 会扑空；在 RPC 上无视 `disposition: "handled"` 会一直死等 `agent_settled`。
+
+先看这张时序图和下方速查表，再去翻后面的长代码块。
+
+![SDK 与 RPC 最小闭环时序与会话替换路径](figures/sdk-rpc-call-sequence.svg)
+
+## 先记住四条核心判断
+
+- **先订阅再发 `prompt`**：SDK 调 `session.subscribe(listener)`（返回取消函数）；RPC 持续消费 stdout LF-only JSONL 行。
+- **看准 `disposition` 与 `agent_settled`**：SDK `prompt()` 对被接受的 run 等完成后 resolve；RPC `prompt` 立即回 `response.data.disposition`——为 `"handled"` 时不会触发 `agent_settled`，不要死等。
+- **`SessionManager` 没有 `fork()` / `switchSession()`**：它只管 JSONL v3 条目树与持久化；会话替换必须走 `AgentSessionRuntime` 并用 `setRebindSession()` 重订新 session 事件。
+- **SDK 默认不自动挂载内置扩展**：CLI 默认加载 `codemode` / `tool_search` / `mcp` / `llama`；SDK 需显式传给 `DefaultResourceLoader` 并 `await session.bindExtensions({})`（触发 `session_start` 后 MCP 才连接）。
+
+### 速查地图（跳到对应代码块）
+
+| 你要做什么 | SDK 入口 | RPC 命令 / 机制 | 下文段落 |
+|---|---|---|---|
+| 创建会话 | `createAgentSession({ modelRuntime, ... })` | 启动即带默认会话（`--mode rpc`） | `1. SDK 路线` / `2. RPC 路线` |
+| 发输入 / 插话 / 取消 | `prompt()` / `steer()` / `followUp()` / `abort()` | `prompt` / `steer` / `follow_up` / `clear_queue` / `abort` | `发送 prompt、排队与取消` |
+| 订阅事件 | `session.subscribe(listener)`（完整事件） | stdout 顶层 `JsonAgentSessionEvent`（纯 delta） | `订阅事件` / `基础调用序列` |
+| 新建 / fork / 切换会话 | `AgentSessionRuntime`（`fork(before\|at)` / `switchSession`） | `new_session` / `fork` / `clone` / `switch_session` | `会话替换` |
+| 查状态 / 导出 / bash | `session.state` / `session.messages` / `exportToJsonl()` | `get_state` / `get_messages` / `export_html`（无 JSONL 导出） | `单会话操作与查询` |
+| 判断彻底空闲 & 关机 | `waitForIdle()` / `agent_settled` / `runtime.dispose()` | 顶层 `agent_settled` / stdin EOF 有序关机 | `3. 完成判断与状态机` |
+
+---
+
+## 深水区：完整 API 参数、代码示例与成帧规则
+
 ## 最小闭环
 
 一个无 TUI harness 的最小闭环是：

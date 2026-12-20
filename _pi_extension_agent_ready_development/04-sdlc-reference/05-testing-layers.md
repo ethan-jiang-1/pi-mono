@@ -1,8 +1,8 @@
 # 05 测试分层：每层能证明什么、不能证明什么
 
-![主仓四层测试体系：每层用什么手段、能证明什么、不能证明什么](./figures/testing-layers-matrix.svg)
-
 pi-mono 的测试不是一个套件而是四层机制：运行隔离（test.sh）、确定性单测（faux provider harness）、真实交互 smoke（tmux 技能）、真实模型行为评估（evals 配对比较）。层的边界与层的内容同等重要。基线与逐条证据见 `../_evidence/render.md`。
+
+![主仓四层测试体系：每层用什么手段、能证明什么、不能证明什么](./figures/testing-layers-matrix.svg)
 
 ## 第一层：test.sh——环境隔离，不是 OS sandbox
 

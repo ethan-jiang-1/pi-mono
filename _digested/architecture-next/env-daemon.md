@@ -1,5 +1,20 @@
 # pi-env：跨主机远程执行环境与 Rust 守护进程
 
+把 Agent 的工具放到远程 GPU 主机、云开发机或没有公网 IP 的设备上运行，同时让 worker、会话数据库与模型凭证留在本地，难点不是“能 SSH 过去执行一条命令”，而是**语义等价（文件/错误码/监听与本地一致）、零前置安装、断线不杀终端、以及不在慢网络上传几十万条文件路径**。`@earendil-works/pi-env` 用一层 TS 客户端加一个无 async runtime 的 Rust 2024 单文件守护进程解这四个约束。
+
+![ExecutionEnv 双路径与 Rust pi-env 守护进程通道](figures/env-daemon-tunnel.svg)
+
+先记住四条关键边界：
+
+- **依赖方向是 `packages/env → packages/durable`**：`pi-env` 实现了 Durable 的 `ExecutionEnv`，并强制通过 `registerEnvConformance` 与随机差分测试锁死与 `NodeExecutionEnv` 的语义等价。
+- **Linux 下 `pi-env` 故意忽略 `XDG_*` 环境变量**：登录 shell、纯 `ssh host cmd`、cron 与 systemd 的环境变量各不相同，忽略 `XDG_*` 才能确保始终访问同一份注册状态（`p4` 自身仍遵循 `XDG_*`）。
+- **`keptPty` 是 Unix 专属且有 cgroup 边界**：通过独立 `pi-env hold` 与 4 MiB 环形缓冲做到断线重连与退出后保留 24 小时；但在默认 `KillMode=control-group` 的 systemd 用户服务下重启 `pi-env agent` 仍会连带终止其 cgroup 内的 holder。
+- **源码检出不包含预打包 `bin/` 二进制**：仓内直接运行 `apps/p2` 或测试文件补全前，必须先执行 `npm --prefix packages/env run build:daemon`；发布包与 `apps/p4-mac` 才锁定 8 目标预编译 SHA-256。
+
+---
+
+## 深水区：双语言架构、双传输模式、能力矩阵与平台路径
+
 > **定位（硬事实）**：`@earendil-works/pi-env`（`packages/env/`，11 个 TS 源码文件 + Rust 2024 `packages/env/daemon/`）为 `@earendil-works/pi-durable` 提供跨主机与本机增强的 `ExecutionEnv` 实现。代理工具在目标机器上执行，而 Durable worker、会话存储与模型凭证留在本地。包内仅声明两个工作区依赖：`@earendil-works/chord` 与 `@earendil-works/pi-durable`，暴露单一入口 `.`。
 
 ## 它解决什么问题

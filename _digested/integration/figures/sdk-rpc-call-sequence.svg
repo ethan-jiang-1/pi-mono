@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="620" viewBox="0 0 1120 620" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">SDK 与 RPC 最小闭环时序与会话替换路径</title>
+  <desc id="desc">展示 Track 1 宿主在 SDK 与 RPC 路线下的标准调用顺序：创建会话、先订阅事件、发送 prompt 或 steer/followUp、流式事件与工具执行、agent_settled 结算与有序关机，以及为何 fork 和 switchSession 必须走 AgentSessionRuntime 而非 SessionManager。</desc>
+  <defs>
+    <marker id="arrow-slate" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-amber" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#b45309"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="620" rx="12" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <text x="560" y="40" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a">SDK / RPC 最小闭环时序：先订阅、看 disposition、以 agent_settled 收尾</text>
+  <text x="560" y="65" text-anchor="middle" font-size="13.5" fill="#475569">TUI 与外部宿主共用同一套 AgentSessionRuntime；SessionManager 不负责 fork / switchSession</text>
+
+  <!-- Lifeline Headers -->
+  <rect x="64" y="88" width="184" height="48" rx="9" fill="#1e293b"/>
+  <text x="156" y="110" text-anchor="middle" font-size="13.5" font-weight="700" fill="#f8fafc">宿主 App</text>
+  <text x="156" y="126" text-anchor="middle" font-size="11" fill="#cbd5e1">JS/TS 或 RPC Client</text>
+
+  <rect x="334" y="88" width="212" height="48" rx="9" fill="#0284c7"/>
+  <text x="440" y="110" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">Runtime / AgentSession</text>
+  <text x="440" y="126" text-anchor="middle" font-size="11" fill="#e0f2fe">或 rpc-mode 子进程</text>
+
+  <rect x="632" y="88" width="184" height="48" rx="9" fill="#0f766e"/>
+  <text x="724" y="110" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">agentLoop &amp; 工具</text>
+  <text x="724" y="126" text-anchor="middle" font-size="11" fill="#ccfbf1">pi-agent-core / LLM</text>
+
+  <rect x="888" y="88" width="184" height="48" rx="9" fill="#fffbeb" stroke="#b45309" stroke-width="1.8"/>
+  <text x="980" y="110" text-anchor="middle" font-size="13.5" font-weight="700" fill="#92400e">扩展 &amp; SessionManager</text>
+  <text x="980" y="126" text-anchor="middle" font-size="11" fill="#78350f">input 管线 / JSONL v3</text>
+
+  <!-- Vertical Lifelines -->
+  <line x1="156" y1="136" x2="156" y2="494" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5 5"/>
+  <line x1="440" y1="136" x2="440" y2="494" stroke="#0284c7" stroke-width="1.6" stroke-dasharray="5 5"/>
+  <line x1="724" y1="136" x2="724" y2="494" stroke="#0f766e" stroke-width="1.6" stroke-dasharray="5 5"/>
+  <line x1="980" y1="136" x2="980" y2="494" stroke="#b45309" stroke-width="1.6" stroke-dasharray="5 5"/>
+
+  <!-- Step 1: Create session -->
+  <path d="M156 174 L432 174" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <rect x="166" y="148" width="256" height="21" rx="4" fill="#edf5ff" stroke="#bae6fd" stroke-width="1"/>
+  <text x="294" y="162" text-anchor="middle" font-size="11" font-weight="600" fill="#0369a1">1. createAgentSession / Runtime / rpc</text>
+
+  <!-- Step 2: Subscribe first -->
+  <path d="M156 218 L432 218" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)"/>
+  <rect x="166" y="192" width="256" height="21" rx="4" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1"/>
+  <text x="294" y="206" text-anchor="middle" font-size="11" font-weight="600" fill="#0f766e">2. subscribe() / 读 stdout（先于 prompt）</text>
+
+  <!-- Step 3: Prompt / steer / followUp -->
+  <path d="M156 262 L432 262" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow-slate)"/>
+  <rect x="172" y="236" width="244" height="21" rx="4" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="294" y="250" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">3. prompt() / steer() / follow_up()</text>
+
+  <!-- Input pipeline check -->
+  <path d="M440 272 L972 272" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+  <rect x="572" y="246" width="284" height="21" rx="4" fill="#fffbeb" stroke="#fcd34d" stroke-width="1"/>
+  <text x="714" y="260" text-anchor="middle" font-size="11" font-weight="600" fill="#92400e">经扩展 input 事件管线（支持 transform / handled）</text>
+
+  <!-- Step 4: RPC disposition -->
+  <path d="M440 310 L164 310" fill="none" stroke="#b45309" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrow-amber)"/>
+  <rect x="166" y="284" width="260" height="21" rx="4" fill="#fffbeb" stroke="#fcd34d" stroke-width="1"/>
+  <text x="296" y="298" text-anchor="middle" font-size="10.8" font-weight="600" fill="#92400e">4. RPC 回 response.disposition（handled 停）</text>
+
+  <!-- Step 5: Loop execution -->
+  <path d="M440 344 L716 344" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)"/>
+  <rect x="466" y="318" width="224" height="21" rx="4" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1"/>
+  <text x="578" y="332" text-anchor="middle" font-size="11" font-weight="600" fill="#0f766e">5. 启动 run · 流式调 LLM / 执行工具</text>
+
+  <!-- Streaming events back -->
+  <path d="M724 384 L164 384" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <rect x="236" y="358" width="418" height="21" rx="4" fill="#edf5ff" stroke="#bae6fd" stroke-width="1"/>
+  <text x="445" y="372" text-anchor="middle" font-size="11" font-weight="600" fill="#0369a1">agent_start → turn_start → message_update → tool_execution_* → turn_end</text>
+
+  <!-- Step 6: Mid-run control / retry -->
+  <path d="M156 428 L432 428" fill="none" stroke="#475569" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrow-slate)"/>
+  <rect x="168" y="402" width="256" height="21" rx="4" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="296" y="416" text-anchor="middle" font-size="10.8" font-weight="600" fill="#334155">6. 可选：steer / followUp / clear_queue / abort</text>
+
+  <path d="M724 428 L972 428" fill="none" stroke="#b45309" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow-amber)"/>
+  <rect x="744" y="402" width="212" height="21" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+  <text x="850" y="416" text-anchor="middle" font-size="11" fill="#475569">追加 JSONL 条目 / 溢出 compaction</text>
+
+  <!-- Step 7: Settled & cleanup -->
+  <path d="M440 472 L164 472" fill="none" stroke="#0f766e" stroke-width="2.2" marker-end="url(#arrow-teal)"/>
+  <rect x="168" y="446" width="256" height="21" rx="4" fill="#ccfbf1" stroke="#0f766e" stroke-width="1"/>
+  <text x="296" y="460" text-anchor="middle" font-size="11" font-weight="700" fill="#115e59">7. agent_settled → idle → dispose / EOF</text>
+
+  <rect x="466" y="446" width="276" height="21" rx="4" fill="#fef2f2" stroke="#fecaca" stroke-width="1"/>
+  <text x="604" y="460" text-anchor="middle" font-size="11" font-weight="600" fill="#991b1b">注意：agent_end.willRetry=true 会继续重试</text>
+
+  <!-- Bottom Session Replacement Bar -->
+  <rect x="34" y="514" width="444" height="82" rx="11" fill="#fef2f2" stroke="#dc2626" stroke-width="1.8"/>
+  <text x="56" y="542" font-size="13.5" font-weight="700" fill="#991b1b">易错点：SessionManager 无 fork() / switchSession()</text>
+  <text x="56" y="564" font-size="12" fill="#7f1d1d">SessionManager 只管 JSONL v3 条目树与文件读写；</text>
+  <text x="56" y="582" font-size="11.5" fill="#7f1d1d">open(path) 省略 sessionDir 时，后续新建写回 cwd 默认会话目录</text>
+
+  <rect x="498" y="514" width="588" height="82" rx="11" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+  <text x="520" y="542" font-size="13.5" font-weight="700" fill="#0f766e">会话替换统一走 AgentSessionRuntime（重建服务与扩展上下文）</text>
+  <text x="520" y="564" font-size="12" fill="#115e59">newSession() · fork(id, position: "before" | "at") · switchSession() · importFromJsonl()</text>
+  <text x="520" y="582" font-size="11.5" fill="#334155">配合 setRebindSession() 重订新 session 事件 + takeUnreportedDiagnostics() 去重诊断</text>
+</svg>

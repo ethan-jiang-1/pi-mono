@@ -1,5 +1,11 @@
 # 8. `settings.json` 配置全解
 
+`settings.json` 顶部 schema 允许 `additionalProperties: true`，这意味着**拼错键名或沿用旧键不会报错，只会静默失效**；加上部分配置（MCP、models、凭证、快捷键）其实根本不在 `settings.json` 里。排查配置失效前，先用官方发布的 `$schema` 把真实键名和归属边界钉死。
+
+- **首行必加 `$schema`**：`https://pi.dev/schemas/settings.schema.json` 由源码生成，能在编辑器里当场标红 `thinking`/`tools`/`promptTemplates` 等失效键。
+- **认清三类合并边界**：标量项目覆盖全局；资源数组支持 `!pattern`/`+path`/`-path`/`+/-builtin:<name>`；五个键（`defaultProjectTrust`/`cacheWarming`/`httpProxy`/`selfUpdateCommand`/`deviceId`）仅全局有效。
+- **不把邻居文件的配置写进来**：MCP 去 `mcp.json`，自定义模型去 `models.json`，密钥去 `auth.json`/环境变量，快捷键去 `keybindings.json`。
+
 ## 用户问题
 
 `settings.json` 是 Pi coding-agent 启动时读取的中心配置文件，分散在多个官方文档与配置向导里。哪些键是真实存在的、默认值是什么、哪些键只在全局层生效、哪些配置其实不在 `settings.json` 里？

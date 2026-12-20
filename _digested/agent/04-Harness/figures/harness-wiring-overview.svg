@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="676" viewBox="0 0 1120 676" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">04-Harness 内部接线总览：AgentSession 与 Durable 双路径</title>
+  <desc id="desc">展示 packages/coding-agent 中 ResourceLoader、Skills、SystemPrompt、ExtensionRunner 与内置/自定义工具如何装配进 AgentSession 并驱动 packages/agent 裸循环，以及下方完全解耦的 packages/durable 持久任务运行时路径。</desc>
+  <defs>
+    <marker id="arrow-slate" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-amber" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#b45309"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="676" rx="12" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <text x="560" y="42" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a">04-Harness 内部接线总览：能力如何进入对话循环</text>
+  <text x="560" y="68" text-anchor="middle" font-size="13.5" fill="#475569">应用层 AgentSession 负责把资源、提示词、扩展与工具装配给裸 Agent；持久运行时 packages/durable 是独立并列路径</text>
+
+  <!-- Main Container: coding-agent path -->
+  <rect x="34" y="94" width="1052" height="384" rx="14" fill="#ffffff" stroke="#0284c7" stroke-width="2"/>
+  <rect x="56" y="82" width="388" height="24" rx="6" fill="#dbeafe" stroke="#0284c7" stroke-width="1.2"/>
+  <text x="250" y="98" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">应用层产品路径（packages/coding-agent → packages/agent）</text>
+
+  <!-- Left Column: Sources -->
+  <rect x="56" y="128" width="230" height="72" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.6"/>
+  <text x="171" y="156" text-anchor="middle" font-size="14" font-weight="700" fill="#1e293b">ResourceLoader</text>
+  <text x="171" y="177" text-anchor="middle" font-size="11.5" fill="#475569">用户 / 项目 / 显式路径 / manifest</text>
+
+  <rect x="56" y="232" width="230" height="72" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/>
+  <text x="171" y="260" text-anchor="middle" font-size="14" font-weight="700" fill="#115e59">Skills（skills.ts）</text>
+  <text x="171" y="281" text-anchor="middle" font-size="11.5" fill="#0f766e">仅索引元数据 · 正文按需读取</text>
+
+  <rect x="56" y="334" width="230" height="96" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.6"/>
+  <text x="171" y="362" text-anchor="middle" font-size="14" font-weight="700" fill="#1e293b">内置 / 自定义工具</text>
+  <text x="171" y="384" text-anchor="middle" font-size="11.5" fill="#475569">read / bash / edit / write / powershell</text>
+  <text x="171" y="405" text-anchor="middle" font-size="11.5" fill="#475569">OutputAccumulator · 突变队列</text>
+
+  <!-- Middle Column: Wiring Engines -->
+  <rect x="378" y="128" width="246" height="132" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="1.8"/>
+  <text x="501" y="156" text-anchor="middle" font-size="14.5" font-weight="700" fill="#92400e">ExtensionRunner</text>
+  <text x="501" y="179" text-anchor="middle" font-size="11.5" fill="#78350f">jiti 加载 + 两阶段绑定</text>
+  <text x="501" y="200" text-anchor="middle" font-size="11.5" fill="#78350f">41 事件钩子 · 共享 EventBus</text>
+  <text x="501" y="221" text-anchor="middle" font-size="11.5" fill="#991b1b">tool_call 异常 fail-close 阻断</text>
+  <text x="501" y="242" text-anchor="middle" font-size="11.5" fill="#78350f">resources_discover 回流路径</text>
+
+  <rect x="378" y="298" width="246" height="132" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+  <text x="501" y="326" text-anchor="middle" font-size="14.5" font-weight="700" fill="#115e59">SystemPrompt</text>
+  <text x="501" y="349" text-anchor="middle" font-size="11.5" fill="#0f766e">XML 具名分段 · declaredTools 过滤</text>
+  <text x="501" y="370" text-anchor="middle" font-size="11.5" fill="#0f766e">&lt;model&gt; · &lt;skills&gt; 三态闸门</text>
+  <text x="501" y="391" text-anchor="middle" font-size="11.5" fill="#0f766e">&lt;project_context&gt; · &lt;mcp_servers&gt;</text>
+  <text x="501" y="412" text-anchor="middle" font-size="11.5" fill="#115e59">diffSystemPromptSections() 增量</text>
+
+  <!-- Right Column: AgentSession & Agent -->
+  <rect x="724" y="128" width="334" height="190" rx="12" fill="#edf5ff" stroke="#0284c7" stroke-width="2"/>
+  <text x="891" y="158" text-anchor="middle" font-size="15.5" font-weight="700" fill="#0369a1">AgentSession</text>
+  <text x="891" y="182" text-anchor="middle" font-size="12" fill="#1e293b">核心装配宿主（CLI / TUI / RPC / SDK）</text>
+  <rect x="748" y="198" width="286" height="32" rx="6" fill="#ffffff" stroke="#93c5fd" stroke-width="1.2"/>
+  <text x="891" y="218" text-anchor="middle" font-size="11.5" fill="#0369a1">_rebuildSystemPrompt() · 维护 base 与 patch</text>
+  <rect x="748" y="238" width="286" height="32" rx="6" fill="#ffffff" stroke="#93c5fd" stroke-width="1.2"/>
+  <text x="891" y="258" text-anchor="middle" font-size="11.5" fill="#0369a1">_installAgentToolHooks() · 挂载权限闸</text>
+  <rect x="748" y="278" width="286" height="28" rx="6" fill="#ffffff" stroke="#93c5fd" stroke-width="1.2"/>
+  <text x="891" y="296" text-anchor="middle" font-size="11.5" fill="#475569">SessionManager · _expandSkillCommand()</text>
+
+  <rect x="724" y="358" width="334" height="72" rx="10" fill="#0284c7" stroke="#0369a1" stroke-width="1.8"/>
+  <text x="891" y="388" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">packages/agent · Agent</text>
+  <text x="891" y="411" text-anchor="middle" font-size="12" fill="#e0f2fe">纯内存对话循环 · 不感知 session 与持久化</text>
+
+  <!-- Arrows -->
+  <!-- ResourceLoader -> ExtensionRunner -->
+  <path d="M286 164 L376 164" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+  <text x="331" y="156" text-anchor="middle" font-size="10.5" font-weight="600" fill="#475569">扩展路径</text>
+
+  <!-- ResourceLoader -> Skills -->
+  <path d="M171 200 L171 230" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+  <text x="192" y="220" text-anchor="start" font-size="10.5" font-weight="600" fill="#0f766e">扫描 SKILL.md</text>
+
+  <!-- Skills -> SystemPrompt -->
+  <path d="M286 268 L332 268 L332 332 L376 332" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+  <text x="332" y="259" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f766e">元数据</text>
+
+  <!-- Tools -> SystemPrompt -->
+  <path d="M286 382 L376 382" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+  <text x="331" y="373" text-anchor="middle" font-size="10.5" font-weight="600" fill="#475569">snippets</text>
+  <text x="331" y="397" text-anchor="middle" font-size="10" fill="#64748b">guidelines</text>
+
+  <!-- ExtensionRunner -> SystemPrompt -->
+  <path d="M501 260 L501 296" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+  <rect x="441" y="268" width="120" height="19" rx="4" fill="#fffbeb"/>
+  <text x="501" y="281" text-anchor="middle" font-size="10.5" font-weight="600" fill="#92400e">before_agent_start</text>
+
+  <!-- ExtensionRunner -> AgentSession -->
+  <path d="M624 194 L722 194" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+  <text x="673" y="185" text-anchor="middle" font-size="10.5" font-weight="600" fill="#92400e">事件 / 钩子</text>
+
+  <!-- SystemPrompt -> AgentSession -->
+  <path d="M624 344 L656 344 L656 248 L722 248" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+  <rect x="628" y="302" width="56" height="18" rx="4" fill="#f0fdfa"/>
+  <text x="656" y="315" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f766e">sections</text>
+
+  <!-- Tools -> AgentSession (bottom corridor) -->
+  <path d="M171 430 L171 456 L688 456 L688 292 L722 292" fill="none" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+  <rect x="334" y="444" width="248" height="24" rx="5" fill="#edf5ff"/>
+  <text x="458" y="460" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0369a1">工具注册进激活工具集（同名先到先得）</text>
+
+  <!-- AgentSession -> Agent -->
+  <path d="M891 318 L891 356" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <text x="904" y="341" text-anchor="start" font-size="10.5" font-weight="600" fill="#0369a1">驱动每轮请求与工具调用</text>
+
+  <!-- Bottom Decoupled Lane: packages/durable -->
+  <rect x="34" y="502" width="1052" height="114" rx="14" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8" stroke-dasharray="7 5"/>
+  <rect x="56" y="490" width="446" height="24" rx="6" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.2"/>
+  <text x="279" y="506" text-anchor="middle" font-size="12" font-weight="700" fill="#115e59">独立并列路径：packages/durable（零引用 Agent / AgentSession）</text>
+
+  <rect x="56" y="532" width="212" height="62" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="1.6"/>
+  <text x="162" y="558" text-anchor="middle" font-size="13.5" font-weight="700" fill="#115e59">Harness.open()</text>
+  <text x="162" y="579" text-anchor="middle" font-size="11.5" fill="#475569">继承 SessionImpl · readOnly</text>
+
+  <path d="M268 563 L306 563" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+
+  <rect x="308" y="532" width="224" height="62" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="1.6"/>
+  <text x="420" y="558" text-anchor="middle" font-size="13.5" font-weight="700" fill="#115e59">TaskScheduler</text>
+  <text x="420" y="579" text-anchor="middle" font-size="11.5" fill="#475569">串行事务 · ToolPark · 崩溃恢复</text>
+
+  <path d="M532 563 L570 563" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+
+  <rect x="572" y="532" width="234" height="62" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="1.6"/>
+  <text x="689" y="558" text-anchor="middle" font-size="13.5" font-weight="700" fill="#115e59">3 个内置持久任务</text>
+  <text x="689" y="579" text-anchor="middle" font-size="11.5" fill="#475569">generation / tool v5 / compaction</text>
+
+  <path d="M806 563 L844 563" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+
+  <rect x="846" y="532" width="212" height="62" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="1.6"/>
+  <text x="952" y="558" text-anchor="middle" font-size="13.5" font-weight="700" fill="#115e59">./tools + ExecutionEnv</text>
+  <text x="952" y="579" text-anchor="middle" font-size="11.5" fill="#475569">5 存储后端（含 StoreStorage）</text>
+
+  <!-- Footer legend -->
+  <rect x="34" y="630" width="516" height="32" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="292" y="650" text-anchor="middle" font-size="11.5" fill="#334155"><tspan font-weight="700" fill="#0369a1">coding-agent 线：</tspan>单进程交互会话，服务 CLI / TUI / RPC / SDK 与扩展生态</text>
+
+  <rect x="570" y="630" width="516" height="32" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="828" y="650" text-anchor="middle" font-size="11.5" fill="#334155"><tspan font-weight="700" fill="#0f766e">durable 线：</tspan>跨重启任务编排与可挂起工具，服务 apps/p2、apps/p4、packages/env</text>
+</svg>

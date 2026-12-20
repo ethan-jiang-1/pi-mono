@@ -1,10 +1,24 @@
 # 答案：pi-mono 里怎么换模型
 
-## 一句话
+## 先说你一定会碰到的困惑
 
-TUI 提供三种方式换模型：**`Ctrl+P` / `Shift+Ctrl+P` 轮换**（Windows/WSL 反向为 `Alt+P`）、**`Ctrl+L`（或 `/model`）模型选择器**（直接搜索选择）、**`/scoped-models` 命令**（定制轮换列表）。三者背后都调用 `AgentSession` 的 `cycleModel()`、`setModel()` 或 `setScopedModels()`，默认仅在当前会话生效（传 `{ persist: true }` 或在选择器里按 `Ctrl+S` 才写入全局默认），SDK 与 RPC 有完全等价的接口。
+在终端里切个模型本该很直觉，但用过两天你会发现两个容易踩坑的细节：**第一，为什么我用 `Ctrl+P` 或 `/model` 敲 `Enter` 换了模型，新开一个会话又变回去了？** **第二，为什么切完模型，thinking level 有时候跟着变了，有时候又报错说不支持 `off`？**
+
+原因很简单：pi-mono 把「**会话内试一下**」和「**改全局默认**」刻意拆成了两条线，并给 thinking level 设了一条五级回落 + 能力裁剪漏斗。
+
+![模型切换 persist 分叉与 thinking level 五级回落链](figures/model-switch-and-persist.svg)
+
+## 三句话结论
+
+- **默认不落盘**：`Ctrl+P` 轮换、`/model` 按 `Enter`、以及 RPC 指令全都走 `persist: false`（只写当前会话 transcript）；**只有按 `Ctrl+S`（或 SDK 传 `{ persist: true }`）才会写入 `settings.json`**。
+- **非空 scope 会自动纳新**：当你存在 `scopedModels` 时，用 `Ctrl+S` 保存新的全局默认模型，系统会顺手把它追加进 `scopedModels` 和 `enabledModels`，免得「全局默认不在 `Ctrl+P` 轮换里」这种怪事。
+- **模型持久化不会顺手改 thinking 默认**：`setModel(..., { persist: true })` 不会覆盖全局 `defaultThinkingLevel`；切模型后的最终档位严格按右图的五级回落链算出，再经 `clampThinkingLevel()` 按新模型能力裁剪。
+
+> 下面是完整操作矩阵、SDK/RPC 代码、CLI 歧义消除规则、provider 特例与全量默认模型表。
 
 ---
+
+## 深水区：完整入口、解析链与源码锚点
 
 ## 一、TUI 里的三种换模型方式
 

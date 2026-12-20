@@ -1,5 +1,11 @@
 # 07 — 确定性回归与模型评测的分轨工程学：packages/evals 的物理隔离设计
 
+把依赖真实 LLM 的概率性评测和确定性代码回归混进同一条 CI，结果必然是构建耗时飙升、API 抖动误报、开发者分不清红灯源于代码 Bug 还是模型波动。
+
+- **物理分轨与三 Project 串行**：`packages/evals` 私有隔离，`docs`/`host`/`audit` 三类 `*.eval.ts` 统一 `maxWorkers: 1`、300s 超时且仅显式触发；日常 `./test.sh` 只跑其编排器的 6 份零 Token 单测。
+- **低分是数据，基建故障才是断言失败**：比较型评测采用 `judgeThreshold: null`，Vitest 断言只守实验有效性（如是否读了源码、配对臂是否完整）。
+- **成对容器防幸存者偏差**：`without_docs` 与 `with_docs` 基于同源 tarball 对称剔除内部包文档，只要出现任何 blocked pair 立即扣留 headline lift 并以非零码退出。
+
 > **源码锚点**：
 > - 评测包说明与脚本入口：`packages/evals/README.md`、`packages/evals/package.json`
 > - 专用评测运行配置：`packages/evals/vitest.evals.config.ts`（`docs` / `host` / `audit` 三 project，单进程串行、超时 300 秒）

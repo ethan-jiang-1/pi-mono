@@ -1,5 +1,11 @@
 # 10a. 轴 1：注册命令
 
+在用户视角里，`prompts/*.md` 和 `pi.registerCommand()` 注册出来的都是 `/命令`。两难在于：**什么时候写几行 Markdown 模板就够，什么时候值得维护一段 TypeScript 命令处理器**？一旦需要在执行前做 I/O、参数补全、UI 确认或切换会话，文本模板就到头了。
+
+- **只需要“给 agent 一段初始提示” → prompt template**：展开后直接进入 `input` 与 agent 循环。
+- **需要运行期逻辑、动态补全或会话控制 → `pi.registerCommand()`**：`handler` 拿到更宽的 `ExtensionCommandContext`（含 `newSession`/`fork`/`navigateTree`/`switchSession`/`reload`）。
+- **命令是单文件多轴最常见的入口**：配合 `pi.exec`、`pi.setActiveTools`、`ctx.ui.notify` 与 `appendEntry` 即可串起完整交互工作流。
+
 ## 用户问题
 
 `/pr`、`/is`、`/wr` 这些 slash 命令是 prompt template 提供的。但如果模板文本不能满足需求（比如需要在 TUI 显示组件、发网络请求、读写会话文件或动态补全参数），怎么注册一个带运行时行为的命令？

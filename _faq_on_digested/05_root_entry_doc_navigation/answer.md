@@ -1,14 +1,25 @@
 # 答案：Pi 静态层没画的地图，运行时把它组装并走完
 
-## 一句话结论
+## 先说你一定会碰到的困惑
 
-静态设计（[`04_root_entry_doc_design`](../04_root_entry_doc_design/answer.md)）指出 Pi 不在仓库根层画全局静态地图，而是把文档随包分发并把导航责任交给运行时。运行时通过 `buildSystemPromptSections()` 与 `AgentSession._preparePromptAndToolLoadout()` 兑现这套委托，把"按图索骥"拆成三件机器执行的事：
+既然 [`04_root_entry_doc_design`](../04_root_entry_doc_design/answer.md) 说 Pi 在静态层几乎没画全局地图，那模型跑起来以后是怎么知道自己有哪些规则、哪些随包文档、哪些 skill 的？又怎么保证上下文不被 43 篇文档撑爆、或者承诺调用一个其实已被隐藏的工具？
 
-1. **注入（push）与增量补丁**：`buildSystemPromptSections()` 把系统提示词拼成有序、可独立替换的 XML 分段（无标签 `preamble` + `<tools>`、`<rules>`、`<docs>`、`<addendum>`、`<project_context>`、`<skills>`、`<model>`、`<cwd>` 及自定义分段）。项目上下文（`AGENTS.override.md` / `AGENTS.md` / `CLAUDE.md`）由 `resource-loader.ts` 向上遍历并直接**推**进 `<project_context>`，不是模型自己去找；每次请求前由 `diffSystemPromptSections()` 计算增量补丁，仅在分段变化时发出新的 `SystemMessage`。
-2. **导航（pull）**：不直接塞进 prompt 的正文（43 篇随包 `docs/*.md`、`examples/` 与各 `SKILL.md`）由模型按 `<docs>` 主题地图和 `<skills>` 目录按需**拉**取。
-3. **回收与闸门（recycle & gate）**：上下文超预算由 `packages/coding-agent/src/core/compaction/` 压缩回收；`<tools>`/`<rules>` 受 `hiddenTools` 过滤；`<skills>` 受文件读取工具闸门控制（`read` → `bash` → `indirect`，全不可达时整段不生成）。
+答案在 `buildSystemPromptSections()` 与 `AgentSession._preparePromptAndToolLoadout()`：Pi 把“按图索骥”拆成了**注入（push）增量补丁、按需拉取（pull）、以及回收与三态闸门（recycle & gate）**三段流水线。
+
+![Pi 根入口文档与上下文的运行时动态消费流水线](figures/dynamic-doc-consumption.svg)
+
+## 核心判断与边界
+
+- **注入（push）与增量补丁**：`buildSystemPromptSections()` 把系统提示词拼成有序、可独立替换的 XML 分段（无标签 `preamble` + `<tools>`、`<rules>`、`<docs>`、`<addendum>`、`<project_context>`、`<skills>`、`<model>`、`<cwd>` 及自定义分段）。项目上下文（`AGENTS.override.md` / `AGENTS.md` / `CLAUDE.md`）由 `resource-loader.ts` 向上遍历并直接**推**进 `<project_context>`，不是模型自己去找；每次请求前由 `diffSystemPromptSections()` 计算增量补丁，仅在分段变化时发出新的 `SystemMessage` 以保住 prompt cache。
+- **导航（pull）**：不直接塞进 prompt 的正文（43 篇随包 `docs/*.md`、`examples/` 与各 `SKILL.md`）由模型按 `<docs>` 主题地图和 `<skills>` 目录按需**拉**取。
+- **回收与闸门（recycle & gate）**：上下文超预算由 `packages/coding-agent/src/core/compaction/` 压缩回收；`<tools>`/`<rules>` 受 `hiddenTools` 过滤；`<skills>` 受文件读取工具闸门控制（`read` → `bash` → `indirect`，全不可达时整段不生成）。
+- **失效边界**：传入 `forceSystemPrompt` 会使系统提示词整体退化为不透明纯文本，失去分段增量能力；传入 `customPrompt` 则省略 `<tools>`、`<rules>` 与 `<docs>`。
+
+> 下面是 10 个 XML 分段的完整组装表、向上遍历防重规则、`read`/`bash`/`indirect` 闸门源码及静态层/运行时层逐项映射。
 
 ---
+
+## 深水区：XML 分段、拉取机制与三态闸门
 
 ## 一、三个机制各管一段
 

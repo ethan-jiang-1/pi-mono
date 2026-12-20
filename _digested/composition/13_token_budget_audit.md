@@ -1,5 +1,11 @@
 # 13. Token 预算审计
 
+Pi 的上下文成本是实时计费的，很多“怎么变慢又变贵”的排查最后都落到同一个反直觉现象：问题不在模型，而在把大型 MCP server 设成了 `direct` 暴露、挂了几十个用不到的 skill 目录，或不知道 `cacheWarming: "idle"` 会在空闲期最多保活 30 分钟。本篇把所有常驻成本、控制旋钮与审计入口摆到一张账上。
+
+- **先分“启动常驻”与“按需付费”**：`AGENTS.md`、`<available_skills>` 目录摘要、`direct` 工具 schema 和 `before_agent_start` 注入每轮必付；prompt template 和 skill 正文按需付。
+- **最大杠杆是 `codemode` + `inlineBudget: 0`**：保持 MCP 默认 `codemode`（或 `deferred`），脚本经 `api()` 按需查签名，避免把几十个工具的完整 schema 塞爆系统提示。
+- **看懂 `cacheWarming: "idle"`（仅全局层）**：默认在 TTL 90% 处、预期净省 ≥ \$0.05 时刷新（streaming 上限 60 分钟，idle 上限 30 分钟）；打开 `notices.cacheWarming` / `cacheMisses` 配合 `/compact` 基线即可实测。
+
 ## 用户问题
 
 Pi 的 token 是实时收费的。每加一个配置、扩展、skill 或 MCP 工具声明，都在增加上下文消耗。怎么定量理解每一层配置、内置工具、codemode、MCP 暴露档位以及 cache warming 对总成本的影响，又怎么审计自己的实际基线？

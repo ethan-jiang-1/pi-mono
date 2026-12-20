@@ -1,5 +1,20 @@
 # chord：应用组合运行时（v2，唯一运行时）
 
+当应用里的对象同时活在 server、session workers、浏览器 tab 与沙箱终端中，难题不再是“怎么调 RPC”，而是**如何在插件热替换时保住活对象不掉线、如何在首屏并发 hold 时不被流控窗口卡成多轮往返、以及如何防止插件打包出第二份 React 实例**。`@earendil-works/chord`（v2，唯一现役运行时，87.3k LOC）就是为此设计的组合底座。
+
+![Chord v2：跨进程对象、授权与热重载插件运行时](figures/chord-v2-runtime.svg)
+
+先记住四条核心边界：
+
+- **v1 已彻底删除且无迁移路径**：根导出即 Chord v2，原 `./next` 子路径已不存在；旧应用只能 pin `@earendil-works/chord@1.5.0`。
+- **授权与状态靠契约声明，不靠手写中间件**：`ticks`（传递闭包、拒环）取代旧成员级开关与标志位；link 协议 **v5** 让每个 hold 的首个 `bound` 越过流控窗合并下发，`hold.rebind` 仍受窗口约束。
+- **引用离开/被拒后仍保留最后值**：同步读取 `ref.member.value` 与 `ref.granted` 返回离开前快照（从未有值则抛结束错误），但方法调用、`watch`、`on`、`followMembers` 仍被拒绝。
+- **构建期锁死双份运行时事故**：`boundary.test.ts` 将包依赖锁死为 `pi-schema` + `pi-telemetry`；插件构建拒绝导入 host package 的未声明子路径，避免打入独立 React context。
+
+---
+
+## 深水区：完整契约、存储缓存、插件与 26 子路径
+
 > `@earendil-works/chord`（`packages/chord/`）是跨进程应用组合运行时，根导出即 **Chord v2**（唯一现役运行时；v1 已整体删除且无迁移路径，演进记录见文末「版本史」）。
 >
 > **依赖与消费边界（硬事实）**：`packages/chord/test/boundary.test.ts` 将包依赖锁死为仅 **`@earendil-works/pi-schema`** 与 **`@earendil-works/pi-telemetry`**（均与包同版本锁步 pin），禁止依赖其它 `@earendil-works/pi-*` 包或越界相对导入；optional peer dependencies 三个——`esbuild ^0.28.2`（`/plugins`、`/surfaces`、`/workers`）、`ws ^8.21.0`（`/http`、`/tui/launcher`）、`react ^19.3.0`（`/react`），仅在对应子路径按需导入（`/app` 用到除 `react` 外全部）。Workspace 消费者精确 **4 个**：`packages/durable`、`packages/env`、`apps/p2`、`apps/p4`（均 pin 当前锁步版本）；**`packages/coding-agent` 不依赖 chord**。源码规模已达 **370 个 `.ts` / 约 87.3k LOC**（超过 `packages/coding-agent` 的 270 个 `.ts` / 约 81.1k LOC）。

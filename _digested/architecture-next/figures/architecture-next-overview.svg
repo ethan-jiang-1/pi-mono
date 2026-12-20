@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="540" viewBox="0 0 1120 540" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">architecture-next 新架构层地图：6 篇现役专章的分层落位</title>
+  <desc id="desc">展示 architecture-next 目录中 6 篇现役专章在现代多进程持久栈中的分层关系：L1 底座 pi-schema 与 pi-telemetry，L2 组合层 Chord v2，L3 会话与执行层 Durable 与 pi-env，L4 产品应用层 apps/p4 家族与过渡原型 apps/p2；同时标出独立 CLI 栈与历史归档文档。</desc>
+  <defs>
+    <marker id="arrow-slate" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-teal" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0284c7"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="540" rx="12" fill="#f8fafc"/>
+
+  <text x="560" y="42" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a">architecture-next：现代持久栈分层与专章地图</text>
+  <text x="560" y="68" text-anchor="middle" font-size="13.5" fill="#475569">按“自下而上依赖”组织 6 篇现役专章；右下方标出独立 CLI 栈与 2 份历史归档桩</text>
+
+  <!-- Layer labels on left -->
+  <rect x="34" y="106" width="126" height="78" rx="8" fill="#0f766e"/>
+  <text x="97" y="140" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">L4 产品应用层</text>
+  <text x="97" y="160" text-anchor="middle" font-size="11" fill="#ccfbf1">Apps / 桌面壳</text>
+
+  <rect x="34" y="210" width="126" height="78" rx="8" fill="#0284c7"/>
+  <text x="97" y="244" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">L3 会话与执行</text>
+  <text x="97" y="264" text-anchor="middle" font-size="11" fill="#e0f2fe">Fact / Remote</text>
+
+  <rect x="34" y="314" width="126" height="78" rx="8" fill="#1e293b"/>
+  <text x="97" y="348" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">L2 跨进程组合</text>
+  <text x="97" y="368" text-anchor="middle" font-size="11" fill="#cbd5e1">Objects / Reload</text>
+
+  <rect x="34" y="418" width="126" height="74" rx="8" fill="#475569"/>
+  <text x="97" y="450" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">L1 零依赖底座</text>
+  <text x="97" y="470" text-anchor="middle" font-size="11" fill="#e2e8f0">Schema / Trace</text>
+
+  <!-- L4 boxes -->
+  <rect x="184" y="106" width="440" height="78" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="2"/>
+  <text x="404" y="135" text-anchor="middle" font-size="15" font-weight="700" fill="#0f766e">apps/p4 家族  ·  apps-p4.md</text>
+  <text x="404" y="156" text-anchor="middle" font-size="12" fill="#115e59">现役主力 · 极简 Base + Things + 31 插件 + Elanor UI</text>
+  <text x="404" y="173" text-anchor="middle" font-size="11" fill="#475569">p4-mac (SwiftUI) · p4-windows (WinUI 3) · 17 篇 docs</text>
+
+  <rect x="646" y="106" width="248" height="78" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="1.6" stroke-dasharray="6 3"/>
+  <text x="770" y="135" text-anchor="middle" font-size="14" font-weight="700" fill="#92400e">apps/p2 旧原型</text>
+  <text x="770" y="155" text-anchor="middle" font-size="11.5" fill="#78350f">apps-p2-legacy.md</text>
+  <text x="770" y="173" text-anchor="middle" font-size="11" fill="#b45309">48 插件 · 含 p3 删除史</text>
+
+  <!-- L3 boxes -->
+  <rect x="184" y="210" width="360" height="78" rx="10" fill="#edf5ff" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="364" y="239" text-anchor="middle" font-size="15" font-weight="700" fill="#0369a1">packages/durable  ·  durable-and-storage.md</text>
+  <text x="364" y="260" text-anchor="middle" font-size="12" fill="#1e293b">5 存储后端 · Group Commit · ToolPark / Signals</text>
+  <text x="364" y="277" text-anchor="middle" font-size="11" fill="#475569">pi.tool v5 · pending namespaces · pi-images</text>
+
+  <rect x="564" y="210" width="330" height="78" rx="10" fill="#edf5ff" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="729" y="239" text-anchor="middle" font-size="15" font-weight="700" fill="#0369a1">packages/env  ·  env-daemon.md</text>
+  <text x="729" y="260" text-anchor="middle" font-size="12" fill="#1e293b">TS 客户端 + Rust 2024 pi-env daemon</text>
+  <text x="729" y="277" text-anchor="middle" font-size="11" fill="#475569">SSH · Radius PQ TLS · keptPty · openFileSearch</text>
+
+  <!-- env -> durable arrow -->
+  <path d="M564 249 L546 249" fill="none" stroke="#0284c7" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+
+  <!-- L2 box -->
+  <rect x="184" y="314" width="710" height="78" rx="10" fill="#f1f5f9" stroke="#1e293b" stroke-width="2"/>
+  <text x="539" y="343" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">packages/chord（v2 唯一运行时）  ·  chord.md</text>
+  <text x="539" y="364" text-anchor="middle" font-size="12" fill="#334155">Contracts + Brand · defineDocument · Ticks 授权 · link 协议 v5 · Cached Tables</text>
+  <text x="539" y="381" text-anchor="middle" font-size="11" fill="#475569">chord.plugins 文件夹布局 · ESM lazy 页面 · 26 子路径 · 实验性 /sync</text>
+
+  <!-- L1 boxes -->
+  <rect x="184" y="418" width="440" height="74" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+  <text x="404" y="446" text-anchor="middle" font-size="15" font-weight="700" fill="#0f766e">packages/schema  ·  schema.md</text>
+  <text x="404" y="467" text-anchor="middle" font-size="12" fill="#115e59">零依赖无 eval 闭包编译器 · 8.5 KB · Draft 2020-12 / 7</text>
+  <text x="404" y="483" text-anchor="middle" font-size="11" fill="#475569">6 个包依赖方（明确不含 codemode）</text>
+
+  <rect x="646" y="418" width="248" height="74" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.6"/>
+  <text x="770" y="446" text-anchor="middle" font-size="14" font-weight="700" fill="#1e293b">packages/telemetry</text>
+  <text x="770" y="467" text-anchor="middle" font-size="11.5" fill="#475569">跨层回调契约 · TelemetryStore</text>
+  <text x="770" y="483" text-anchor="middle" font-size="11" fill="#64748b">详见 5.3_Telemetry_Layer.md</text>
+
+  <!-- Vertical dependency arrows (top depends on bottom) -->
+  <path d="M364 184 L364 208" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)"/>
+  <path d="M590 184 L590 208" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)"/>
+  <path d="M770 184 L770 208" fill="none" stroke="#475569" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow-slate)"/>
+
+  <path d="M364 288 L364 312" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <path d="M729 288 L729 312" fill="none" stroke="#0284c7" stroke-width="2" marker-end="url(#arrow-blue)"/>
+
+  <path d="M404 392 L404 416" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow-slate)"/>
+  <path d="M770 392 L770 416" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#arrow-slate)"/>
+
+  <!-- Right side sidebar: Non-member & Archive stubs -->
+  <rect x="916" y="106" width="170" height="178" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="1001" y="136" text-anchor="middle" font-size="13" font-weight="700" fill="#991b1b">独立栈（不在本层）</text>
+  <text x="1001" y="164" text-anchor="middle" font-size="12" font-weight="600" fill="#7f1d1d">packages/coding-agent</text>
+  <text x="1001" y="186" text-anchor="middle" font-size="11" fill="#7f1d1d">CLI / TUI / SDK / RPC</text>
+  <text x="1001" y="212" text-anchor="middle" font-size="11" fill="#991b1b">不依赖 chord</text>
+  <text x="1001" y="230" text-anchor="middle" font-size="11" fill="#991b1b">不依赖 durable</text>
+  <text x="1001" y="260" text-anchor="middle" font-size="10.5" fill="#64748b">仅共用 ai / schema</text>
+
+  <rect x="916" y="314" width="170" height="178" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.4"/>
+  <text x="1001" y="344" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">归档记录（2 篇）</text>
+  <rect x="930" y="362" width="142" height="48" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="1001" y="382" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1e293b">apps-p2-p3.md</text>
+  <text x="1001" y="399" text-anchor="middle" font-size="10.5" fill="#64748b">重定向桩（保入站链）</text>
+  <rect x="930" y="422" width="142" height="58" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="1001" y="439" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">server-and-</text>
+  <text x="1001" y="454" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">experimental-services</text>
+  <text x="1001" y="471" text-anchor="middle" font-size="10.5" fill="#64748b">旧 server 栈删除史</text>
+
+  <text x="560" y="521" text-anchor="middle" font-size="11.5" fill="#64748b">箭头表示运行时依赖方向（上层依赖下层）；共 6 篇现役专章 + 2 份归档记录</text>
+</svg>

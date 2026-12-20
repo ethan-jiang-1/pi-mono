@@ -1,14 +1,25 @@
 # 答案：第三方中转的模型怎么挂，才能不和官方 DeepSeek 冲突
 
-## 一句话
+## 先说你一定会碰到的困惑
 
-pi-mono 里模型身份是 **`provider` + `id` 二元组**；"同名替换冲突"只在**同一个 provider 下**发生。给第三方中转起一个新 provider 名（下面沿用实测过的 `micuapi`），模型 `id` 写第三方 `/v1/models` 暴露的原名，`baseUrl` 指向第三方——官方 `deepseek` 和第三方**井水不犯河水**。真正要注意的坑有三处：
+想同时保留官方 `api.deepseek.com` 和第三方中转，结果刚把中转写进 `models.json` 的 `"deepseek"` 下面，官方条目就不见了；换个新 provider 名隔离以后，多轮工具调用又突然报错或推理内容丢了。
 
-1. **第三方 `baseUrl` 不含 `deepseek.com` 且 `provider !== "deepseek"` 时，官方 DeepSeek 的 `detectCompat()` 自动探测全部不命中**，必须在 `models.json` 里手动补齐 `compat` 字段（以及决定是否显式开启 `supportsStrictMode`）。
-2. 官方 DeepSeek 内置目录已收敛为 `deepseek-flash`（`DeepSeek V4.1 Flash`）与 `deepseek-v4-pro`（`DeepSeek V4 Pro`），而第三方中转常使用带日期后缀或不同命名的 ID；`models.json` 里 `id` 必须与第三方服务端接受的值一致，且跨 provider 同名裸 ID 会触发歧义报错，需用 `provider/model` 或 `--provider` 消歧。
-3. 未知 OpenAI 兼容端点默认 `supportsStrictMode: false` 且不再对工具历史发空 `"tools": []`，按中转实际兼容性显式声明 `compat`。
+这是因为 pi-mono 里**模型身份是 `provider` + `id` 二元组**（同名 upsert 只在同一 provider 内发生），而一旦离开 `"deepseek"` 且 `baseUrl` 不含 `deepseek.com`，**官方的 `detectCompat()` 魔法探测会全部失效**。
+
+![第三方中转 Provider 身份隔离与 upsert 冲突对比](figures/provider-identity-and-upsert.svg)
+
+## 核心判断与边界
+
+- **独立 provider 名才能并存**：给第三方中转起一个新 provider 名（下面沿用实测过的 `micuapi`），模型 `id` 写第三方 `/v1/models` 暴露的原名，`baseUrl` 指向第三方——官方 `deepseek` 和第三方**井水不犯河水**。
+- **换名后必须手补 `compat`**：第三方 `baseUrl` 不含 `deepseek.com` 且 `provider !== "deepseek"` 时，官方 DeepSeek 的 `detectCompat()` 自动探测全部不命中，必须在 `models.json` 里手动补齐 `compat` 字段（以及决定是否显式开启 `supportsStrictMode`）。
+- **官方目录 ID 与跨 provider 歧义**：官方 DeepSeek 内置目录已收敛为 `deepseek-flash`（`DeepSeek V4.1 Flash`）与 `deepseek-v4-pro`（`DeepSeek V4 Pro`），而第三方中转常使用带日期后缀或不同命名的 ID；`models.json` 里 `id` 必须与第三方服务端接受的值一致，且跨 provider 同名裸 ID 会触发歧义报错，需用 `provider/model` 或 `--provider` 消歧（硬锁定须成对传 `--provider` + `--model`）。
+- **未知端点默认更保守**：未知 OpenAI 兼容端点默认 `supportsStrictMode: false` 且不再对工具历史发空 `"tools": []`，按中转实际兼容性显式声明 `compat`。
+
+> 下面是冲突语义、完整 `models.json` 示例、与官方 `compat` 逐项对照表、扩展动态注册特例及实测记录。
 
 ---
+
+## 深水区：身份语义、完整配置与 `compat` 逐项对照
 
 ## 一、模型身份与"冲突"的精确语义
 

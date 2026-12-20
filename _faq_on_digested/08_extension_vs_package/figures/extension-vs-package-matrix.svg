@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="600" viewBox="0 0 1120 600" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">Extension vs Package：三层概念与两条 settings 解析路径</title>
+  <desc id="desc">顶部区分 Source、Package、Extension 三个层级；中间对比 settings.packages（含 CLI -e 非内置源）走 resolvePackageSources 和 collectPackageResources 展开四类资源，与 settings.extensions 走 resolveLocalEntries 和 collectAutoExtensionEntries 只收单类资源的差异；底部展示统一汇入 DefaultResourceLoader 及 rank 优先级。</desc>
+  <defs>
+    <marker id="arrow-teal" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrow-amber" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#b45309"/>
+    </marker>
+    <marker id="arrow-slate" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
+      <path d="M0 0 L9 3.5 L0 7 Z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="600" rx="12" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <text x="560" y="42" text-anchor="middle" font-size="22.5" font-weight="700" fill="#0f172a">Extension vs Package：运行时没有 Package 对象</text>
+  <text x="560" y="68" text-anchor="middle" font-size="13" fill="#475569">两套配置键走完全不同的解析分支；判断某条资源是不是包资源，唯一依据是 origin: "package"</text>
+
+  <!-- Top Band: 3 Concepts -->
+  <rect x="34" y="92" width="324" height="82" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+  <text x="196" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#1e293b">Source（运单 · 配置记录）</text>
+  <text x="196" y="146" text-anchor="middle" font-size="11.5" fill="#475569">告诉 pi 去哪找资源：npm: / git: / ./path</text>
+  <text x="196" y="164" text-anchor="middle" font-size="11" fill="#64748b">写在 settings.packages 或 settings.extensions</text>
+
+  <rect x="398" y="92" width="324" height="82" rx="10" fill="#edf5ff" stroke="#0284c7" stroke-width="1.6"/>
+  <text x="560" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0369a1">Package（快递箱 · 分发容器）</text>
+  <text x="560" y="146" text-anchor="middle" font-size="11.5" fill="#1e293b">0..N 个 extension + skills / prompts / themes</text>
+  <text x="560" y="164" text-anchor="middle" font-size="11" fill="#475569">只存在于配置与磁盘，运行时无 package 实例</text>
+
+  <rect x="762" y="92" width="324" height="82" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/>
+  <text x="924" y="122" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0f766e">Extension（电器 · 运行时对象）</text>
+  <text x="924" y="146" text-anchor="middle" font-size="11.5" fill="#115e59">可执行 TS/JS 工厂函数或内联工厂</text>
+  <text x="924" y="164" text-anchor="middle" font-size="11" fill="#115e59">/reload 与冲突检测均按 extension 计算</text>
+
+  <path d="M358 133 L396 133" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+  <path d="M722 133 L760 133" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+
+  <!-- Middle Dual Lanes -->
+  <!-- Lane A: settings.packages -->
+  <rect x="34" y="198" width="1052" height="128" rx="12" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+  <text x="56" y="226" font-size="14" font-weight="700" fill="#0f766e">路径 A：包分发通道（settings.packages / pi install / CLI -e 非内置源）</text>
+
+  <rect x="56" y="242" width="218" height="66" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+  <text x="165" y="269" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f766e">npm: / git: / ./my-kit</text>
+  <text x="165" y="290" text-anchor="middle" font-size="11" fill="#475569">支持 install / update / pin</text>
+
+  <path d="M274 275 L308 275" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+
+  <rect x="310" y="242" width="238" height="66" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+  <text x="429" y="269" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f766e">resolvePackageSources()</text>
+  <text x="429" y="290" text-anchor="middle" font-size="11" fill="#475569">调 collectPackageResources()</text>
+
+  <path d="M548 275 L582 275" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
+
+  <rect x="584" y="242" width="268" height="66" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+  <text x="718" y="269" text-anchor="middle" font-size="12.5" font-weight="700" fill="#115e59">展开全部四类资源</text>
+  <text x="718" y="290" text-anchor="middle" font-size="11" fill="#475569">extensions · skills · prompts · themes</text>
+
+  <rect x="868" y="242" width="196" height="66" rx="8" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.4"/>
+  <text x="966" y="267" text-anchor="middle" font-size="11.5" font-weight="700" fill="#115e59">origin: "package"</text>
+  <text x="966" y="286" text-anchor="middle" font-size="11" fill="#115e59">rank 4（单文件退化为 ext）</text>
+
+  <!-- Lane B: settings.extensions -->
+  <rect x="34" y="344" width="1052" height="128" rx="12" fill="#fffbeb" stroke="#b45309" stroke-width="1.8"/>
+  <text x="56" y="372" font-size="14" font-weight="700" fill="#92400e">路径 B：本地单类通道（settings.extensions / skills / prompts / themes + 自动发现）</text>
+
+  <rect x="56" y="388" width="218" height="66" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+  <text x="165" y="415" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400e">./foo.ts 或本地目录</text>
+  <text x="165" y="436" text-anchor="middle" font-size="11" fill="#78350f">无远程安装 / 支持 -builtin:*</text>
+
+  <path d="M274 421 L308 421" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+
+  <rect x="310" y="388" width="238" height="66" rx="8" fill="#ffffff" stroke="#b45309" stroke-width="1.5"/>
+  <text x="429" y="415" text-anchor="middle" font-size="12.5" font-weight="700" fill="#92400e">resolveLocalEntries()</text>
+  <text x="429" y="436" text-anchor="middle" font-size="11" fill="#78350f">绝不调用 collectPackageResources</text>
+
+  <path d="M548 421 L582 421" fill="none" stroke="#b45309" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+
+  <rect x="584" y="388" width="268" height="66" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="718" y="415" text-anchor="middle" font-size="12.5" font-weight="700" fill="#991b1b">陷阱：只收集当前单类资源</text>
+  <text x="718" y="436" text-anchor="middle" font-size="11" fill="#7f1d1d">写 ./my-kit 不展开 skills/prompts/themes</text>
+
+  <rect x="868" y="388" width="196" height="66" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="1.4"/>
+  <text x="966" y="413" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">origin: "top-level"</text>
+  <text x="966" y="432" text-anchor="middle" font-size="11" fill="#78350f">rank 0–3（本地优先）</text>
+
+  <!-- Bottom Unified Runtime Bar -->
+  <rect x="34" y="492" width="1052" height="80" rx="12" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
+  <text x="56" y="522" font-size="14" font-weight="700" fill="#0369a1">统一终点：DefaultResourceLoader（ResolvedPaths → 去重排序 → 独立加载）</text>
+  <text x="56" y="548" font-size="12" fill="#1e293b">冲突优先级：本地 settings (0) &gt; 本地自动 (1) &gt; 全局 settings (2) &gt; 全局自动 (3) &gt; Package (4) &gt; 内置 builtin:* (5)</text>
+  <rect x="758" y="508" width="308" height="48" rx="8" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.4"/>
+  <text x="912" y="529" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6d28d9">官方对照：@pi-env 是普通 npm 库包</text>
+  <text x="912" y="547" text-anchor="middle" font-size="11" fill="#5b21b6">无 pi 字段 / 无约定目录 → 不是 Pi Package</text>
+</svg>

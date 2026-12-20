@@ -37,6 +37,7 @@
 | R12-P5 | 稽核发现 4 处自己在 R12-P1/P2 中丢失的事实，全部找回 | 完成 |
 | R12-P6 | 四条常设规则 + 引用块结构规则写入本文件；放置规则写入 `_coverage/00-corpus-maintenance.md` | 完成 |
 | R14 | v1.8.0 → v1.10.0 同步（跨 v1.9.0/v1.9.1/v1.10.0）：merge tag、三条 Discovery（0018–0020）、三语料台账 re-pin 到 0 stale、extension 语料卷一按新 p4 流程重新判断并改写、门禁 `BASELINE_TAG` → v1.10.0 | 完成（carry-over 见 `_digested/_change_log/_plan-1-v1.10.0.md` 与 extension 语料 `_coverage` 的 0023 轮） |
+| R15 | **三语料全仓深度对齐（G0–G7，基线保持 `v1.10.0`）**：新增 `extract-repo-facts.mjs` + `repo-facts.v1.10.0.json` 与跨三语料 `verify-all-corpora.mjs`；加固 `verify-evidence.mjs`（防空绿守卫）与 `verify.mjs`（防拆表/空引用/过期 SVG）；全量重写三语料漂移正文、重绘目检过期 SVG（42+ 扩展语料 SVG、20+ `_digested` SVG、4 FAQ SVG）；补齐 `apps-p4`/`apps-p2-legacy`/`schema`/`env-daemon`/`5.4_TUI_and_Modern_CLI_Surfaces` 专章；`check-prose --include-digested` 清零至 0 违规 | **完成**（含三路无上下文对抗审计闭环） |
 
 ### 两条新的常设规则（v1.5.0 轮确立）
 
@@ -113,7 +114,7 @@
 - [ ] `12_pi_philosophy/research.md`（9）
 - 其余 68 页：只清基线句与失效锚点。
 
-FAQ 正文引用：``[E###]`（指向 FAQ render 的对应标题）`；render 输出到 `_digested/_evidence/render/faq.md`。
+FAQ 正文引用：`[E###]`（指向 `_faq_on_digested/_evidence/render.md` 的对应标题）；三套语料各自输出到本语料的 `_evidence/render.md`。
 
 ## P4：流程与 lint
 

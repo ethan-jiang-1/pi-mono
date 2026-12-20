@@ -1,151 +1,175 @@
-# 01 — 测试宪法与强隔离机制：test.sh 与环境清洗沙箱
+# 01 — 测试宪法与环境隔离机制：test.sh 与环境变量清洗
 
 > **源码锚点**：
-> - 根目录测试运行器：`test.sh`
-> - 测试环境抹平包装器：`pi-test.sh`
+> - 根目录环境隔离运行器：`test.sh`（89 行）
+> - CI 套件分发脚本：`scripts/test-suite.sh`
+> - 本地开发无 Key 启动包装器：`pi-test.sh`（85 行）
 > - 开发者与 AI 准则：`AGENTS.md`（"Commands" 章节）
 
 ---
 
-## 一、Pi 测试体系的“三权宪法”
+## 一、Pi 测试体系的“三条铁律”
 
-在很多 AI 项目中，测试环境往往处于“未受控状态”：开发者本地配置了环境变量、Git 凭据、SSH 密钥或缓存文件，导致测试在“我的电脑上能跑，在 CI 上挂掉”，或者反过来“在 CI 上能跑，在本地把真实数据覆盖”。
+在很多 AI 项目中，测试环境往往处于未受控状态：开发者本地配置了环境变量、Git 凭据、SSH 密钥或缓存文件，导致测试在“我的电脑上能跑，在 CI 上挂掉”，或者反过来“在 CI 上能跑，在本地把真实数据覆盖”。
 
-在 `pi-mono` 中，测试体系确立了三条神圣不可侵犯的**“测试铁律（The Iron Rules）”**：
+在 `pi-mono` 中，测试体系确立了三条不可违背的**测试铁律（The Iron Rules）**：
 
 1. **零付费 Token 铁律（Zero Paid Tokens Rule）**：
    `AGENTS.md` 明确规定：
-   > *"Never run the full vitest suite directly: it includes e2e tests that activate when endpoint/auth env vars are present. For all non-e2e tests, run `./test.sh` from the repo root. For packages/coding-agent/test/suite/, use test/suite/harness.ts + the faux provider. No real provider APIs, keys, or paid tokens."*
+   > *"Never run the full vitest suite directly: it includes e2e tests that activate when endpoint/auth env vars are present. For all non-e2e tests, run `./test.sh` from the repo root. It runs `packages/*` only. ... For `packages/coding-agent/test/suite/`, use `test/suite/harness.ts` + the faux provider. No real provider APIs, keys, or paid tokens."*
    单元与集成测试必须在完全断绝大模型 API Key 的环境下执行。
-2. **宿主无感知强隔离铁律（Hermetic Environment Rule）**：
-   测试无论如何执行，绝不允许读取开发者的真实 `~/.config`、`~/.gitconfig` 或系统的钥匙串，也绝不允许在开发者的磁盘上残留脏文件。
+2. **宿主无感知隔离铁律（Hermetic Environment Rule）**：
+   测试无论在本地还是 CI 执行，都不得依赖开发者的真实 `~/.config`、`~/.gitconfig`、npm 配置或本机运行的本地模型服务，也不得在磁盘残留临时目录。
 3. **确定性优先于真实性（Determinism over Authenticity）**：
-   在常规流水线中，宁可使用模拟的 Faux 状态机测试，也绝不引入带有网络延迟和概率性抽样的大模型真实调用。
+   在常规回归流水线中，始终使用确定性的 Faux 状态机测试，严禁引入带网络延迟和概率性抽样的大模型真实调用。
 
 ---
 
-## 二、解密 test.sh：操作系统级物理隔离沙箱
+## 二、解密 test.sh：进程级环境隔离管道（非 OS 内核沙箱）
 
-Pi-mono 根目录下的 `test.sh` 仅有 79 行代码（`wc -l`，v1.2.0 实测；**v1.6.1 为 87 行**——v1.6.0 增 `RUSTUP_HOME`/`CARGO_HOME` 透传，pi-env 测试的 cargo daemon 构建需要真 home 下的工具链；AGENTS.md 同步明确它只跑 `packages/*`，`apps/p2` 自带 check/test 不在根沙箱内），但它实现了一个极其坚固的**进程沙箱运行时**。它的核心技术可以拆解为五个核心防御面：
+Pi-mono 根目录下的 `test.sh` 仅有 **89 行**，通过“清零环境变量 + 白名单重建 + 隔离临时目录 + 退出自毁”实现轻量的**进程级环境隔离（Environment Isolation）**。
 
-![test.sh 物理环境清洗与真空沙箱架构](figures/01-hermetic-sandbox.svg)
+> **边界说明（必须与 OS 沙箱区分）**：`test.sh` 做到的是**环境与配置隔离（`env -i` + 独立临时 `HOME`/`TMPDIR`/`XDG_*`）**，**不是 OS 内核级物理沙箱**（没有 `sandbox-exec`、seccomp、chroot 或容器命名空间）。它阻断的是凭据环境变量泄漏、本机配置文件污染与磁盘临时目录残留，但**不限制被测进程的文件系统读写权限或系统调用**。
+
+![test.sh 进程级环境隔离与白名单清洗架构](figures/01-hermetic-sandbox.svg)
 
 ```
 [test.sh 启动]
      │
-     ├── 1. mktemp -d 构造随机临时根目录: /tmp/pi-test.XXXXXX
+     ├── 1. mktemp -d 构造随机临时根目录: $TMPDIR/pi-test.XXXXXX
      ├── 2. 注入所有权标记文件: touch .pi-test-owned
-     ├── 3. 拦截 EXIT 信号: trap cleanup EXIT (严格校验标记后 rm -rf)
+     ├── 3. 注册 EXIT 清理钩子: trap cleanup EXIT（校验前缀、非软链与标记后 rm -rf）
      ├── 4. 组装白名单环境变量 test_env:
-     │        ├── HOME, USERPROFILE ──► 指向临时目录
-     │        ├── GIT 凭据与全局配置 ──► 完全注销为 /dev/null
-     │        ├── NPM 用户与全局配置 ──► 重定向至沙箱内
-     │        └── 云端与本地模型嗅探 ──► 硬性设为禁用
-     └── 5. 抹除系统环境并派生: env -i "${test_env[@]}" npm test
+     │        ├── HOME / USERPROFILE / TMPDIR / XDG_* ──► 指向临时目录
+     │        ├── LANG=C / LC_ALL=C / TZ=UTC ──► 固定区域与时区
+     │        ├── GIT_* ──► 禁系统/全局配置、禁交互提示、禁编辑器挂死
+     │        ├── NPM_CONFIG_* ──► 重定向至临时目录
+     │        ├── PI_NO_LOCAL_LLM=1 / AWS_EC2_METADATA_DISABLED=true ──► 阻断本地与云探测
+     │        └── 显式透传: Windows 必需变量、NODE_EXTRA_CA_CERTS、RUSTUP_HOME/CARGO_HOME、CI/GITHUB_ACTIONS
+     └── 5. 清空环境并执行命令: env -i "${test_env[@]}" "$@"（无参数时默认 npm test）
 ```
 
-### 1. 临时沙箱与所有权自毁守卫（Ownership & Cleanup Guard）
-- **问题**：如果测试脚本简单地 `rm -rf $DIR`，一旦变量为空或者被错误赋值为 `/` 或 `~`，会导致灾难性删库。
-- **解法**：`test.sh` 采用了严格的**双重所有权标记验证**：
+### 1. 临时目录与所有权自毁守卫（Ownership & Cleanup Guard）
+
+- **问题**：如果测试脚本简单地执行 `rm -rf "$test_root"`，一旦路径变量被破坏或指向软链接，会误删宿主目录。
+- **解法**：`test.sh` 对临时目录做三重核验（路径前缀匹配 `"$temp_parent"/pi-test.*`、目录存在且非符号链接 `! -L`、目录内存在 `.pi-test-owned` 标记文件），任意一项不满足则拒绝删除并把退出码置为非零：
   ```bash
+  temp_parent="${TMPDIR:-/tmp}"
+  temp_parent="${temp_parent%/}"
   test_root="$(mktemp -d "$temp_parent/pi-test.XXXXXX")"
-  touch "$test_root/.pi-test-owned"
+  touch "$test_root/.pi-test-owned" "$test_root/npm-userconfig" "$test_root/npm-globalconfig"
 
   cleanup() {
+    local status=$?
+    trap - EXIT
     case "$test_root" in
       "$temp_parent"/pi-test.*)
         if [[ -d "$test_root" && ! -L "$test_root" && -f "$test_root/.pi-test-owned" ]]; then
           rm -rf -- "$test_root"
         else
           printf "Refusing to remove unverified test directory: %s\n" "$test_root" >&2
+          [[ $status -ne 0 ]] || status=1
         fi
         ;;
     esac
+    exit "$status"
   }
   trap cleanup EXIT
   ```
-  只有路径符合 `/tmp/pi-test.*` 正则、非软链接且物理包含 `.pi-test-owned` 标记文件的目录，才允许在退出时被自动销毁。
 
-### 2. Git 环境全面中立化（Git Neutralization）
-- **问题**：Agent 或单测如果调用 Git 命令，可能会触发系统的全局 `~/.gitconfig`（例如配置了 GPG 自动签名、HTTP 代理、或者全局 Commit 模板），导致测试行为受宿主环境污染。
-- **解法**：
+### 2. Git 与 NPM 配置中立化
+
+- **Git 中立化**：
   ```bash
   "GIT_CONFIG_NOSYSTEM=1"
   "GIT_CONFIG_GLOBAL=/dev/null"
   "GIT_TERMINAL_PROMPT=0"
-  "GIT_ASKPASS=$git_askpass"
+  "GIT_ASKPASS=$git_askpass"   # type -P false
   "GIT_EDITOR=true"
   "GIT_SEQUENCE_EDITOR=true"
   ```
-  彻底切断系统和全局 Git 配置；禁止终端交互式密码输入（`GIT_TERMINAL_PROMPT=0`）；将 Git 编辑器静默重定向为 `true`，防止测试因弹开交互式 Vim 而挂死。
+  彻底切断系统与全局 `~/.gitconfig`（如 GPG 自动签名、代理或全局模板）；禁止终端交互式密码询问；把 Git 编辑器重定向为 `true`，防止测试因拉起交互式编辑器而卡死。
+- **NPM 配置与缓存隔离**：
+  ```bash
+  "NPM_CONFIG_USERCONFIG=$test_root/npm-userconfig"
+  "NPM_CONFIG_GLOBALCONFIG=$test_root/npm-globalconfig"
+  "NPM_CONFIG_CACHE=$test_root/cache/npm"
+  ```
+  npm 临时缓存与配置文件全部落入 `$test_root`，既不读宿主 `~/.npmrc`，也不与宿主缓存发生锁竞争。
 
-### 3. NPM 与包管理器沙箱化（NPM Sandboxing）
-```bash
-"NPM_CONFIG_USERCONFIG=$test_root/npm-userconfig"
-"NPM_CONFIG_GLOBALCONFIG=$test_root/npm-globalconfig"
-"NPM_CONFIG_CACHE=$test_root/cache/npm"
-```
-测试期间所有的 npm 临时缓存、全局包索引全部写入沙箱内，不与宿主机的 npm 缓存发生锁竞争，也不修改开发者的真实 npm 配置。
+### 3. 阻断本地模型与云元数据探测
 
-### 4. 切断本地 LLM 与云凭证探测
 ```bash
 "PI_NO_LOCAL_LLM=1"
 "AWS_EC2_METADATA_DISABLED=true"
 ```
-- `PI_NO_LOCAL_LLM=1`：强制禁止 Pi 探测本机运行的 Ollama 或 vLLM 实例；
-- `AWS_EC2_METADATA_DISABLED=true`：禁止 AWS SDK 在测试中向本地链路地址（`169.254.169.254`）发起请求探测 EC2 实例元数据，避免带来 2~5 秒的无意义 TCP 连接超时。
 
-### 5. `env -i` 物理真空启动
+- `PI_NO_LOCAL_LLM=1`：强制禁止 Pi 探测本机运行的 Ollama 或本地 LLM 实例；
+- `AWS_EC2_METADATA_DISABLED=true`：禁止 AWS SDK 在测试中探测 `169.254.169.254` 实例元数据，避免引入数秒无意义超时。
+
+### 4. 受控透传项：工具链、代理证书与平台必需变量
+
+`env -i` 会抹掉所有继承自父 Shell 的环境变量，但有四类运行基础设施必须显式透传，否则合法测试无法启动：
+
+1. **Windows 进程必需变量**：`SystemRoot`、`SYSTEMROOT`、`WINDIR`、`COMSPEC`、`PATHEXT`（非空时透传，原生 Windows 拉起子进程所必需）；
+2. **HTTPS 代理根证书（`NODE_EXTRA_CA_CERTS`）**：当宿主处于执行 HTTPS 流量检查的企业代理或受限环境中时，若 `NODE_EXTRA_CA_CERTS` 非空则透传，避免网络测试因自签名证书链报错；
+3. **Rust 工具链路径（`RUSTUP_HOME` / `CARGO_HOME`）**：
+   ```bash
+   test_env+=("RUSTUP_HOME=${RUSTUP_HOME:-$HOME/.rustup}" "CARGO_HOME=${CARGO_HOME:-$HOME/.cargo}")
+   ```
+   `packages/env` 的测试会通过 Cargo 构建本地 `pi-env` daemon，而 Rust 工具链位于开发者的真实 `$HOME` 下；在 `HOME` 被改写为 `$test_root/home` 之前显式捕获这两项，避免每次跑测试都找不到工具链或重复下载；
+4. **CI 检测标志**：`CI` 与 `GITHUB_ACTIONS`（仅在存在时透传，用于控制测试报告器输出格式与 runner 行为）。
+
+### 5. 命令参数化与覆盖范围
+
+`test.sh` 支持用位置参数替换被隔离执行的命令：
+
 ```bash
-env -i "${test_env[@]}" npm test
+# Arguments replace the command run in the isolated environment (CI runs one suite: scripts/test-suite.sh <suite>).
+[[ $# -gt 0 ]] || set -- npm test
+echo "Running tests without API keys in isolated home: $test_root/home"
+env -i "${test_env[@]}" "$@"
 ```
-这是沙箱的画龙点睛之笔：`env -i` 会彻底清空当前 Shell 中所有继承自操作系统的环境变量（包括开发者设置的 `EXPORT FOO=BAR`、系统代理、Python 路径等），仅将显式声明的 `test_env` 白名单变量灌入 Node 进程。
+
+- **无参数调用（`./test.sh`）**：等价于在隔离环境中执行 `npm test`，仅覆盖 `scripts/*.test.*` 与 `packages/*`（`npm run test:scripts && npm run test --workspace packages --if-present`）；
+- **带参数调用（如 `./test.sh scripts/test-suite.sh coding-agent`）**：在同一个 `env -i` 隔离壳里只执行指定套件或自定义命令。`.github/workflows/ci.yml` 的 macOS 矩阵正是通过 `./test.sh scripts/test-suite.sh "${{ matrix.name }}"` 运行四个分片，以在 CI 上还原本地 macOS 的隔离 home 与深层 `TMPDIR`（捕获 FSEvents、Unix socket 路径长度限制与调度时序差异）；
+- **应用层边界**：`apps/p2` 与 `apps/p4` 不在根目录 `npm test` / `./test.sh` 覆盖范围内，各自维护独立的 `npm run check` 与 `npm test` 车道（见 [02-testing-tiers.md](02-testing-tiers.md)）。
 
 ---
 
-## 三、解密 pi-test.sh：30+ API 密钥清洗机
+## 三、解密 pi-test.sh：本地调试用 61 项凭据清洗包装器
 
-除了自动化的 `test.sh` 之外，当开发者或 Coding Agent 需要在终端调试运行时，仓库提供了 `pi-test.sh`。
+除自动化测试用的 `test.sh` 之外，开发者或 Coding Agent 需要直接从源码启动交互式 Pi 进行手工或 `tmux` 调试时，仓库提供了 `pi-test.sh`（85 行，另有 Windows 版本 `pi-test.bat` / `pi-test.ps1`）。
 
-### 30+ 显式 Key 抹除列表
-当传入 `--no-env` 参数时，脚本会逐一执行针对各大模型提供商的凭据清除：
+### `--no-env` 显式抹除 61 个模型与云凭据变量
+
+当传入 `--no-env` 时，`pi-test.sh` 会逐一 `unset` 61 个模型 API Key 与云平台凭据变量（对照 `packages/ai/src/env-api-keys.ts` 维护）：
+
 ```bash
 if [[ "$NO_ENV" == "true" ]]; then
-  unset ANTHROPIC_API_KEY
-  unset ANTHROPIC_OAUTH_TOKEN
-  unset OPENAI_API_KEY
-  unset GEMINI_API_KEY
-  unset GROQ_API_KEY
-  unset CEREBRAS_API_KEY
-  unset XAI_API_KEY
-  unset OPENROUTER_API_KEY
-  unset ZAI_API_KEY
-  unset MISTRAL_API_KEY
-  unset MINIMAX_API_KEY
-  unset MINIMAX_CN_API_KEY
-  unset AI_GATEWAY_API_KEY
-  unset OPENCODE_API_KEY
-  unset COPILOT_GITHUB_TOKEN
-  unset GH_TOKEN
-  unset GITHUB_TOKEN
-  unset HF_TOKEN
-  unset GOOGLE_APPLICATION_CREDENTIALS
-  unset GOOGLE_CLOUD_PROJECT
-  unset AWS_PROFILE
-  unset AWS_ACCESS_KEY_ID
-  unset AWS_SECRET_ACCESS_KEY
-  unset AZURE_OPENAI_API_KEY
-  ...
+  unset ANTHROPIC_API_KEY ANTHROPIC_OAUTH_TOKEN ANTHROPIC_AUTH_TOKEN
+  unset OPENAI_API_KEY AZURE_OPENAI_API_KEY AZURE_OPENAI_BASE_URL AZURE_OPENAI_RESOURCE_NAME
+  unset GEMINI_API_KEY GOOGLE_APPLICATION_CREDENTIALS GOOGLE_CLOUD_PROJECT GCLOUD_PROJECT GOOGLE_CLOUD_LOCATION GOOGLE_CLOUD_API_KEY
+  unset AWS_PROFILE AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_REGION AWS_DEFAULT_REGION AWS_BEARER_TOKEN_BEDROCK
+  unset DEEPSEEK_API_KEY GROQ_API_KEY CEREBRAS_API_KEY XAI_API_KEY OPENROUTER_API_KEY MISTRAL_API_KEY
+  unset KIMI_API_KEY MOONSHOT_API_KEY QWEN_TOKEN_PLAN_API_KEY XIAOMI_API_KEY ZAI_API_KEY ZAI_CODING_CN_API_KEY
+  # ... 共 61 项，涵盖全部云凭据与第三方模型网关
   echo "Running without API keys..."
 fi
+
+RESOLVER_URL="$(node -p 'require("node:url").pathToFileURL(process.argv[1]).href' "$SCRIPT_DIR/packages/coding-agent/src/experimental/source-resolver.ts")"
+node --import "$RESOLVER_URL" "$SCRIPT_DIR/packages/coding-agent/src/cli.ts" ${ARGS[@]+"${ARGS[@]}"}
 ```
-这保证了即使开发者的宿主环境中已经配置了付费 Key，只要带上 `--no-env`，启动的 Pi 实例就绝对处于无 Key 纯净状态，避免误伤钱包。
+
+与 `test.sh` 的 `env -i` 不同，`pi-test.sh --no-env` 保留了当前终端的交互环境（如 `TERM`、字体与路径），仅剔除计费凭据，并通过 `source-resolver.ts` 直接从 TypeScript 源码启动 CLI。
 
 ---
 
 ## 四、对 Coding Agent 研发的架构启示
 
-1. **杜绝“隐式环境依赖（Ambient Host Leakage）”**：
-   如果测试依赖了外部的全局配置，Coding Agent 在不同机器上执行自愈时就会遭遇“幻觉报错”。沙箱化保证了测试环境在任何物理机上均具备绝对相同的初始状态。
-2. **秒级回收无残留**：
-   Agent 在进行数百次高频修改和测试迭代时，如果每次测试都在磁盘残留几十兆临时目录，硬盘会在数小时内被撑爆。`trap cleanup EXIT` 的严格自毁机制保证了工作区的绝对整洁。
+1. **杜绝隐式环境依赖（Ambient Host Leakage）**：
+   一旦测试依赖本机全局配置或凭据，Coding Agent 在不同机器上自愈就会遭遇不可复现的报错。白名单式的 `env -i` 环境重建以极低脚本成本保证任何机器的初始环境变量一致。
+2. **明确说明隔离边界，不夸大安全承诺**：
+   区分“测试环境隔离（防凭据/配置污染）”与“OS 安全沙箱（防恶意代码越权）”，避免团队误以为 `test.sh` 足以替代容器或内核隔离来运行不可信代码。
+3. **退出即清理，支持高频迭代**：
+   Agent 在修复循环中可能连续触发数十次测试。带 `.pi-test-owned` 校验的 `trap cleanup EXIT` 既避免误删，又保证每次运行结束磁盘零残留。

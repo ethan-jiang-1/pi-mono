@@ -1,71 +1,102 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 420" font-family="-apple-system, 'PingFang SC', 'Noto Sans CJK SC', sans-serif">
-  <rect width="780" height="420" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 445" font-family="-apple-system, 'PingFang SC', 'Noto Sans CJK SC', sans-serif">
+  <rect width="780" height="445" fill="#ffffff"/>
   <text x="390" y="26" text-anchor="middle" font-size="17" font-weight="700" fill="#1a1a1a">生态增长：2026-04 → 2026-09</text>
   <text x="390" y="46" text-anchor="middle" font-size="12" fill="#888">包数（左轴）与主仓库 stars（右轴）；2026-04 被 Earendil 收购，RFC 0015 开放核心</text>
 
+  <!-- horizontal guide lines (aligned with left 0..6k ticks) -->
+  <g stroke="#efefef" stroke-width="1">
+    <line x1="70" y1="78"  x2="720" y2="78"/>
+    <line x1="70" y1="123" x2="720" y2="123"/>
+    <line x1="70" y1="168" x2="720" y2="168"/>
+    <line x1="70" y1="213" x2="720" y2="213"/>
+    <line x1="70" y1="258" x2="720" y2="258"/>
+    <line x1="70" y1="303" x2="720" y2="303"/>
+  </g>
+
   <!-- axes -->
-  <line x1="70" y1="60" x2="70" y2="330" stroke="#333" stroke-width="1.5"/>
-  <line x1="70" y1="330" x2="720" y2="330" stroke="#333" stroke-width="1.5"/>
-  <line x1="720" y1="60" x2="720" y2="330" stroke="#c94f7c" stroke-width="1.5"/>
+  <line x1="70" y1="78" x2="70" y2="348" stroke="#4a6fd4" stroke-width="1.5"/>
+  <line x1="70" y1="348" x2="720" y2="348" stroke="#333" stroke-width="1.5"/>
+  <line x1="720" y1="78" x2="720" y2="348" stroke="#c94f7c" stroke-width="1.5"/>
 
-  <!-- x months -->
+  <!-- x months: 04..09 evenly spaced at 70, 196, 322, 448, 574, 700 -->
+  <g stroke="#666" stroke-width="1">
+    <line x1="70"  y1="348" x2="70"  y2="353"/>
+    <line x1="196" y1="348" x2="196" y2="353"/>
+    <line x1="322" y1="348" x2="322" y2="353"/>
+    <line x1="448" y1="348" x2="448" y2="353"/>
+    <line x1="574" y1="348" x2="574" y2="353"/>
+    <line x1="700" y1="348" x2="700" y2="353"/>
+  </g>
   <g font-size="11" fill="#666" text-anchor="middle">
-    <text x="70"  y="348">04</text>
-    <text x="200" y="348">05</text>
-    <text x="330" y="348">06</text>
-    <text x="460" y="348">07</text>
-    <text x="590" y="348">08</text>
-    <text x="720" y="348">09</text>
+    <text x="70"  y="368">04</text>
+    <text x="196" y="368">05</text>
+    <text x="322" y="368">06</text>
+    <text x="448" y="368">07</text>
+    <text x="574" y="368">08</text>
+    <text x="700" y="368">09</text>
   </g>
-  <text x="395" y="368" text-anchor="middle" font-size="12" fill="#888">2026 年</text>
+  <text x="395" y="388" text-anchor="middle" font-size="12" fill="#888">2026 年</text>
 
-  <!-- left axis: packages 0..6000 -->
+  <!-- left axis: packages 0..6000 over y=348..78 (45px per 1k) -->
   <g font-size="10.5" fill="#4a6fd4" text-anchor="end">
-    <text x="64" y="334">0</text>
-    <text x="64" y="288">1k</text>
-    <text x="64" y="243">2k</text>
-    <text x="64" y="198">3k</text>
-    <text x="64" y="153">4k</text>
-    <text x="64" y="108">5k</text>
-    <text x="64" y="64">6k</text>
+    <text x="62" y="352">0</text>
+    <text x="62" y="307">1k</text>
+    <text x="62" y="262">2k</text>
+    <text x="62" y="217">3k</text>
+    <text x="62" y="172">4k</text>
+    <text x="62" y="127">5k</text>
+    <text x="62" y="82">6k</text>
   </g>
-  <!-- right axis: stars 0..110k -->
-  <g font-size="10.5" fill="#c94f7c" text-anchor="start">
-    <text x="726" y="334">0</text>
-    <text x="726" y="288">27.5k</text>
-    <text x="726" y="243">55k</text>
-    <text x="726" y="198">82.5k</text>
-    <text x="726" y="153">110k</text>
-  </g>
+  <text x="70" y="66" font-size="10.5" font-weight="600" fill="#4a6fd4" text-anchor="middle">包数</text>
 
-  <!-- packages line: (05,2143)->233.6, (07,5890)->64.9, (09,5412)->86.5 -->
-  <polyline fill="none" stroke="#4a6fd4" stroke-width="2.5" points="200,234 460,65 590,86.5"/>
-  <line x1="590" y1="86.5" x2="712" y2="86.5" stroke="#4a6fd4" stroke-width="2" stroke-dasharray="4 4"/>
-  <g fill="#4a6fd4">
-    <circle cx="200" cy="234" r="4.5"/>
-    <circle cx="460" cy="65" r="4.5"/>
-    <circle cx="590" cy="86.5" r="4.5"/>
+  <!-- right axis: stars 0..110k over y=348..78 (67.5px per 27.5k) -->
+  <g stroke="#c94f7c" stroke-width="1">
+    <line x1="720" y1="78"    x2="725" y2="78"/>
+    <line x1="720" y1="145.5" x2="725" y2="145.5"/>
+    <line x1="720" y1="213"   x2="725" y2="213"/>
+    <line x1="720" y1="280.5" x2="725" y2="280.5"/>
+    <line x1="720" y1="348"   x2="725" y2="348"/>
+  </g>
+  <g font-size="10.5" fill="#c94f7c" text-anchor="start">
+    <text x="728" y="352">0</text>
+    <text x="728" y="284.5">27.5k</text>
+    <text x="728" y="217">55k</text>
+    <text x="728" y="149.5">82.5k</text>
+    <text x="728" y="82">110k</text>
+  </g>
+  <text x="720" y="66" font-size="10.5" font-weight="600" fill="#c94f7c" text-anchor="middle">stars</text>
+
+  <!-- packages line: y = 348 - (val/6000)*270 -->
+  <!-- (05, 2143) -> (196, 251.6); (07, 5890) -> (448, 83.0); (09, 5412) -> (700, 104.5) -->
+  <line x1="196" y1="251.6" x2="448" y2="83.0" stroke="#4a6fd4" stroke-width="2.5"/>
+  <line x1="448" y1="83.0" x2="700" y2="104.5" stroke="#4a6fd4" stroke-width="2.2" stroke-dasharray="5 4"/>
+  <g fill="#4a6fd4" stroke="#ffffff" stroke-width="1.5">
+    <circle cx="196" cy="251.6" r="5"/>
+    <circle cx="448" cy="83.0" r="5"/>
+    <circle cx="700" cy="104.5" r="5"/>
   </g>
   <g font-size="11" fill="#2f4fa8">
-    <text x="200" y="256" text-anchor="middle">2,143 包（5月）</text>
-    <text x="460" y="52" text-anchor="middle">5,890（7月末，npm）</text>
-    <text x="588" y="112" text-anchor="middle">5,412（9-11，gallery 索引）</text>
+    <text x="196" y="274" text-anchor="middle">2,143 包（5月）</text>
+    <text x="448" y="70" text-anchor="middle">5,890（7月末，npm）</text>
+    <line x1="700" y1="110" x2="700" y2="132" stroke="#4a6fd4" stroke-width="1" stroke-dasharray="2 2"/>
+    <text x="704" y="146" text-anchor="end">5,412（9-11，gallery 索引）</text>
   </g>
 
-  <!-- stars line: (05,45041)->219.4, (09,103976)->74.8 -->
-  <polyline fill="none" stroke="#c94f7c" stroke-width="2.5" points="200,219 712,75"/>
-  <g fill="#c94f7c">
-    <circle cx="200" cy="219" r="4.5"/>
-    <circle cx="712" cy="75" r="4.5"/>
+  <!-- stars line: y = 348 - (val/110000)*270 -->
+  <!-- (05, 45041) -> (196, 237.4); (09, 103976) -> (700, 92.8) -->
+  <polyline fill="none" stroke="#c94f7c" stroke-width="2.5" points="196,237.4 700,92.8"/>
+  <g fill="#c94f7c" stroke="#ffffff" stroke-width="1.5">
+    <circle cx="196" cy="237.4" r="5"/>
+    <circle cx="700" cy="92.8" r="5"/>
   </g>
   <g font-size="11" fill="#9c3a5e">
-    <text x="212" y="200" text-anchor="middle">45.0k stars</text>
-    <text x="706" y="60" text-anchor="end">104.0k stars</text>
+    <text x="196" y="222" text-anchor="middle">45.0k stars</text>
+    <text x="692" y="85" text-anchor="end">104.0k stars</text>
   </g>
 
   <!-- notes -->
   <g font-size="10.5" fill="#888">
-    <text x="70" y="390">数据源：Implicator.ai（5月包数）、npm `pi-package` 检索（7月末）、pi.dev/packages 抓取（9-11）、GitHub API（stars）</text>
-    <text x="70" y="406">9 月的 5,412 是 gallery 索引数（滞后于 npm ~8%）；包生态 4 个月 ~2.5 倍，stars 4 个月 ~2.3 倍</text>
+    <text x="70" y="414">数据源：Implicator.ai（5月包数）、npm pi-package 检索（7月末）、pi.dev/packages 抓取（9-11）、GitHub API（stars）</text>
+    <text x="70" y="431">9 月的 5,412 为 gallery 索引数（虚线表示口径切换，滞后于 npm ~8%）；包生态 4 个月 ~2.5 倍，stars 4 个月 ~2.3 倍</text>
   </g>
 </svg>

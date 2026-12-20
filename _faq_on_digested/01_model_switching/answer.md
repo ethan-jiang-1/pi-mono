@@ -2,207 +2,247 @@
 
 ## 一句话
 
-TUI 提供三种方式换模型：**Ctrl+P 轮换**（最常用）、**Ctrl+L 选择器**（直接选）、**`/scoped-models` 命令**（配置轮换列表）。背后都调 `AgentSession.setModel()` 或 `cycleModel()`，SDK/RPC 有完全等价的方法。
+TUI 提供三种方式换模型：**`Ctrl+P` / `Shift+Ctrl+P` 轮换**（Windows/WSL 反向为 `Alt+P`）、**`Ctrl+L`（或 `/model`）模型选择器**（直接搜索选择）、**`/scoped-models` 命令**（定制轮换列表）。三者背后都调用 `AgentSession` 的 `cycleModel()`、`setModel()` 或 `setScopedModels()`，默认仅在当前会话生效（传 `{ persist: true }` 或在选择器里按 `Ctrl+S` 才写入全局默认），SDK 与 RPC 有完全等价的接口。
 
 ---
 
-## TUI 里的三种方式
+## 一、TUI 里的三种换模型方式
 
-### 1. Ctrl+P / Shift+Ctrl+P — 模型轮换
+### 1. `Ctrl+P` / `Shift+Ctrl+P`（Windows/WSL：`Alt+P`）—— 模型轮换
 
-| 快捷键 | 动作 | 对应方法 |
-|--------|------|----------|
-| `Ctrl+P` | 轮换到下一个模型 | `session.cycleModel("forward")` |
-| `Shift+Ctrl+P` | 轮换到上一个模型 | `session.cycleModel("backward")` |
+| 快捷键 | 键位 ID | 动作 | 对应方法 |
+|---|---|---|---|
+| `Ctrl+P` | `app.model.cycleForward` | 轮换到下一个模型 | `session.cycleModel("forward")` |
+| `Shift+Ctrl+P`（Windows/WSL：`Alt+P`） | `app.model.cycleBackward` | 轮换到上一个模型 | `session.cycleModel("backward")` |
 
-轮换的模型列表来自 `scopedModels`。默认情况下包含所有可用模型，但你可以通过 `/scoped-models` 命令定制。
+轮换列表来自 `session.scopedModels`（经 `--models`、`settings.enabledModels` 或 `/scoped-models` 配置）；未设置 scope 时轮换所有当前有可用凭据的模型（`modelRuntime.getAvailableSnapshot()`）。
 
-### 2. Ctrl+L — 模型选择器
+- 当设置了单模型 scope 且当前活动模型落在 scope 之外时，`Ctrl+P` 会切回该唯一的 scoped 模型，而不是误报无模型可切；从 scope 之外向前轮换也会落在第一个 scoped 模型上。
+- 轮换列表里也可能包含扩展通过 `pi.registerVirtualModel()` 注册的虚拟模型（每次请求按规则路由到具体物理模型，页脚显示实际路由模型，`/session` 按物理模型计费，详见 `packages/coding-agent/docs/virtual-models.md`）。
 
-打开一个交互式列表，显示所有可用模型（按 provider 分组）。可以直接搜索、选中某个模型。选中后调用 `session.setModel(model)`。
+### 2. `Ctrl+L` / `/model` —— 模型选择器
 
-### persist 语义（v0.84.3 起，重要）
+打开交互式列表，展示所有可用模型（按 provider 分组，可带 `label` 来源标记如 `preset`、`hf cache`、`draft for <preset>`），支持模糊搜索与过滤；后台 catalog 刷新到达时不会打断当前滚动与高亮位置，方向键移动搜索光标也不会重置选中项。
 
-`setModel` / `cycleModel` / `setThinkingLevel` / `cycleThinkingLevel` 都接受 `ModelMutationOptions { persist?: boolean }`（agent-session.ts:256-259，字段在 258）：**默认只在 session 内生效**，`persist: true` 才写入全局默认。
+- **按 `Enter`**：调用 `session.setModel(model, { persist: false })`，只切换当前会话模型（状态栏提示 `Model: <id>`）。
+- **按 `Ctrl+S`（`app.models.save`）**：调用 `session.setModel(model, { persist: true })`，同时设为全局默认模型（状态栏提示 `Default model: <provider>/<id>`）。
+- `/model <searchTerm>` 也可直接按精确引用快速切换，未精确命中时带搜索词打开选择器。
 
-- **Ctrl+P 轮换不 persist**（interactive-mode.ts:4190 调 `cycleModel(direction)` 不带选项）——换模型只影响当前 session
-- **Ctrl+L 选择器分两路**（interactive-mode.ts:4991-5020：`selectModel(model, persist)` 闭包在 4991-4993，普通确认 `selectModel(model, false)` 在 5013，`onSelectAsDefault`（`app.models.save` = `Ctrl+S`）走 `selectModel(model, true)` 在 5019）：普通选择不 persist（状态栏显示 `Model:`）；显式"设为默认"才 persist（显示 `Default model:`）。thinking 选择器同理（`showThinkingSelector` 4819-4838：普通确认走 `selectLevel(level, false)`，`onSelectAsDefault`（即 `app.thinking.save` = `Ctrl+S`，4828/4833）走 `selectLevel(level, true)`；落到 `selectThinkingLevel` 4808）
-- **RPC 的 `set_model` / `set_thinking_level` 不传 persist**——外部宿主远程切换同样不改全局默认
-- **v0.84.4 补充**：`persist: true` 且本次会话带非空 `--models` scope 时，该 model 会同时追加进 scope 与 enabledModels（`_addPersistedDefaultToNonEmptyScope`，agent-session.ts:1680，调用点 1669/1736/1771）——persist 的默认模型不会落在 scope 之外
+### 3. `/scoped-models` —— 配置轮换列表
 
-### 3. `/scoped-models` — 配置轮换列表
+打开勾选界面（`ScopedModelsSelectorComponent`），按 `Space` 勾选/取消哪些模型参与 `Ctrl+P` 轮换，并用 `Alt+↑` / `Alt+↓` 调整轮换顺序：
 
-在 TUI 中输入 `/scoped-models`，打开一个勾选界面。你可以 enable/disable 哪些模型参与 Ctrl+P 轮换。这个界面通过 `session.setScopedModels()` 持久化你的选择。
+- **勾选变更即时作用于当前会话**：通过 `session.setScopedModels(...)` 更新内存中的 `scopedModels`（不落盘）。
+- **按 `Ctrl+S`（`app.models.save`）持久化**：通过 `settingsManager.setEnabledModels(...)` 写入 `settings.json` 的 `enabledModels`。
 
----
+### 4. `persist` 语义：会话内生效 vs 写入全局默认
 
-## Thinking level 切换
+`AgentSession` 的 `setModel`、`cycleModel`、`setThinkingLevel`、`cycleThinkingLevel` 均接受 `ModelMutationOptions { persist?: boolean }`（定义于 `packages/coding-agent/src/core/agent-session.ts`），默认 `persist` 为 `false`（仅当前会话生效，写入会话 transcript）：
 
-| 快捷键 | 动作 | 对应方法 |
-|--------|------|----------|
-| `Shift+Tab` | 轮换 thinking level | `session.cycleThinkingLevel()` |
-| `Ctrl+T` | 折叠/展开 thinking block（显示层面，不改变模型行为） | — |
-| `Ctrl+S`（`app.thinking.save`） | 把当前高亮项设为全局默认 thinking level | `session.setThinkingLevel(level, { persist: true })` |
-
-Thinking level 可选值：`off` → `minimal` → `low` → `medium` → `high` → `xhigh` → `max`
-
-`Ctrl+S` 是 `/thinking` 选择器里的**显式保存键**（`keybindings.ts:20,104-106`；实现在 `components/thinking-selector.ts:97,131`），对应 `docs/settings.md` 里 `defaultThinkingLevel` "saved with Ctrl+S in `/thinking`" 的说法；不按它、只按 Enter 选择则只改当前会话。
-
-注意：模型切换时的 thinking level 解析（`_getThinkingLevelForModelSwitch`，agent-session.ts:1850-1862）：**per-model 覆盖（`scopedModels` 里的 `thinkingLevel`）优先 → 否则该模型的全局默认 → 再回落当前 level → 最后 `"medium"`**——并不是"一律重置为新模型默认值"；且模型持久化不会隐式改写全局 thinking 默认。
-
-**Claude 的逐轮 effort 持久化（v0.85.0 New Feature）**：内置 Claude 模型若带 `compat.supportsMidConvoEffort`（`packages/ai/src/types.ts:716`），pi 会持久化每一轮实际使用的 provider effort，在后续请求里重建 effort-only 的 system message，并带 `prefix_mismatch_behavior: "drop_block"` 发送 thinking binding controls（`packages/ai/src/api/anthropic-messages.ts:513,1014,1049-1056`）——目的是避免陈旧的 signed-thinking 前缀导致持续 400。对用户来说，思考档位现在跟着对话走，而不是每轮重开；官方口径见 `packages/coding-agent/docs/models.md`（`supportsMidConvoEffort`）。
+- **`Ctrl+P` 轮换不 persist**：`interactive-mode.ts` 调用 `session.cycleModel(direction)` 不传 `persist`。
+- **`Ctrl+L` / `/model` 与 `/thinking` 选择器分两路**：`Enter` 走 `{ persist: false }`；`Ctrl+S`（`app.models.save` / `app.thinking.save`）走 `{ persist: true }`。
+- **非空 scope 自动纳新**：调用 `setModel` / `cycleModel` 传 `{ persist: true }` 时，若当前会话存在非空 `scopedModels`，`_addPersistedDefaultToNonEmptyScope()` 会把新默认模型同步追加进 `scopedModels` 与 `settings.enabledModels`，避免全局默认落在 scope 之外。
+- **RPC 不改全局默认**：`set_model`、`cycle_model`、`set_thinking_level`、`cycle_thinking_level` 均不传 `persist`。
+- **模型持久化不改写 thinking 默认**：`setModel(..., { persist: true })` 不会隐式覆盖全局 `defaultThinkingLevel`。
 
 ---
 
-## 背后机制：AgentSession 的方法
+## 二、Thinking Level 切换与解析链
+
+| 快捷键 | 键位 ID | 动作 | 对应方法 |
+|---|---|---|---|
+| `Shift+Tab` | `app.thinking.cycle` | 轮换当前模型支持的 thinking level | `session.cycleThinkingLevel()` |
+| `Ctrl+T` | `app.thinking.toggle` | 折叠/展开 thinking 块（纯显示层，不改变模型推理） | — |
+| `Ctrl+S`（`/thinking` 内） | `app.thinking.save` | 把当前高亮档位存为全局 `defaultThinkingLevel` | `session.setThinkingLevel(level, { persist: true })` |
+
+Pi 定义的完整 thinking level 序列（`packages/coding-agent/src/core/defaults.ts` `THINKING_LEVEL_OPTIONS`）为：
 
 ```
-TUI 快捷键
-  → interactive-mode.ts 的 onAction handler
+off → minimal → low → medium → high → xhigh → max
+```
+
+实际可选列表由 `session.getAvailableThinkingLevels()` 经 `getSupportedThinkingLevels(model)` 按目标模型能力裁剪。例如：
+
+- `openai` / `openai-codex` 上的 **`gpt-6.3-astra`**（及 `gpt-6-astra`、`gpt-6.1-sol`、`gpt-6.2-astra`、`gpt-6.2-sol`，见 `packages/ai/catalog/families/openai.ts` `GPT_6_NO_NONE_EFFORT_MODEL_IDS`）拒绝 `none` 与 `minimal` 推理档，因此 `off` 与 `minimal` 不可用。
+- `minimax` / `minimax-cn` 的 `MiniMax-M3.1-Flash` 同样不能关闭思考。
+- **llama.cpp 本地模型**（`packages/coding-agent/src/extensions/llama/provider.ts`）：若服务端 `chat_template_caps.reasoning_effort_levels` 报告了模板支持的档位，`/thinking` 原样展示这些档位，并通过 `chat_template_kwargs` 显式打开思考（即便服务端预设 `reasoning = off`）。
+
+### 切换模型时的 thinking level 解析优先级
+
+切换模型时，并非简单重置为固定默认值，而是由 `AgentSession._getThinkingLevelForModelSwitch(targetModel, explicitLevel)` 按五级回落链计算，再交给 `setThinkingLevel()` 按目标模型能力 clamp（`clampThinkingLevel`）：
+
+1. **`scopedModels` 里的显式档位（`explicitLevel`）**：如 `--models sonnet:high` 或 `scopedModels: [{ model, thinkingLevel: "xhigh" }]`。
+2. **按模型的全局覆盖（`modelThinkingLevels`）**：`settingsManager.getModelThinkingLevel(targetModel.provider, targetModel.id)`，键为 `"<provider>/<id>"`。
+3. **全局默认思考档位（`defaultThinkingLevel`）**：`settingsManager.getDefaultThinkingLevel()`（在 `/thinking` 中按 `Ctrl+S` 保存）。
+4. **当前会话的 `this.thinkingLevel`**。
+5. **内置兜底常量 `DEFAULT_THINKING_LEVEL`**：`"medium"`（`packages/coding-agent/src/core/defaults.ts`）。
+
+### 跨模型切换与会话中思考档位行为
+
+- **切模型时丢弃旧模型的 thinking block**：避免把前一个模型的推理过程扁平化为纯文本发给新模型导致内容串台。
+- **系统提示词 `<model>` 段自动同步**：`packages/coding-agent/src/core/system-prompt.ts` 会向模型渲染 `<model>` 段（`You are powered by the model ...`），每次请求前 `AgentSession._preparePromptAndToolLoadout()` 按当前模型重新计算并用 `diffSystemPromptSections()` 增量更新（防止如 Qwen4 等模型因未知自身身份而跳过推理）。
+- **逐轮 effort 持久化与中途切档**：
+  - Anthropic 内置模型启用 `compat.supportsMidConvoEffort`（`packages/ai/src/api/anthropic-messages.ts`）时，记录每轮实际 `providerThinkingLevel`，并在后续请求里通过 effort-only system message 与 thinking binding controls 重放，避免陈旧的 signed-thinking 前缀引发 400。
+  - OpenAI GPT-6 系列（`OPENAI_MID_CONVO_EFFORT_MODEL_IDS`）支持以 `configuration_update` 中途修改 reasoning effort 并保留 prompt cache。
+
+---
+
+## 三、背后机制：调用链与扩展事件
+
+```
+TUI 快捷键（interactive-mode.ts）
+  → defaultEditor.onAction("app.model.cycleForward" / "app.model.cycleBackward" / "app.model.select")
     → this.session.cycleModel(direction)
-    → this.session.setModel(model)
+    → this.session.setModel(model, { persist })
     → this.session.setScopedModels(models)
     → this.session.cycleThinkingLevel()
-    → this.session.setThinkingLevel(level)
+    → this.session.setThinkingLevel(level, { persist })
 ```
 
-`cycleModel()` 内部逻辑：
-1. 获取 `scopedModels` 列表
-2. 找到当前模型的 index
-3. 按 direction 取下一个/上一个
-4. 调 `setModel()` 切换
-5. 发 `model_update` 事件
+`cycleModel(direction, options)` 内部流程（`packages/coding-agent/src/core/agent-session.ts`）：
+
+1. 若 `this._scopedModels` 非空，过滤出当前仍有可用凭据的条目走 `_cycleScopedModel()`；否则取 `modelRuntime.getAvailableSnapshot()` 走 `_cycleAvailableModel()`。
+2. 查找当前模型下标，经 `getNextCycleIndex(currentIndex, length, direction)` 计算下一项（若仅有一个可用且当前已是它，返回 `undefined`）。
+3. 通过 `_getThinkingLevelForModelSwitch(nextModel, explicitLevel)` 计算目标 thinking level。
+4. 更新 `this.agent.state.model`，写入 `sessionManager.appendModelChange(provider, id)`；若 `options.persist` 为 `true`，写入 `settingsManager.setDefaultModelAndProvider(...)` 并调用 `_addPersistedDefaultToNonEmptyScope()`。
+5. 调用 `this.setThinkingLevel(thinkingLevel)`（按新模型能力 clamp；若档位变化，记录 transcript 并触发会话事件 `thinking_level_changed` 与扩展事件 `thinking_level_select`）。
+6. 若模型发生变化，通过 `_emitModelSelect(nextModel, previousModel, source)` 触发扩展事件 **`model_select`**（类型为 `ModelSelectEvent`，定义于 `packages/coding-agent/src/core/extensions/types.ts`，字段为 `{ type: "model_select", model, previousModel, source: "set" | "cycle" | "restore" }`）。
 
 ---
 
-## SDK 等价操作
+## 四、SDK、RPC 与 CLI 等价操作
+
+### SDK（`AgentSession`）
 
 ```ts
-// 轮换模型
-await session.cycleModel("forward")
-await session.cycleModel("backward")
+import { createAgentSession, ModelRuntime } from "@earendil-works/pi-coding-agent";
 
-// 直接选模型
-await session.setModel(someModel)
+const modelRuntime = await ModelRuntime.create();
+const opus = modelRuntime.getModel("anthropic", "claude-opus-5-5");
+const gpt = modelRuntime.getModel("openai", "gpt-6.2-sol");
 
-// 配置轮换列表
-session.setScopedModels([
-  { model: opusModel, thinkingLevel: "xhigh" },
-  { model: sonnetModel },
-  { model: haikuModel },
-])
+const { session } = await createAgentSession({
+	modelRuntime,
+	model: opus,
+	thinkingLevel: "high",
+	scopedModels: [
+		...(opus ? [{ model: opus, thinkingLevel: "xhigh" as const }] : []),
+		...(gpt ? [{ model: gpt }] : []),
+	],
+});
 
-// 轮换 thinking level
-session.cycleThinkingLevel()
-session.setThinkingLevel("high")
+// 轮换模型（默认仅当前会话生效）
+await session.cycleModel("forward");
+await session.cycleModel("backward");
 
-// 查询可用 thinking levels
-session.getAvailableThinkingLevels()  // → ["off", "minimal", "low", "medium", "high", "xhigh", "max"]
+// 直接选模型（加 { persist: true } 可同时写入全局默认）
+if (gpt) await session.setModel(gpt);
+
+// 更新内存中的轮换列表
+if (opus && gpt) {
+	session.setScopedModels([
+		{ model: opus, thinkingLevel: "xhigh" },
+		{ model: gpt },
+	]);
+}
+
+// 切换与查询 thinking level
+session.cycleThinkingLevel();
+session.setThinkingLevel("high");
+session.getAvailableThinkingLevels();
 ```
 
-## RPC 等价操作
+### RPC（stdin/stdout JSON Lines，`packages/coding-agent/src/modes/rpc/rpc-types.ts`）
 
 ```json
+{"type": "get_available_models"}
 {"type": "cycle_model"}
-{"type": "set_model", "provider": "anthropic", "modelId": "claude-opus-4-5"}
+{"type": "set_model", "provider": "anthropic", "modelId": "claude-opus-5-5"}
 {"type": "set_thinking_level", "level": "high"}
 {"type": "cycle_thinking_level"}
 {"type": "get_available_thinking_levels"}
 ```
 
----
+### CLI 解析规则（`packages/coding-agent/src/core/model-resolver.ts`）
 
-## 初始配置：createAgentSession 时指定
-
-```ts
-const { session } = await createAgentSession({
-  model: getModel("anthropic", "claude-sonnet-4-6"),  // 初始模型
-  thinkingLevel: "high",                                 // 初始 thinking level
-  scopedModels: [                                        // Ctrl+P 轮换列表
-    { model: getModel("anthropic", "claude-opus-4-5"), thinkingLevel: "xhigh" },
-    { model: getModel("anthropic", "claude-sonnet-4-6") },
-    { model: getModel("openai", "gpt-6-astra") },
-  ],
-})
-```
+- **`--provider` 必须配 `--model`**（`packages/coding-agent/src/main.ts`）：单独传 `--provider` 会输出错误诊断并退出；反之只传 `--model` 合法。
+- **跨 provider 候选收集，不再受 catalog 顺序左右**（`resolveModelReference`）：
+  1. 先收集所有精确/模糊候选；`provider/id` 写法里的 `provider/` 是提示（以兼容如 `zai/glm-5` 这类自带斜杠的模型 ID），若具名 provider 有凭据则胜出。
+  2. 否则若其余候选中恰好只有一个 provider 有可用凭据，该候选胜出。
+  3. 否则若具名匹配存在且其余候选都无凭据，仍选中具名匹配（便于首次配合 `--api-key` 使用）。
+  4. 仍有多个 provider 竞争时返回 `ambiguous` 错误并要求显式 `--provider` 或 `provider/model`；`--api-key` 本身不参与 provider 选择。
+- **`rank` 与 `label`**：`BaseModel`（`packages/ai/src/types.ts`）支持跨 provider 统一尺度的 `rank`（数值越低越优先，未设为 `0`）与 `label` 短注记。`bestFuzzyMatch()` 优先选 `rank` 最低的条目（防止模糊 `--model` 命中 llama.cpp 的 draft 模型而非对应 preset），`/model` 与 `/scoped-models` 显示并按 `label` 匹配，扩展 provider 也可设置这两个字段。
+- **启动初始模型优先级（`findInitialModel`）**：① 非继续/恢复会话时的 `scopedModels[0]` → ② `settings` 中已保存且有凭据的 `defaultProvider`/`defaultModelId` → ③ 按 `defaultModelPerProvider` 顺序找第一个有凭据的内置默认模型 → ④ 第一个可用模型。
+- **模型恢复告警全模式化**：会话恢复/分叉遇到已移除的模型时，interactive、print、JSON、RPC 均上报 `Could not restore model <provider>/<model>`，不再静默替换。
 
 ---
 
+## 五、目录生成、Provider 特例与各内置 Provider 默认模型
+
+### 目录生成与 Provider 特例
+
+- **模型目录源文件**：内置目录由 `packages/ai/catalog/`（`catalog/generate.ts`、`catalog/providers/<id>.ts`、`catalog/families/`）统一生成，产物为 `packages/ai/src/providers/<id>.models.ts`、`packages/ai/src/models.generated.ts` 及 gitignored 的 `packages/ai/src/providers/data/<id>.json`（统一承载 chat、image、classifier 三类模型访问器）。
+- **Anthropic OAuth 下的 `claudeCodeToolNames`**（`packages/ai/src/api/anthropic-messages.ts`、`packages/ai/src/providers/anthropic.ts`）：**默认值为 `true`**（`isOAuth && options?.claudeCodeToolNames !== false`），使用 Claude Pro/Max OAuth token 时会把内置工具按 Claude Code 命名发送（如 `read` → `Read`、`bash` → `Bash`），并在返回时映射回原名；如需发送字面原名，需显式配置 `claudeCodeToolNames: false`（例如 `anthropicProvider({ claudeCodeToolNames: false })` 或单次请求 `AnthropicOptions`）。
+- **Google AI Ultra plan（`google-ai-ultra`）**：走 `google-interactions` API，但**不在 `builtinProviders()` 中**（见 `packages/ai/src/providers/google-ai-ultra.ts` 与 `packages/ai/src/providers/all.ts`），因为 Google 逐应用审批 OAuth client，宿主应用需自行注册 client 并调用 `googleAiUltraProvider(client)` 挂载；OAuth 认证同时支持 `signedInLabel` 字段。
+- **llama.cpp 决策模型与 `/model` 列表分化**：`packages/coding-agent/src/extensions/llama/provider.ts` 中 `isChatModel()` 排除纯决策模型（`output_modalities` 含 `"decisions"` 且不含 `"text"`），这类模型走 `typesafe-system-one` 仅作为分类器存在、不出现在 `/model` 中；开启 router 自动加载时，`/model` 还会列出未加载的 Hugging Face cache 与 `--models-dir` 模型并在首次请求时按需加载。
+- **`kimi-coding` baseUrl**：走 OpenAI Chat Completions（`https://api.kimi.com/coding/v1`），在 `models.json` 覆盖其 `baseUrl` 时须包含 `/v1`。
+
+### 内置 Provider 默认聊天模型（`defaultModelPerProvider`）
+
+来源：`packages/coding-agent/src/core/model-resolver.ts`。依赖某 provider 默认模型的脚本应以此表为准：
+
+| Provider | 默认模型 ID |
+|---|---|
+| `amazon-bedrock` | `us.anthropic.claude-opus-5-5` |
+| `ant-ling` | `Ling-3.1-flash` |
+| `anthropic` | `claude-opus-5-5` |
+| `openai` / `azure` / `openai-codex` | `gpt-6.2-sol` |
+| `radius` | `deepseek-v4.1-flash` |
+| `nvidia` | `nvidia/nemotron-3.5-super-vl-120b-a12b` |
+| `deepseek` | `deepseek-v4-pro` |
+| `google` / `google-vertex` | `gemini-4-argon` |
+| `google-ai-ultra` | `gemini-4-hydrogen` |
+| `github-copilot` | `gpt-6.1-sol` |
+| `openrouter` | `moonshotai/kimi-k2.7-code` |
+| `vercel-ai-gateway` | `zai/glm-5.3` |
+| `xai` | `grok-4.7` |
+| `groq` | `openai/gpt-oss-120b` |
+| `cerebras` | `gpt-oss-120b` |
+| `zai` / `zai-coding-cn` | `glm-5.3` |
+| `mistral` | `mistral-medium-latest` |
+| `minimax` / `minimax-cn` | `MiniMax-M3` |
+| `moonshotai` / `moonshotai-cn` | `kimi-k2.7-code` |
+| `huggingface` | `moonshotai/Kimi-K2.7-Code` |
+| `fireworks` | `accounts/fireworks/models/kimi-k3` |
+| `together` | `moonshotai/Kimi-K3` |
+| `baseten` | `zai-org/GLM-5.3` |
+| `opencode` / `opencode-go` | `kimi-k3.1-pro` |
+| `kimi-coding` | `kimi-for-coding` |
+| `meta` | `muse-spark-1.3` |
+| `cloudflare-workers-ai` | `@cf/zai-org/glm-5.3` |
+| `cloudflare-ai-gateway` | `workers-ai/@cf/zai-org/glm-5.3` |
+| `qwen-token-plan` / `qwen-token-plan-cn` / `qwen-token-plan-individual` / `qwen-token-plan-individual-cn` | `qwen3.8-max` |
+| `xiaomi` / `xiaomi-token-plan-cn` / `xiaomi-token-plan-ams` / `xiaomi-token-plan-sgp` | `mimo-v2.6-pro` |
+
 ---
-
-## v1.0.0 注记（2026-10-02 同步，未逐项重验本篇其余结论）
-
-- **默认模型迁移**：xAI 默认 → Grok 4.7（0.87.1）；OpenAI Codex 默认 → GPT-6.1 Sol（0.99.1，OpenAI/Azure/Codex 可用）；Together / OpenCode Go / Fireworks 默认 → Kimi K3（0.99.0，均为被移除模型 K2.6 的被动迁移，`packages/coding-agent/CHANGELOG.md:172-174`）。依赖"某 provider 默认模型是 X"的脚本需复核。后续补入本清单：NVIDIA 默认 → Nemotron 3 Ultra（v1.0.1，`49b9df489`，`packages/coding-agent/src/core/model-resolver.ts:28`，旧 NVIDIA 默认模型已下线）。
-- **`--provider` 必须配 `--model`**（0.99.2 Fixed #10236）：CLI 传孤立 `--provider` 不再被静默忽略/不再跑别的 provider 的默认模型，而是推 error diagnostic 退出（`src/main.ts:470-474`）。方向是 `--provider` 需要 `--model`，反之不要求。
-- **Virtual models**（0.99.0，#10035，commit `540e174c7`）：扩展可用 `pi.registerVirtualModel()` 注册"每次请求选物理模型"的虚拟模型，出现在 `/model`、`--model`、scoped models 里，页脚显示实际路由模型（`docs/virtual-models.md`，114 行）。Ctrl+P 轮换列表因此可能含虚拟模型——`/session` 按物理模型计费。
-- **模型目录 schema v6**（0.99.0 模型类型大统一）：image/classifier 并入统一 `Model` 面（`ImagesModels` 删除），生成 schema 升 v6（`packages/ai/scripts/model-data.ts:5` `MODEL_DATA_SCHEMA_VERSION = 6`）；每 provider `.models.ts` 变 chat/image/classifier 三访问器。本篇的 `getModel()` 用法对 chat 模型不变。
-
-## v1.0.3 注记（2026-10-06 sync-0008 同步，未逐项重验本篇其余结论）
-
-- **azure provider 改名（v1.0.3 唯一 Breaking，`a37306d43`）**：KnownProvider 的 `azure-openai-responses` 改名为 `azure`（`packages/ai/src/types.ts:46`；coding-agent 侧 `packages/coding-agent/src/core/model-resolver.ts:25`）。**用户侧迁移**：models.json / auth.json / settings.json 里以 `azure-openai-responses` 为键的条目必须改名 `azure`；SDK 用户改 `getModel("azure", ...)` 与 `providers/azure` 导入；依赖 provider id 字符串的脚本/配置同受影响；存量会话下一轮会看到不同的 provider 名。api id `azure-openai-responses` 未变，`AZURE_OPENAI_*` 环境变量名不变。
-- **Together 模型 ID 改名（`28eaccb8e`，#10336）**：`deepseek-ai/DeepSeek-V4-Pro` → `deepseek-ai/DeepSeek-V4-Pro-0813`（toggle-reasoning 集合同步改名，`packages/ai/scripts/generate-models.ts:201`），否则该模型丢失 thinking level 控制。按模型 id 字符串引用 Together 该模型的配置/脚本是一处小迁移。
-
-## v1.2.0 注记（2026-10-13 sync-0009 同步，未逐项重验本篇其余结论）
-
-- **本区间模型目录"零新增"——这点本身是结论**：`packages/ai/src/models.generated.ts`、`packages/ai/src/providers/*.models.ts`（42 个）与 `packages/ai/src/providers/data/*.json` 在 `98d2e1947..v1.2.0` 区间**全部未变**（`git diff --stat` 无输出）。因此**没有需要补进本篇的新模型条目**；计划里"新模型条目"一项经核实不成立（详见下方两条订正）。
-- **订正 1：Haiku 5.5 不是新模型条目，而是 effort-level 正则扩宽**。`generate-models.ts` 把 `xhigh` 的可用性判据从只认 Sonnet 5 扩到同时认 Haiku 5.5（`:1094` 注释改为 "…Sonnet 5, Haiku 5.5, and Fable 5."；对应正则 `^claude-(?:sonnet|haiku)-5[.-]5(?:-\d{8})?$`，另有 `haiku-5-5`/`haiku-5.5` 分支）。**注意断言边界**：Haiku 5.5 只出现在**生成器脚本**里（`scripts/generate-models.ts`），**未出现在任何已发布的 catalog 文件**中——搜 `models.generated.ts` 与 `*.models.ts` 均无命中。所以正确的说法是"生成器已预备 Haiku 5.5 的 effort 元数据映射"，而**不是**"v1.2.0 新增了 Haiku 5.5 模型"。
-- **订正 2：「GPT-6 Luna（分类器）」这一表述有误导**。`GPT-6 Luna` 确实存在于 `generate-models.ts`（`:2700`/`:2910`/`:3155`），但它是 **chat 模型**（`gpt-6-sol` 的同系列兄弟，`:2756`：`id === "gpt-6-sol" ? "GPT-6 Sol" : "GPT-6 Luna"`），**不是分类器**；且如上是**区间前既有**，本轮未新增。本篇不应据此写"新增分类器模型"。
-- **真正新增的分类器能力在 llama.cpp，且它是"原生决策模型"而非新模型条目**（见下条）。分类器 API 的清单可查 `packages/ai/src/types.ts:82`（api 联合类型）与 `:876-886`（`ClassifierModel` 契约）。
-
-- **llama.cpp 原生分类器：`typesafe-system-one`（v1.2.0 新增）**。v1.0.3 时 llama.cpp 的所有模型都只有一种分类方式——`llama-cpp-classify`（从 next-token 标签概率读答案）。v1.2.0 起分两路（`packages/coding-agent/src/extensions/llama/provider.ts`）：
-
-  | llama.cpp 模型形态 | 判定 | 分类 API | baseUrl |
-  |---|---|---|---|
-  | **决策模型**（decision model） | `architecture.output_modalities` 含 `"decisions"` | `typesafe-system-one`（**新增**） | `llamaInferenceUrl(serverUrl)` → `/v1/systemone` |
-  | **chat 模型** | 其它（含旧版服务端） | `llama-cpp-classify`（原有） | `serverUrl` |
-
-  - 判定函数 `isDecisionModel()` / `isChatModel()`：源码注释说明 llama.cpp **0.6.0 起** `/models` 会为决策模型列出 `decisions`，且**对未加载与 sleeping 的模型也报**（router 从 GGUF 元数据读出，不需加载）；旧版报 `["text"]` 或不报 `architecture`，其决策模型被当作 chat 模型。
-  - **重要语义**：`isChatModel()` 为 `!isDecisionModel(model) || output_modalities.includes("text")`——即**纯决策模型（不含 `text`）不会出现在 `/model` 列表里**，只作为分类器存在。这是 `/model` 与分类器两个列表在本轮的第一次分化。
-  - 官方文档已同步：`packages/coding-agent/docs/llama-cpp.md`（Classification 节重写，分"Decision models"与"Chat models as classifiers"两路，点名 Julia-1、Laya、Kev、lev、OpenJev 等决策模型）。
-  - **与 OpenRouter 按 key 目录的关系**：两者都在 v1.2.0 让"模型列表随凭据/服务端能力而变"，但机制不同（前者按**本地服务端报告的架构**，后者按**key 的授权集合**）。OpenRouter 那条见 [`03_third_party_provider_baseurl`](../03_third_party_provider_baseurl/answer.md) §8。
 
 ## 引用
 
-- 源码：`packages/coding-agent/src/modes/interactive/interactive-mode.ts` → `cycleModel()` (L4190)、`setModel()` 调用点（L4849/4993）
-- 基线：pi-mono `v0.85.1`（tag `d981de122`，merge `e3aa42f46`）
-- 源码：`packages/coding-agent/src/core/keybindings.ts` → `KEYBINDINGS` 对象
-- 源码：`packages/coding-agent/src/modes/interactive/components/scoped-models-selector.ts`
-- `_digested/`：[agent/01-Anatomy/1.1_Agent_Info.md(../../_digested/agent/01-Anatomy/1.1_Agent_Info.md) — AgentLoopConfig
-- `_digested/`：[integration/03-runtime-api.md(../../_digested/integration/03-runtime-api.md) — SDK/RPC 模型管理 API
+- 源码：`packages/coding-agent/src/core/agent-session.ts` — `setModel()`、`cycleModel()`、`setScopedModels()`、`setThinkingLevel()`、`cycleThinkingLevel()`、`_getThinkingLevelForModelSwitch()`、`_emitModelSelect()`、`_addPersistedDefaultToNonEmptyScope()`
+- 源码：`packages/coding-agent/src/core/model-resolver.ts` — `defaultModelPerProvider`、`resolveModelReference()`、`resolveCliModel()`、`findInitialModel()`、`bestFuzzyMatch()`
+- 源码：`packages/coding-agent/src/core/extensions/types.ts` — `ModelSelectEvent`（`model_select`）、`ThinkingLevelSelectEvent`（`thinking_level_select`）
+- 源码：`packages/coding-agent/src/modes/interactive/interactive-mode.ts`、`components/model-selector.ts`、`components/scoped-models-selector.ts`、`components/thinking-selector.ts`
+- 源码：`packages/coding-agent/src/modes/rpc/rpc-types.ts`、`packages/coding-agent/src/modes/rpc/rpc-mode.ts`
+- 源码：`packages/ai/src/api/anthropic-messages.ts`、`packages/ai/src/providers/anthropic.ts`、`packages/ai/src/providers/google-ai-ultra.ts`、`packages/ai/catalog/`
+- `_digested/`：[agent/01-Anatomy/1.1_Agent_Info.md](../../_digested/agent/01-Anatomy/1.1_Agent_Info.md) — Agent 状态与循环配置
+- `_digested/`：[integration/03-runtime-api.md](../../_digested/integration/03-runtime-api.md) — SDK/RPC 模型管理 API
 
+---
 
-## sync-0010 增量（本基线）
+## 版本史
 
-- **默认模型更换**（`core/model-resolver.ts:28,32,58-61`）：GitHub Copilot `gpt-5.4` → **`gpt-6.1-sol`**（5.4 已退役）；NVIDIA → **`nvidia/nemotron-3.5-super-vl-120b-a12b`**；Xiaomi 与三个 Token Plan → **`mimo-v2.6-pro`**（`mimo-v2.5-pro` 已离开目录）。
-- **`--model` 的 provider 选择规则变了**：不再按 catalog 顺序取第一个；先收集候选，具名 provider 可用则胜出，否则"唯一有凭据的候选"胜出，否则若具名匹配存在（哪怕不可用）就用它（`--api-key` 可给它补凭据），都没有才报歧义要求 `--provider`（`model-resolver.ts:227-259`）。`--api-key` 不参与选择。
-- **`kimi-coding` 改走 OpenAI Chat Completions**（`https://api.kimi.com/coding/v1`）：对 `models.json` 的 base URL 覆盖现在**必须带 `/v1`**，否则请求打错路径。
-- **切模型时丢弃旧模型的 thinking block**（v1.3.0）：不再把它当纯文本发给新模型；否则新模型会看到旧模型的推理并可能写进正文。GPT-6（API key）中途改 thinking level 则保留 prompt cache。
-- 新增 `MiniMax-M3.1-Flash`（minimax / minimax-cn，thinking low…max；**不能关闭**思考）。
-
-## sync-0018–0020 增量（v1.8.0→v1.10.0，基线 v1.10.0）
-
-- **模型可选 `rank` 与 `label`**（v1.9.0）：provider 用 `rank` 在相似条目间排序、用 `label` 标注来源（`preset`、`hf cache`、`draft for <preset>`）；`/model` 与 `/scoped-models` 显示 label 并据此匹配，`--list-models` 在 provider 内按 rank 排序，fuzzy `--model` 选 rank 最低的；扩展 provider 可设置这两个字段。
-- **Google AI Ultra plan 登录**（v1.9.0）：`/login google-ai-ultra` 走新的 `google-interactions` API；它**不在 `builtinProviders()`**，因为 Google 逐个批准 OAuth client，应用要自己注册。OAuth 认证新增 `signedInLabel`（默认 `Logged in to <provider>`）。
-- **Radius memberships**（v1.9.1）：Radius 默认模型改为 `deepseek-v4.1-flash`，`balanced` 虚拟模型退役。
-- **系统提示词新增 `model` 段**（v1.9.1）：提示词写明它发给哪个模型，并跟随模型切换；没有它，Qwen4 35B A3B 约一半 agent turn 跳过推理。
-- **GPT-6.3 Astra**（基线 v1.10.0）：`openai` 与 `openai-codex` 都有；它拒绝 `none`/`minimal` 推理档，所以 thinking `off` 不可用。
-- **`claudeCodeToolNames`**（基线 v1.10.0）：Anthropic OAuth token 下按工具本名发送（`read` 而不是 `Read`），默认仍是改名后的行为。
-- **llama.cpp thinking 档位来自 chat template**（基线 v1.10.0）：模板报告的档位原样出现在 `/thinking`（如 Qwen3.8 的 `low`/`medium`/`xhigh`），且一档会打开 thinking，即使服务端设了 `reasoning = off`。
-
-## sync-0016–0017 增量（v1.6.1→v1.8.0，基线 v1.8.0）
-
-- **默认模型再平移（v1.7.0 → 基线 v1.8.0）**：v1.7.0 —— `cloudflare-workers-ai` / `cloudflare-ai-gateway` → **`@cf/zai-org/glm-5.3`**（Cloudflare 弃用 Workers AI Kimi K2.6/K2.7 Code）；`ant-ling` → **`Ling-3.1-flash`**（原 `Ring-2.6-1T` 退役；`thinkingFormat: "ant-ling"` 保留为 `"deepseek"` 的弃用别名）；Qwen Token Plan Individual → **`qwen4-max`**（原 `qwen4-max-preview`）。v1.8.0 —— `opencode` 默认 → **`kimi-k3.1-pro`**（原 `kimi-k2.7-code` 被移除）。
-- **模型目录的"按 key 个性化"仍是唯一动态面**：v1.7/v1.8 没有改变 OpenRouter 目录的刷新方式；改动集中在目录数据（决策模型扩容、llama.cpp 未加载模型在 `/model` 可见、Bedrock/Google/Groq 的 compat 修复）。
-- **`/model` 列表新增来源**（基线 v1.8.0）：llama.cpp router 自动加载时，`/model` 会列 Hugging Face cache 与 `--models-dir` 里的模型（不再只列 presets），选中后首个请求才加载。
-- **图像/决策模型**：图像模型有 `Usage.imageOutput`/`cost.imageOutput` 与 `{ aspectRatio, size }` 参数；决策模型扩容到 OpenCode Go/Zen（`jev-1.14`/`gemini-decision-1`/`gpt-6-luna-decision`）与 Baseten 五个。
-
-## sync-0012–0015 增量（v1.5.1→v1.6.1，基线 v1.6.1）
-
-- **默认模型两轮大换（v1.5.1 + v1.6.0）**：Anthropic → **Claude Opus 5.5**（原 Opus 4.8）；`openai`/`azure`/`openai-codex` → **GPT-6.2 Sol**（原 GPT-6.1 Sol，v1.6.0）。同轮多 provider 默认平移：amazon-bedrock → Claude Opus 5.5；google/google-vertex → Gemini 4 Argon；vercel-ai-gateway/baseten → GLM 5.3；minimax(-cn) → MiniMax-M3；qwen-token-plan(-cn) → Qwen3.8 Max；opencode-go → Kimi K3.1 Pro；moonshotai(-cn)/huggingface/opencode/openrouter/cloudflare-* → Kimi K2.7 Code（原 K2.6）。依赖"某 provider 默认是 X"的脚本需再复核。
-- **`/login` 列表重排（v1.5.1）**：伙伴 Radius 与 OpenRouter 排最前（✦ 标记、品牌色高亮），其余按字母序。
-- **Ctrl+P 单模型作用域修复（v1.5.1，#11806）**：活动模型在作用域外时，Ctrl+P 现在切到作用域内唯一模型（此前误报"Only one model in scope"）；从作用域外模型前向循环也会选中第一个作用域内模型。
-- **选择器抗后台刷新（v1.5.1，#9109）**：模型选择器与 llama.cpp HF 搜索不再因后台 catalog 刷新/搜索结果到达而跳动。
-- **搜索高亮修复（v1.6.0，#12245）**：`/login`、`/logout`、`/scoped-models`、`/resume` 搜索时高亮 best match（此前停在滚动前位置）；方向键在搜索框移动光标不再把高亮重置到第一项。
-- **模型恢复提示全模式化（v1.6.0）**：`Could not restore model <provider>/<model>` 在 print/JSON/RPC 也上报（此前仅 interactive 启动时）；resume/fork 到模型已消失的 session 不再静默换模型。
-- **目录退役清理（v1.6.1，#12202）**：移除已关闭的 `gpt-5-chat-latest`（openai/azure）、Groq `llama-3.1-8b-instant`/`llama-3.3-70b-versatile`/`qwen/qwen3.6-27b`、未文档化的 `mistral-medium-3.5`；Mistral 默认 → `mistral-medium-latest`（Devstral 退役）。
-- **决策模型进入模型面（v1.5.1/v1.6.1）**：GitHub Copilot `microsoft-decision-1` → `gpt-6-luna-decisions`（可带图像），Radius 决策模型；登录后只列账号可用的决策模型（修不可用模型导致的 400，#12395）。codemode `models.classify()` 可调用，结果带 `responseId`。
+- **v0.84.3–v0.85.0**：引入 `ModelMutationOptions { persist }` 会话/全局分离语义、非空 scope 自动追加持久化默认模型、`compat.supportsMidConvoEffort` 逐轮 effort 重放。
+- **v0.99.0–v1.0.3**：新增虚拟模型（`pi.registerVirtualModel`）、`--provider` 强制配 `--model`、目录模型大统一（chat/image/classifier）、`azure-openai-responses` provider 改名 `azure`。
+- **v1.2.0–v1.4.0**：llama.cpp 区分决策模型（`typesafe-system-one`）与 chat 模型；`--model` 改为先收集跨 provider 候选再由凭据消歧；切换模型时丢弃旧模型 thinking block；`kimi-coding` 切换至 OpenAI Chat Completions（`/v1`）。
+- **v1.5.0–v1.8.0**：模型目录生成器从旧脚本迁入 `packages/ai/catalog/`；默认模型多轮换代（Opus 5.5、GPT-6.2 Sol、Gemini 4 Argon、GLM 5.3、Kimi K2.7/K3.1 Pro 等）；修复单模型 scope 下 `Ctrl+P` 轮换语义与选择器抗后台刷新。
+- **v1.9.0–v1.10**：新增模型 `rank`/`label`、`google-ai-ultra`（`google-interactions` API）、系统提示词 `<model>` 段、Radius 默认 `deepseek-v4.1-flash`（`balanced` 虚拟模型退役）、`gpt-6.3-astra`、`claudeCodeToolNames` 开关及 llama.cpp chat template thinking 档位探测。

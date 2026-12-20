@@ -2,265 +2,215 @@
 
 ## 用户问题
 
-`settings.json` 是 pi 启动时读取的中心配置文件。但它的可配置项散落在多个 docs 文件里，没有一个地方把它们全部列出来。哪些必须配、哪些可选配、哪些配错了会有问题？
+`settings.json` 是 Pi coding-agent 启动时读取的中心配置文件，分散在多个官方文档与配置向导里。哪些键是真实存在的、默认值是什么、哪些键只在全局层生效、哪些配置其实不在 `settings.json` 里？
 
-## 位置
+## 两层位置与合并规则
 
-- 全局：`~/.pi/agent/settings.json`
-- 项目层：**有**项目级 `.pi/settings.json`（`docs/configuration.md:30` 列为 Project-level settings；项目值覆盖 agent-dir 值，`docs/settings.md:2`）
+- **全局层（agent directory）**：`~/.pi/agent/settings.json`（可通过 `PI_CODING_AGENT_DIR` 或 SDK 的 `agentDir` 修改目录）
+- **项目层**：`<cwd>/.pi/settings.json`（需要 [project trust](../../packages/coding-agent/docs/security.md#understand-project-trust) 才会加载；唯一例外是 `sessionDir`，在判定 trust 之前就会读取以定位会话）
 
-**设置项分两层**：agent-dir（`<agent-dir>/settings.json`）与项目层（`.pi/settings.json`）。项目值**覆盖** agent-dir 值，资源列表则**合并**（`docs/settings.md:2`）。少数键被限定只能写在 agent-dir（如 `defaultProjectTrust`，`settings.md:36`）。
+合并规则（见 [Configuration](../../packages/coding-agent/docs/configuration.md) 与 [Settings Reference](../../packages/coding-agent/docs/settings.md)）：
 
-## 编辑器补全：`$schema` 与发布的 JSON Schema（v1.2.0 新增）
+- 标量与普通对象配置：项目层覆盖全局层（如 `compaction.modelOverrides` 在模型查询前先合并两层对象）。
+- 资源数组（`packages`、`extensions`、`skills`、`prompts`、`themes`）：两层合并，并支持 `!pattern`、`+path`、`-path` 与 `+/-builtin:<name>` 过滤。
+- **仅限全局层（global-only）的键**：`defaultProjectTrust`、`cacheWarming`、`httpProxy`、`selfUpdateCommand`、`deviceId`（写在项目层会被忽略，防止不受信任仓库改变信任策略、触发付费缓存预热、劫持代理或篡改自更新命令）。
 
-v1.2.0 起 pi **发布**了四份配置 JSON Schema，放在 `https://pi.dev/schemas/` 下，供编辑器做校验与补全：
+## 官方发布的五份 JSON Schema（`$schema`）
 
-| Schema URL | 对应文件 |
-|---|---|
-| `https://pi.dev/schemas/settings.schema.json` | `settings.json` |
-| `https://pi.dev/schemas/models.schema.json` | `models.json` |
-| `https://pi.dev/schemas/keybindings.schema.json` | keybindings 配置 |
-| `https://pi.dev/schemas/theme.schema.json` | theme 配置 |
+Pi 从 TypeScript 源码生成并发布了五份 JSON Schema（draft 2020-12），发布在 `https://pi.dev/schemas/`，仓库产物位于 `packages/coding-agent/schemas/`，由 `packages/coding-agent/scripts/generate-schemas.ts`（`npm run generate:schemas`）生成：
 
-用法：在配置文件顶层加一行 `$schema`（`docs/settings.md:5` 的官方原文：*"Add `"$schema": "https://pi.dev/schemas/settings.schema.json"` to `settings.json` for editor validation and completion."*）：
+| Schema URL | 对应配置文件 | 源码事实源 |
+|---|---|---|
+| `https://pi.dev/schemas/settings.schema.json` | `settings.json` | `packages/coding-agent/src/core/settings-schema.ts` + `settings-defaults.ts` |
+| `https://pi.dev/schemas/keybindings.schema.json` | `keybindings.json` | `packages/coding-agent/src/core/keybindings-schema.ts` |
+| `https://pi.dev/schemas/mcp.schema.json` | `mcp.json` | `packages/coding-agent/src/core/mcp-config-schema.ts` + `packages/mcp/src/config-schema.ts` |
+| `https://pi.dev/schemas/models.schema.json` | `models.json` | `packages/coding-agent/src/core/model-config.ts` + `packages/ai/src/providers/model-schema.ts` |
+| `https://pi.dev/schemas/theme.schema.json` | `themes/*.json` | `packages/coding-agent/src/modes/interactive/theme/theme-schema.ts` |
+
+在 `settings.json` 顶部添加 `$schema` 即可获得编辑器校验与补全（运行时保留未知字段，因此靠编辑器 schema 尽早发现拼写错误尤为重要）：
 
 ```json
 {
   "$schema": "https://pi.dev/schemas/settings.schema.json",
-  "defaultThinkingLevel": "high"
+  "defaultProvider": "anthropic",
+  "defaultModel": "claude-opus-5-5",
+  "defaultThinkingLevel": "medium"
 }
 ```
 
-**硬事实**：
+## 真实键名与默认值全表
 
-- 四份 schema 是**从 TypeScript 源码生成**的，不是手写：schema 文件头部自带 `"$comment": "This file is generated from TypeScript source. Do not edit it manually; run npm run generate:schemas."`（`packages/coding-agent/schemas/settings.schema.json:4`）。
-- 生成器在 `packages/coding-agent/scripts/generate-schemas.ts`，入口 `npm run generate:schemas`（`packages/coding-agent/package.json:39`，注意该脚本经 `src/experimental/source-resolver.ts` 加载——这是 `src/experimental/` 在 v1.2.0 **唯一存活**的文件）。
-- schema 采用 JSON Schema draft 2020-12（`$schema: "https://json-schema.org/draft/2020-12/schema"`），`$id` 即上表的发布 URL。
-- 四份文件的仓库位置：`packages/coding-agent/schemas/{settings,models,keybindings,theme}.schema.json`。
-- 源码侧的对应实现：`src/core/settings-schema.ts`（键与类型的单一事实源）、`src/core/settings-defaults.ts`（默认值）、`src/core/keybindings-schema.ts`、`src/core/key-id-schema.ts`、`src/modes/interactive/theme/theme-schema.ts` + `theme-tokens.ts`。
+以下全部顶层键均对照 `packages/coding-agent/src/core/settings-schema.ts` 与 `packages/coding-agent/src/core/settings-defaults.ts` 核对。
 
-**为什么重要**：schema 同时是**键名的权威清单**。本页下文若与 `settings.schema.json` 的键冲突，以 schema 为准——它是生成的，而本页是人写的。
+### 1. 模型、思考与提示词缓存
 
-## 配置项清单
+| 键 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `defaultProvider` | `string` | 自动选择 | 启动默认 AI provider |
+| `defaultModel` | `string` | 自动选择 | 启动默认模型 ID |
+| `defaultThinkingLevel` | `"off" \| "minimal" \| "low" \| "medium" \| "high" \| "xhigh" \| "max"` | `"medium"` | 启动默认思考等级（注意不是 `thinking`） |
+| `modelThinkingLevels` | `Record<"provider/modelId", ModelThinkingLevel>` | 无 | 按精确 `provider/modelId` 覆盖默认思考等级 |
+| `thinkingBudgets` | `{ minimal?, low?, medium?, high? }` | 内置预算 | 为各思考等级自定义 token 预算 |
+| `enabledModels` | `string[]` | 全部可用模型 | 启动筛选与 `Ctrl+P` 循环的模型模式（同 `--models`） |
+| `hideThinkingBlock` | `boolean` | `false` | 在对话记录中隐藏 thinking 块 |
+| `cacheWarming` | `"off" \| "streaming" \| "idle"` | **`"idle"`** | 提示词缓存保活档位；`"idle"` 在运行结束后的空闲期（最长 30 分钟）也会在划算时刷新，`"streaming"` 仅在活跃运行中刷新。**仅全局层有效** |
+| `notices.cacheMisses` | `boolean` | `false` | 当响应对 prompt cache 大幅重计费时显示提示 |
+| `notices.cacheWarming` | `boolean` | `false` | 显示 cache warming 刷新请求的费用 |
+| `notices.compactionCosts` | `boolean` | `false` | 显示 compaction 与 branch summary 的费用 |
+| `notices.reasoningDrops` | `boolean` | `false` | 当 provider 丢弃请求中的 reasoning/thinking 项时显示提示 |
 
-### 核心运行配置
+### 2. 工具与 Codemode
 
-```json
-{
-  "defaultProvider": "deepseek",
-  "defaultModel": "deepseek-v4-flash",
-  "defaultThinkingLevel": "high",
-  "defaultTools": ["read", "bash", "edit", "write", "grep", "find", "ls"]
-}
-```
+| 键 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `defaultTools` | `string[]` | `["read", "bash", "edit", "write"]` | 启动启用工具列表。普通工具名整体替换继承集合；仅由 `+name` / `-name` 组成的列表在继承集合上增量增删；`[]` 禁用全部内置工具但不影响扩展/SDK 工具。8 个内置工具为 `read`、`bash`、`powershell`、`edit`、`write`、`grep`、`find`、`ls`，也可指名默认未激活的内置扩展工具 `codemode`、`tool_search` |
+| `codemode.mode` | `"on" \| "only"` | `"on"` | `codemode` 激活时如何呈现其他工具。`"on"` 保留直接工具声明并注释脚本调用方式，`codemode` 区块仅列无直接暴露的工具；`"only"` 隐藏活跃的直接工具声明，统一通过 `codemode` 脚本调用 |
+| `codemode.inlineBudget` | `number` (>= 0) | **`0`** | `codemode` 系统提示区块可用于内联工具声明的估算 token 预算（按字符数 / 4）。超出预算的工具仅列名称或命名空间，由脚本通过 `api()` 按需查询 |
 
-| 键 | 类型 | 作用 | 默认值 | 备注 |
-|---|------|------|--------|------|
-| `defaultProvider` | string | 默认 LLM 提供商 | 无（首次启动选） | 可用 `Ctrl+P` 运行时切换 |
-| `defaultModel` | string | 默认模型 ID | 无 | 可以是自定义模型名 |
-| `thinking` | string | 思考模式 | `"normal"` | `"off"`/`"normal"`/`"high"`/`"xhigh"`/`"max"` |
-| `defaultTools` | string[] | 启动时启用的内置工具 | `["read","bash","edit","write"]`（v1.2.0 为 `DEFAULT_TOOL_NAMES`，`settings-manager.ts:85`（v1.4.0）；v1.0.3 时在 `:215`） | settings.json 的实际键名是 **`defaultTools`**（旧文写的 `tools` 不是有效键；CLI flag 才是 `--tools`）。v1.0.0 起支持 **`+name`/`-name` 增量项**：只含增量项的列表在继承/默认集上增删，含普通工具名的列表整体替换。**注意**：这些具名函数在 v1.0.3 基线**就已存在**（当时为 `isToolModifier` `:217`、`mergeDefaultTools` `:225`、`resolveDefaultTools` `:236`），v1.2.0 的新变化只是把 `isToolModifier`/`applyToolModifiers` **导出**、并抽出 `applyToolModifiers`——**不是**新增五个符号。**v1.2.0 真正新增的是 CLI 侧行为**：`--tools` 也开始接受 `+name`/`-name`（`ddaa0a034`，`docs/settings.md:56`），此前基线文档明确写着 "`--tools` does not accept `+name` or `-name`"（v1.0.3 时字段 `:168`、合并 `:225-234`、解析 `:236-250`；v1.2.0 的**行号**为 `DEFAULT_TOOL_NAMES` `:85`、`isToolModifier` `:88`、`applyToolModifiers` `:110`、`mergeDefaultTools` `:126`、`resolveDefaultTools` `:137`（v1.4.0））；`/reload` 会启用新加入的工具（0.99.2），`--tools`/`--no-tools` 仍可覆盖。v1.0.3+ 口径同步：CLI `--tools`/`--exclude-tools` 现支持 `*` pattern，且 `--tools` 不再移除 MCP 工具（除非条目以 `mcp__` 开头） |
-
-### 技能与扩展配置
-
-```json
-{
-  "skills": ["~/.claude/skills", "~/.codex/skills"],
-  "promptTemplates": ["/extra/prompts"],
-  "extensions": ["/extra/extensions"]
-}
-```
-
-| 键 | 类型 | 作用 | 默认值 | 备注 |
-|---|------|------|--------|------|
-| `skills` | string[] | 额外技能搜索路径 | `[]` | 可引用其他 harness 的技能目录 |
-| `promptTemplates` | string[] | 额外 prompt 搜索路径 | `[]` | 极少用（全局 prompts/ 和项目 prompts/ 已经覆盖） |
-| `extensions` | string[] | 额外扩展搜索路径 | `[]` | 极少用 |
-
-### UI 配置
+示例（在默认 4 工具基础上追加 `codemode` 与 `grep`）：
 
 ```json
 {
-  "theme": "system",
-  "tuiMode": "fullscreen",
-  "quietStartup": false,
-  "fullscreenWheelScrollLines": "auto"
-}
-```
-
-| 键 | 类型 | 作用 | 默认值 | 备注 |
-|---|------|------|--------|------|
-| `theme` | string | TUI 主题 | **`"system"`**（v1.0.0 翻转：从终端 OSC 10/11/4 取色推导，`theme-controller.ts:174-177`、`system-theme.ts:35`） | 设具体主题名则覆盖 |
-| `mode` | string | 默认运行模式 | `"interactive"` | 可选 `"print"`（`-p`）、`"json"`、`"rpc"` |
-| `tuiMode` | string | TUI 形态 | **`"fullscreen"`**（v1.0.0 翻转，原默认 regular；`settings-manager.ts:184` 注释、`:1348-1350` `getTuiMode()` 未设置即 fullscreen） | 逃生舱：`"regular"` 或 `--tui-mode regular`（`args.ts:326`）恢复普通滚动回终端 |
-| `quietStartup` | boolean \| `"header"` | 安静启动 | `false` | v1.0.0 新增 `"header"` 档（类型 `settings-manager.ts:112`，字段 `:150`，getter `:1089-1092`）：保留 header（logo/版本/按键提示），仅隐藏模型 scope 行与已加载资源列表（`interactive-mode.ts:1394-1402`）；`true` 仍全部隐藏；`--verbose` 始终显示 |
-| `fullscreenWheelScrollLines` | number \| `"auto"` | fullscreen 模式滚轮每次滚动的行数（1-100） | `"auto"`（v1.0.0 新增；按 burst/gesture 加速，上限 6 行/事件；darwin 本地终端视为已被系统加速、不再叠加） | 字段 `settings-manager.ts:188`、getter `:1389-1396`；**仅 fullscreen 模式有效**——fullscreen 系设置（`fullscreenExitOutput`/`fullscreenScrollbar`/`fullscreenCopyOnSelect`/本键）在 regular 模式下无效果（`:185-188`） |
-
-### Provider 与认证（间接）
-
-Provider 认证不在 `settings.json` 里——它在以下位置：
-
-| 凭证类型 | 位置 |
-|----------|------|
-| 环境变量 | `ANTHROPIC_API_KEY`、`OPENAI_API_KEY`、`DEEPSEEK_API_KEY` 等 |
-| `auth.json` | `~/.pi/agent/auth.json`（login 命令写入） |
-| 自定义模型 | `~/.pi/agent/models.json`、`models-store.json` |
-
-`settings.json` 只负责选默认 provider 和 model，不负责存凭证。
-
-### 高级配置
-
-```json
-{
-  "maxTurns": 100,
-  "compactAtTokens": 32000,
-  "telemetry": false
-}
-```
-
-| 键 | 类型 | 作用 | 默认值 | 备注 |
-|---|------|------|--------|------|
-| `maxTurns` | number | 会话最大 turn 数 | 无限制 | 达到后自动停止 |
-| `compactAtTokens` | number | 触发自动压缩的 token 阈值 | 内置默认 | 也在运行时 `/compact` 手动触发的范围 |
-| `telemetry` | boolean | 是否发送遥测 | `false` | |
-
-### 成本控制配置（v0.86.0 新增）
-
-```json
-{
-  "cacheWarming": "streaming",
-  "compaction": {
-    "reserveTokens": 16384,
-    "keepRecentTokens": 20000,
-    "modelOverrides": {
-      "anthropic/claude-opus-4": { "reserveTokens": 32768, "keepRecentTokens": 40000 }
-    }
+  "defaultTools": ["+codemode", "+grep"],
+  "codemode": {
+    "mode": "on",
+    "inlineBudget": 0
   }
 }
 ```
 
-| 键 | 类型 | 作用 | 默认值 | 备注 |
-|---|------|------|--------|------|
-| `cacheWarming` | string | prompt cache 预热模式 | `"streaming"` | `"off"`/`"streaming"`/`"idle"`（`settings-manager.ts:82`、`:182`，v1.0.0 行号）。**global-only**——每次刷新是一次真实付费请求，不提供项目级覆盖 |
-| `compaction.reserveTokens` | number | **只决定自动压缩何时开始**（v1.4.0 起不再限制摘要输出；摘要改用模型输出上限） | `16384` | `docs/compaction.md:35`；`generateSummary` 的参数已改名 `_reserveTokens` 并注明 Unused（`core/compaction/compaction.ts:648`） |
-| `compaction.keepRecentTokens` | number | 压缩保留最近消息 token | `20000` | |
-| `compaction.modelOverrides` | Record | 按 `"provider/modelId"` 键覆盖上面两项 | `{}` | `settings-manager.ts:32` 声明、`:940` 读取（按当前 modelKey 查 override，未命中回落全局默认，v1.0.0 行号）；不同模型上下文窗口差异大时按模型调预算 |
-| `compat.allowedFallbackModels` | — | Bedrock/Anthropic 兼容层：声明允许的 fallback 模型 | 无 | **`packages/ai/src/providers/compat-schema.ts:485`**（v1.2.0 迁出；v1.0.3 时为 `ai/src/types.ts:839`）（#9294）；为空/缺省时调用方必须省略 `fallbacks` 字段（Anthropic 对无许可 fallback 目标的模型拒绝该字段） |
+### 3. 会话、压缩与分支摘要
 
+| 键 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `sessionDir` | `string` | agent 会话目录 | 自定义会话存储目录（同 `--session-dir`）；相对路径相对 cwd 解析；`PI_CODING_AGENT_SESSION_DIR` 与 `--session-dir` 优先级更高 |
+| `sessionShareDestination` | `"auto" \| "gist" \| "radius"` | `"auto"` | `/share` 目标。`"auto"` 在已认证 Radius 时用 Radius，否则建 GitHub gist；`"radius"` 不回退 |
+| `compaction.enabled` | `boolean` | `true` | 是否启用自动压缩 |
+| `compaction.reserveTokens` | `integer` (>= 0) | `16384` | 触发自动压缩的剩余上下文 token 阈值（仅控制何时开始压缩） |
+| `compaction.keepRecentTokens` | `integer` (>= 0) | `20000` | 压缩时原样保留的最近上下文 token 数 |
+| `compaction.modelOverrides` | `Record<"provider/modelId", { reserveTokens?, keepRecentTokens? }>` | 无 | 按精确 `provider/modelId` 独立覆盖上述两个数值；项目层与全局层对象先合并再查表 |
+| `branchSummary.reserveTokens` | `number` | `16384` | `/tree` 生成分支摘要时预留的 token 数 |
+| `branchSummary.skipPrompt` | `boolean` | `false` | 为 `true` 时跳过 "Summarize branch?" 询问并默认不生成摘要 |
 
-### 会话与分享（v1.3.0 新增）
+### 4. 交互与信任
 
-| 键 | 类型 | 含义 | 默认 | 说明 |
-|---|---|---|---|---|
-| `sessionShareDestination` | `"auto" \| "gist" \| "radius"` | `/share` 上传到哪 | `"auto"` | `auto`：有 Radius 认证走 Radius，否则私有 gist；`radius`：不回退，未登录要求先 `/login radius`；`gist`：跳过 Radius。schema `core/settings-schema.ts:224-230`、分派 `modes/interactive/session-share.ts:69-77`。**setter 只写 global 层** |
+| 键 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `steeringMode` | `"all" \| "one-at-a-time"` | `"one-at-a-time"` | 运行中排队 steering 消息的投递方式 |
+| `followUpMode` | `"all" \| "one-at-a-time"` | `"one-at-a-time"` | 运行结束后排队 follow-up 消息的投递方式 |
+| `externalEditor` | `string` | `$VISUAL` → `$EDITOR` → 平台默认 | `Ctrl+G` 打开外部编辑器的命令 |
+| `doubleEscapeAction` | `"tree" \| "fork" \| "none"` | `"tree"` | 输入框为空时连按两次 Escape 的动作 |
+| `treeFilterMode` | `"default" \| "no-tools" \| "user-only" \| "labeled-only" \| "all"` | `"default"` | 打开 `/tree` 时的初始过滤模式 |
+| `defaultProjectTrust` | `"ask" \| "always" \| "never"` | `"ask"` | 无命令行参数、扩展决策或历史记录时的默认信任策略。**仅全局层有效** |
 
-cache warming 的成本模型（何时值得刷）见 [13_token_budget_audit.md](./13_token_budget_audit.md)。
+### 5. 终端、TUI 与渲染
 
-## 常见错误
+| 键 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `theme` | `string` | `"system"` | 内置或自定义主题名；`"system"` 从终端前景/背景/ANSI 色推导；支持 `"light/dark"` 自动切换对 |
+| `quietStartup` | `boolean \| "header"` | `false` | `true` 隐藏全部启动输出；`"header"` 仅保留版本与快捷键提示头，隐藏模型范围与资源列表 |
+| `tuiMode` | `"regular" \| "fullscreen"` | **`"fullscreen"`** | 交互 TUI 模式；可通过 `"regular"` 或 `--tui-mode regular` 退回标准终端滚动 |
+| `fullscreenExitOutput` | `"transcript" \| "resume-hint"` | `"transcript"` | 全屏模式退出时打印的内容（regular 模式无效） |
+| `fullscreenScrollbar` | `"auto" \| "always" \| "hidden"` | `"auto"` | 全屏模式滚动条行为（regular 模式无效） |
+| `fullscreenCopyOnSelect` | `boolean` | `true` | 全屏模式选区自动复制（regular 模式无效） |
+| `fullscreenWheelScrollLines` | `"auto" \| number` | `"auto"` | 全屏模式滚轮行数（数值钳制在 1–100；regular 模式无效） |
+| `editorPaddingX` | `number` | `0` | 输入框水平内边距（0–3 格） |
+| `outputPad` | `0 \| 1` | `1` | 对话输出、工具输出、`!` 命令输出与摘要块的水平内边距 |
+| `autocompleteMaxVisible` | `number` | `5` | 自动补全下拉最大可见条数（3–20） |
+| `showHardwareCursor` | `boolean` | `false` | 显示终端原生光标（同时保持 IME 定位） |
+| `terminal.showImages` | `boolean` | `true` | 终端支持时显示内联图片 |
+| `terminal.imageWidthCells` | `number` | `60` | 内联图片首选宽度（终端格数） |
+| `terminal.clearOnShrink` | `boolean` | `false` | 渲染内容缩短时清理空行（未设时可用 `PI_CLEAR_ON_SHRINK=1` 开启） |
+| `terminal.showTerminalProgress` | `boolean` | `false` | 输出 OSC 9;4 终端标签页进度条 |
+| `terminal.hyperlinks` | `boolean \| "auto"` | `"auto"` | 覆盖 OSC 8 超链接探测 |
+| `terminal.images` | `"kitty" \| "iterm2" \| "auto" \| false` | `"auto"` | 覆盖内联图片协议探测 |
+| `terminal.trueColor` | `boolean \| "auto"` | `"auto"` | 覆盖真彩色探测 |
+| `images.autoResize` | `boolean` | `true` | 发送模型前将图片缩放至最大 2000x2000 |
+| `images.blockImages` | `boolean` | `false` | 禁止向 LLM provider 发送任何图片 |
+| `markdown.codeBlockIndent` | `string` | `"  "` | 渲染代码块的缩进前缀 |
+| `markdown.mermaid` | `"off" \| "final" \| "streaming"` | `"streaming"` | Mermaid 图表渲染时机 |
 
-**错误 1：`skills` 数组写成了字符串（不是数组）**
+### 6. 网络、重试与 Shell
 
-```json
-// 错误
-{ "skills": "~/.claude/skills" }
+| 键 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `transport` | `"auto" \| "sse" \| "websocket" \| "websocket-cached"` | `"auto"` | 支持多传输协议 provider 的首选传输 |
+| `httpProxy` | `string` | 无 | 作为 `HTTP_PROXY` / `HTTPS_PROXY` 应用于 Pi 管理的 HTTP 客户端。**仅全局层有效** |
+| `httpIdleTimeoutMs` | `number \| "disabled"` | `300000` | HTTP 响应头/体空闲超时（ms）；`0` 或 `"disabled"` 关闭 |
+| `websocketConnectTimeoutMs` | `number \| "disabled"` | `15000` | WebSocket 连接握手超时（ms）；`0` 或 `"disabled"` 关闭 |
+| `retry.enabled` | `boolean` | `true` | 开启针对瞬态故障的 agent 级自动重试 |
+| `retry.maxRetries` | `number` | `3` | agent 级最大重试次数 |
+| `retry.baseDelayMs` | `number` | `2000` | 指数退避基数（2s、4s、8s） |
+| `retry.maxAgentDelayMs` | `number` | `60000` | agent 级单次退避上限（来自 `DEFAULT_MAX_AGENT_RETRY_DELAY_MS`） |
+| `retry.provider.timeoutMs` | `number` | 同 `httpIdleTimeoutMs` | provider/SDK 单次请求超时 |
+| `retry.provider.maxRetries` | `number` | `0` | provider/SDK 内部重试次数（建议保持 `0`，让 Pi 自行处理配额与限流错误） |
+| `retry.provider.maxRetryDelayMs` | `number` | `60000` | 服务端指定重试延迟上限；`0` 不限制 |
+| `shellPath` | `string` | 平台默认 | 自定义 shell 可执行路径，支持前导 `~` |
+| `shellCommandPrefix` | `string` | 无 | 拼接在每条 bash 命令前的前缀（例如加载 shell alias） |
+| `npmCommand` | `string[]` | `["npm"]` | 查找和安装 npm 包所用的 argv 形式命令 |
+| `selfUpdateCommand` | `string[]` | 无 | `pi update` 更新 Pi 自身所用的 argv 形式命令，支持 `{packageName}`、`{version}`、`{installSpec}` 占位符；`PI_SELF_UPDATE_COMMAND` 优先。**仅全局层有效** |
 
-// 正确
-{ "skills": ["~/.claude/skills"] }
-```
+### 7. 资源、内置扩展与更新/遥测元数据
 
-**错误 2：项目 `.pi/settings.json`**
+| 键 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `packages` | `(string \| PackageSourceObject)[]` | `[]` | npm、git 或本地 Pi 包源；对象形式支持 `source`、`autoload`、`extensions`、`skills`、`prompts`、`themes` 精确裁剪 |
+| `extensions` | `string[]` | `[]` | 额外扩展路径与内置扩展开关。四个内置扩展名为 `builtin:mcp`、`builtin:llama.cpp`、`builtin:codemode`、`builtin:tool-search`（默认加载；可用 `-builtin:mcp` 关闭，项目层 `+builtin:<name>` / `-builtin:<name>` 覆盖全局层） |
+| `skills` | `string[]` | `[]` | 额外 skill 文件或目录路径（如 `["~/.claude/skills"]`） |
+| `prompts` | `string[]` | `[]` | 额外 prompt 模板文件或目录路径（注意键名是 `prompts`，不是 `promptTemplates`） |
+| `themes` | `string[]` | `[]` | 额外主题文件或目录路径 |
+| `enableSkillCommands` | `boolean` | `true` | 是否在交互命令补全中注册 `/skill:name` |
+| `collapseChangelog` | `boolean` | `false` | 更新后折叠 Pi 自身及扩展包的更新日志（每个扩展包一行） |
+| `warnings.anthropicExtraUsage` | `boolean` | `true` | 当 Anthropic 订阅认证可能触发付费 extra usage 时显示警告 |
+| `enableAnalytics` | `boolean` | `false` | 显式选择加入分析数据共享（不是 `telemetry`） |
+| `trackingId` / `deviceId` / `lastChangelogVersion` / `radiusIntroShown` / `extensionChangelogVersions` | `string` / `boolean` / `Record` | 自动维护 | Pi 自身维护的状态与版本记录字段（其中 `deviceId` 仅全局层） |
 
-pi **读**项目层的 `.pi/settings.json`，且项目值覆盖 agent-dir 值（`docs/configuration.md:30`、`docs/settings.md:2`）。若某配置需要按项目区分，直接写项目层即可，不必靠 CLI 覆盖。
+旧版已弃用并自动迁移的键（不要在新配置中使用）：`queueMode`（迁至 `steeringMode`）、`websockets`（迁至 `transport`）、`showCacheMissNotices`（迁至 `notices`）、`retry.maxDelayMs`（迁至 `retry.provider.maxRetryDelayMs`）、对象形式的 `skills`（迁至 `string[]` + 顶层 `enableSkillCommands`）。
 
-**错误 3：在 settings 里配凭证**
+## 明确不在 `settings.json` 里的配置
 
-```json
-// 错误
-{ "apiKey": "sk-xxx" }
-// API key 在 settings.json 里不会被读到
-```
+以下几类配置常被误写进 `settings.json`，但它们各自归属独立文件或运行时契约：
 
-**错误 4：配了 `defaultModel` 但没配 `defaultProvider`**
+| 需求 | 实际位置 / 机制 | 说明 |
+|---|---|---|
+| **MCP 服务器配置** | `~/.pi/agent/mcp.json` 与 `.pi/mcp.json` | 见 [MCP Servers](../../packages/coding-agent/docs/mcp.md)。使用 `mcpServers`、`exposure`（默认 `"codemode"`）、`toolExposure`、`protocol`（`"auto"` / `"2026-07-28"`）、`oauth.clientRegistration`（`"auto"` / `"dcr"` / `"cimd"`）、`autoEnableCodemode`；对应 schema 为 `https://pi.dev/schemas/mcp.schema.json` |
+| **自定义模型与兼容端点** | `~/.pi/agent/models.json` | 权威参考见 [models-configuration.md](../../packages/coding-agent/docs/models-configuration.md)；内置模型目录定义源位于 `packages/ai/catalog/`（不要直接手改 `packages/ai/src/models.generated.ts`） |
+| **API 密钥与 OAuth 凭证** | `~/.pi/agent/auth.json`、`~/.pi/agent/mcp-auth.json` 或环境变量 | `settings.json` 不读取 `apiKey` |
+| **快捷键覆盖** | `~/.pi/agent/keybindings.json` | 见 [keybindings.md](../../packages/coding-agent/docs/keybindings.md) |
+| **Shell 命令传输方式（`commandTransport`）** | 运行时探测 `ShellConfig.commandTransport` | 在 `packages/coding-agent/src/utils/shell.ts`（以及 `packages/durable/src/env/node.ts`）中按平台自动判定 `"argv" \| "stdin" \| "env"`（如 Windows Git Bash 走环境变量 `PI_BASH_COMMAND`），并非 `settings.json` 配置项 |
+| **Durable 流式落盘节流** | `packages/durable` 的 `settings.progress.persistWithinMs`（默认 `1000`） | 属于独立持久运行时 `packages/durable/src/harness/agent.ts`，不是 coding-agent 的 `settings.json` 键 |
 
-如果 `defaultProvider` 不存在，`defaultModel` 不会被正确解析。应该同时配：
+## 常见误配置与不存在的旧键
+
+1. **误用不存在的键名**：`settings.json` 顶层 schema 允许 `additionalProperties: true`（便于兼容未来字段），因此拼错键名不会报错，只会静默失效。历史上常见的错误键名包括：`thinking`（应为 `defaultThinkingLevel`）、`tools`（应为 `defaultTools`）、`promptTemplates`（应为 `prompts`）、`telemetry`（应为 `enableAnalytics`），以及根本不存在的 `mode`、`maxTurns`、`compactAtTokens`。加上 `$schema` 可让编辑器立刻标红这些错误。
+2. **`skills` 写成字符串而非数组**：应为 `"skills": ["~/.claude/skills"]`，而非 `"skills": "~/.claude/skills"`。
+3. **只配 `defaultModel` 不配 `defaultProvider`**：两者应成对设置，确保模型解析确定。
+4. **在项目 `.pi/settings.json` 里写全局专用键**：`cacheWarming`、`defaultProjectTrust`、`httpProxy`、`selfUpdateCommand` 只从全局层读取。
+
+## 最小推荐配置
 
 ```json
 {
-  "defaultProvider": "deepseek",
-  "defaultModel": "deepseek-v4-flash"
+  "$schema": "https://pi.dev/schemas/settings.schema.json",
+  "defaultProvider": "anthropic",
+  "defaultModel": "claude-opus-5-5",
+  "defaultThinkingLevel": "medium",
+  "defaultTools": ["+grep", "+find", "+ls"],
+  "skills": ["~/.claude/skills"],
+  "cacheWarming": "idle"
 }
 ```
-
-## 推荐配置（最少推荐）
-
-```json
-{
-  "defaultProvider": "deepseek",
-  "defaultModel": "deepseek-v4-flash",
-  "defaultThinkingLevel": "high",
-  "defaultTools": ["read", "bash", "edit", "write", "grep", "find", "ls"],
-  "skills": ["~/.claude/skills"]
-}
-```
-
-这配了四样：模型 + 思考模式 + 工具集 + 技能复用。每一项都可以通过 CLI 层覆盖。
 
 ## 锚点
 
-- 本机审计的 settings：`~/.pi/agent/settings.json`（只有 `defaultProvider` / `defaultModel` / `defaultThinkingLevel` / 主题（`thinking` 不是有效键））
-- `packages/coding-agent/docs/usage.md`（settings 的 CLI 参数对照表）
-- `packages/coding-agent/docs/skills.md`（"Using Skills from Other Harnesses" 的官方做法——`skills` 数组）
-- `packages/coding-agent/src/core/settings-manager.ts`：`CACHE_WARMING_MODES`（**v1.4.0：L54**；v1.0.0 时为 L82）、`cacheWarming` 读取（**L929**）、`CompactionSettings.modelOverrides`（schema **L22**）、override 读取按名检索。文件 1533→1428→**1443** 行（v1.4.0）
-- v1.0.0 键锚点（均已对照当前工作树核实）：`QuietStartup` 类型（**v1.2.0：于 `settings-schema.ts:465` 定义**，`:20`/`:42` 处 import）、`quietStartup` getter（**`settings-manager.ts:996-998`**）、`getQuietStartup()`（**`:996`**）、`tuiMode` getter（**`:1256-1257`**）、`getTuiMode()`（**`:1256`**）、`fullscreenWheelScrollLines`（**`:1299`**）（v1.4.0）、`getFullscreenWheelScrollLines()`（`:1389-1396`）、`defaultTools` 字段（`:168`）与 `+name/-name` 合并/解析（`:225-250`）、`DEFAULT_TOOL_NAMES`（`:215`）；`--tui-mode` 帮助文本（`cli/args.ts:326`）
-- **`packages/ai/src/providers/compat-schema.ts`：`allowedFallbackModels`（L485）**——v1.2.0 已不在 `ai/src/types.ts`（该文件 1172→893 行，类型外迁）
-- `packages/coding-agent/src/core/cache-warmer.ts`：成本模型常量与刷新时机（L20、L26、L29）
-- 官方 docs：`packages/coding-agent/docs/settings.md`（`#cache-warming` 小节）
+- `packages/coding-agent/src/core/settings-schema.ts`：全部顶层键与嵌套结构的 TypeBox Schema 单一事实源
+- `packages/coding-agent/src/core/settings-defaults.ts`：运行时与发布 schema 共享的 `SETTINGS_DEFAULTS`
+- `packages/coding-agent/src/core/settings-manager.ts`：全局/项目层合并、`defaultTools` 增量解析、global-only 访问器
+- `packages/coding-agent/scripts/generate-schemas.ts` 与 `packages/coding-agent/schemas/`：五份官方 JSON Schema 生成器与产物
+- `packages/coding-agent/docs/settings.md`、`packages/coding-agent/docs/configuration.md`、`packages/coding-agent/docs/mcp.md`：官方配置参考
 
 ## 最小例证
 
-**例证 1（skills 数组的效果）**：在 `settings.json` 加 `"skills": ["~/.claude/skills"]` → 不需要拷贝文件，37 个技能直接出现在 pi 的 `/skill:` 补全中。
+**例证 1（`$schema` 捕获失效键）**：在 `settings.json` 首行加上 `"$schema": "https://pi.dev/schemas/settings.schema.json"` 后，旧配置里的 `"thinking": "high"` 会立刻失去补全/触发 schema 告警，改成 `"defaultThinkingLevel": "high"` 后通过校验。
 
-**例证 2（defaultTools 白名单的效果）**：设置 `"defaultTools": ["read", "grep", "find", "ls"]` 但不要 `bash` → agent 只能读文件和搜索，不能执行命令。配合 `--tools` CLI 可临时恢复；v1.0.0 起也可以用增量写法 `"defaultTools": ["+codemode"]` 在默认 4 个之上追加而不整列替换。
-## 四个设置面
-
-> 四个都与「谁来决定生命周期」有关：两个管内容何时落盘与哪些通知出现，两个管外部凭据与自更新的执行方式。
-
-### 1. `settings.progress.persistWithinMs`（durable，默认 `1000`）
-
-流式内容（partial answer、运行中的工具输出）的提交被 **deferred**：watches/views 立即可见，但 Storage 只在「下一次读 `pi.live` 的提交」时一并拿到，**最迟**在此毫秒数之后。
-
-- 收益：32 路流 over SQLite 时事务少约 **5.7×**、磁盘写少约 **2.9×**；长回答 **27×**/**9×**；CPU 约 **−25%**。
-- 代价：**崩溃最多丢约 1 秒流式内容**（原 ~100 ms）。
-- 设 `0` 恢复「每个 partial 立刻存」（代价是每个 partial 一次存储事务）。
-
-来源：`packages/durable/src/harness/agent.ts:37`。
-
-### 2. `oauth.clientRegistration`（MCP，默认 `"auto"`）
-
-MCP OAuth 登录现在**优先用 Pi 的 Client ID Metadata Document**（授权服务器支持 public client 时），否则动态注册——与 Codex / Claude Code / opencode 的做法一致。
-
-- `"auto"`（默认）：仅当设了 `clientName` 或非默认 `callbackUrl` 时注册。
-- `"dcr"`：总是动态注册。
-- 此前注册过的客户端在 **redirect URI 仍匹配**时继续使用。
-
-CLI：`pi mcp add --oauth-client-registration`。配套的安全修复：授权端点与其他 OAuth metadata URL 现在**只接受 `http:` / `https:`**，否则恶意 server 可塞 `file:` 或自定义协议给平台 URL 处理器。
-
-### 3. `selfUpdateCommand` / `PI_SELF_UPDATE_COMMAND`（coding-agent）
-
-`pi update` 可以通过包装器或别的包管理器执行。设 `selfUpdateCommand`（全局设置）或 `PI_SELF_UPDATE_COMMAND` 环境变量，例如：
-
-```
-mise use -g npm:{packageName}@{version}
-```
-
-pi.dev 报出更新时执行它，并填充 `{packageName}`、`{version}`、`{installSpec}` 三个占位符。这是给「pi 不是由 npm 全局安装」的场景（mise、asdf、Nix 包装等）用的。
-
-### 4. `collapseChangelog`（扩展包，默认关闭）
-
-扩展包现在可以**在更新后展示自己的 changelog**：Pi 从包的 `package.json` 读 `pi.changelogPath`，或退回到包根目录的 `CHANGELOG.md`，在**下一次全新启动**时把比「上次见到的版本」更新的条目显示在 "Extension Updates" 下。`collapseChangelog` 把它压缩成「一个包一行」。
-
-> 注意「下一次全新启动」：不是 `--continue` 也不是 `/reload`，是新的进程启动。
-
-### 顺带：模型目录的定义位置
-
-`models.json` 的权威全字段参考在 `packages/coding-agent/docs/models-configuration.md`（v1.4.0 已有）。但**内建目录的生成源**在 v1.5.0 从 `scripts/generate-models.ts` 搬到了 `packages/ai/catalog/`（57 文件，数据源 models.dev v2）——改内建模型要改那里，不是改 `models.generated.ts`。
+**例证 2（`defaultTools` 增量 vs 替换）**：`"defaultTools": ["+codemode"]` 在默认 4 工具（`read`/`bash`/`edit`/`write`）基础上追加 `codemode`；`"defaultTools": ["read", "grep", "find", "ls"]` 则整体替换为只读集合；命令行 `--tools +codemode` 同样支持增量叠加，且不会隐式剔除未命中的 MCP 工具。

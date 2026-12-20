@@ -26,4 +26,7 @@
 
 ## 版本史
 
-> **⚠️ v0.84.2 基线（2026-08-17）**：本节正文基于 v0.75.3 编写，v0.83.0/v0.84.0 有重大 API 演进，各篇以警示标注为准（`Session_v4` 见 3.5，`AgentLane` 骨架见 4.1）。
+<!-- archive -->
+- **v0.75.3 → v0.86.1**：正文初版基于 v0.75.3 编写，历经 `SystemMessage` 进入 `Message` 联合、`state.systemPrompt` 只读化与 `AgentLoopConfig` 扩展。
+- **v1.0.0 → v1.10.0**：`packages/agent` 收缩为 6 文件纯内核；工具层新增 `ToolExposure` 五档、`pi-schema` 校验底座、`reachesTools`、`outputSchema` 与 `pi.registerPendingNamespace()`/`getPendingNamespaces()`；扩展层升级至 41 个 `ExtensionAPI.on()` 重载与 22 项 `VIRTUAL_MODULES`。
+<!-- /archive -->

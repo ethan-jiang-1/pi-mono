@@ -40,7 +40,7 @@
 ## 锚点
 
 - `5_agents_md.md`（AGENTS.md 设计的完整分析）
-- `_faq_on_digested/07/07_cross_harness.md` #3（32 KiB 硬上限，200 行推荐上限）
+- `_faq_on_digested/07_pi_usage_scenarios/07_cross_harness.md` #3（32 KiB 硬上限，200 行推荐上限）
 
 ## 最小例证
 

@@ -1,5 +1,8 @@
 # 问题：Pi 里有没有 DSH「录制会话快照」的思想？
 
+<!-- snapshot -->
+> **研究快照归档**：本目录保留 2026-10-08 的问题探究快照；机制与实测原型已升级并持续维护于 [`_digested/trajectory/`](../../_digested/trajectory/README.md)。
+
 ## 背景
 
 读 DSH 的 `_faq_on_digested/21_recorded-session-snapshots` 时冒出来的困惑。DSH 那套东西是：真跑一次会话 → 把持久化的 `session.jsonl` 提交进仓 → 以后在无 key 的 CI 里回放、逐字节比对；用途是 trajectory 回归基线、bug 复现、model-visible 钉住，背后有一条不变量 **`model-visible ⟺ logged`**（任何到达模型请求的东西都必须能从会话日志重建）。
@@ -20,7 +23,7 @@
 
 ## 证据边界
 
-- Pi 侧行号核对到本仓工作树 `6401d578bfd855765d4afd2908fd883a144da5ad`（2026-10-08，`v1.0.3-107-g6401d578b`）。这是本篇的独立锚点（同 12 号先例），与 README 声明的 v1.0.3 全库基线区分；经抽查未观察到行为冲突。
+- Pi 侧初稿核对自工作树 `6401d578bfd855765d4afd2908fd883a144da5ad`（2026-10-08，`v1.0.3-107-g6401d578b`）；所引用的 `[E001]`–`[E024]` 证据条目已在统一台账中核验至当前基线，升级后的活体文档见 [`_digested/trajectory/`](../../_digested/trajectory/README.md)。
 - DSH 侧不重新取证，只引用其已发布的 `_faq_on_digested/21`（该篇自报基线：DSH 工作树 `187ad35d`、npm `dsh-llm-replay@0.2.0-rc.2`）。
 - faux/harness 的能力清单是源码实测；DIY 转换器（session.jsonl → faux 脚本）只做了通路论证，没有落地成代码，风险单列，见 [research.md](research.md) 的「证据薄弱处」。
 

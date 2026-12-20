@@ -2,68 +2,71 @@
 
 ## 这个目录在看什么
 
-`Agent`（`packages/agent`）只做裸的 LLM 对话循环。它不理解 session、不理解 skills、不理解 extension 事件系统。
+`Agent`（`packages/agent`）只做裸的 LLM 对话循环：收消息、调 LLM、执行 tool calls、产生事件，不理解 session、skills、extension 事件系统或持久任务恢复。
 
-本目录研究的是 **Agent 之上的内部 harness 层**：能力（skills、tools、system prompt、extensions、bash/edit/write）如何被注入 agent loop，形成完整可用的 agent 运行时。
+本目录研究的是 **`Agent` 之上的内部接线层与持久运行时**：能力（skills、tools、system prompt、extensions、bash/edit/write 与 durable tools）如何被装配进对话循环，以及持久化任务运行时如何承载跨重启的会话与工具执行。
 
 ## 和 `integration/` 的区别
 
-这是很多文档搞混的地方。我们用最简单的方式讲清楚：
-
 | 维度 | `04-Harness`（内部接线） | `integration/`（外部接线） |
 |---|---|---|
-| 研究什么 | 能力如何**进入** agent loop | 外部产品如何**嵌入** pi-mono |
-| 关键角色 | 内部接线层的机制：ExtensionRunner、Skills、Tools、System Prompt（`AgentHarness` 类只是其中的 stub 骨架，见 4.1） | SDK、RPC、web-ui、CLI |
-| 谁在用 | pi-mono 自身的 TUI、RPC、print mode | 外部产品（IDE、Web App、Slack bot） |
-| 典型问题 | "system prompt 怎么拼出来的" | "我怎么在自己的 App 里调 `session.prompt()`" |
-| 源码位置 | `packages/agent/src/harness/`、`packages/coding-agent/src/core/` | `packages/coding-agent/src/modes/`、`packages/coding-agent/src/core/sdk.ts` |
+| 研究什么 | 能力如何**进入** agent loop，以及持久 harness 如何编排任务 | 外部产品如何**嵌入** pi-mono |
+| 关键角色 | `packages/coding-agent` 的 `AgentSession`、`ExtensionRunner`、Skills、System Prompt、内置工具；以及 `packages/durable` 的 `Harness`、`TaskScheduler`、`./tools` 与 `ExecutionEnv` | SDK、RPC、web-ui、CLI |
+| 谁在用 | pi-mono 自身的 TUI、RPC、print mode，以及基于 `packages/durable` 的宿主应用（如 `apps/p2`、`apps/p4`） | 外部产品（IDE、Web App、Bot） |
+| 典型问题 | "system prompt 怎么拼出来的" / "durable tool 怎么 suspend 与恢复" | "我怎么在自己的 App 里调 `session.prompt()`" |
+| 源码位置 | `packages/coding-agent/src/core/`、`packages/durable/src/{harness,tools,env}/` | `packages/coding-agent/src/modes/`、`packages/coding-agent/src/core/sdk.ts` |
 
-打个比方：`04-Harness` 研究的是发动机的进气/点火/供油系统；`integration/` 研究的是怎么把这台发动机装到汽车、轮船、发电机上。
+打个比方：`04-Harness` 研究的是发动机的进气、点火、供油与持久调度系统；`integration/` 研究的是怎么把整套引擎接入外部宿主。
 
 ## 阅读顺序
 
 | 你想知道什么 | 读哪篇 |
 |---|---|
-| AgentHarness 怎么在 Agent 上加事件系统 | [`4.1_AgentHarness.md`](4.1_AgentHarness.md) |
-| Skills 怎么被发现、加载、注入 prompt | [`4.2_Skills.md`](4.2_Skills.md) |
-| System prompt 的完整构建链 | [`4.3_System_Prompt.md`](4.3_System_Prompt.md) |
-| Extension 的生命周期和事件分发 | [`4.4_Extension_Runner.md`](4.4_Extension_Runner.md) |
-| bash 工具的实现（进程、流、取消） | [`4.5_Tool_Bash.md`](4.5_Tool_Bash.md) |
+| `packages/durable` Harness 如何编排持久会话与可挂起任务 | [`4.1_AgentHarness.md`](4.1_AgentHarness.md) |
+| Skills 怎么被发现、加载、校验并注入 prompt | [`4.2_Skills.md`](4.2_Skills.md) |
+| System prompt 的 XML 分段构建、`<model>` 注入与 diff 机制 | [`4.3_System_Prompt.md`](4.3_System_Prompt.md) |
+| Extension 的加载与事件分发 | [`4.4_Extension_Runner.md`](4.4_Extension_Runner.md) |
+| bash 工具的实现（进程、流、取消、截断） | [`4.5_Tool_Bash.md`](4.5_Tool_Bash.md) |
 | edit/write 工具和文件突变队列 | [`4.6_Tool_Edit_Write.md`](4.6_Tool_Edit_Write.md) |
-| Harness 工具（factory 模式架构） | [`4.7_Harness_Tools.md`](4.7_Harness_Tools.md) |
+| `packages/durable` 工具包（`./tools`）与 `ExecutionEnv`（`./env`） | [`4.7_Harness_Tools.md`](4.7_Harness_Tools.md) |
 
-## 一句话总览
+## 两层架构总览
 
-`Agent` 是裸循环（接收 messages，调用 LLM，执行 tool calls，产生 events）。在 v0.83/v0.84 里曾有一个 `AgentHarness` 想在它上面加 **session 持久化**（每次 turn 写回 session tree）、**typed hooks**（`on(type, handler)` 拦截/修改能力行为）、**高级方法**（`compact()`、`navigateTree()`、`skill()`）——**这些在 v0.84.2 还是 stub**（多数抛 `HarnessNotImplemented`，见 4.1）。真正把这些能力做出来的是 **`AgentSession`**：extension runner、resource loader、auto-compaction、retry，全部可用。**v0.86.1 更正（`_change_log/0006`）**：v0.85.x–0.86.x 起 `AgentHarness` 自身的 durable drive 运行时（`Harness`/`Lane`/`driveOperation`）也把这些方法做成了持久化、可恢复的真实实现。**v1.0.0 再更正（`_change_log/0007`）**：agent 包内的这套 runtime 已随 `7fd478a2e` **整体移出 pi-agent-core**，由 `packages/durable` 的 Harness 承接（packages/durable/src/harness/，durable 化重写）——pi-agent-core 只剩 Agent + loop + proxy + types，"两层实现"变为"coding-agent `AgentSession`（产品主路径）+ pi-durable `Harness`（持久会话层）"，见 4.1 重写版。
-
-可以理解为：`AgentHarness` 是"设计好的骨架契约"，`AgentSession` 是"把它实现出来的 live orchestrator"：
+v1.10.0 的内部接线与运行时拆分为两条清晰的并列实现路径，各自服务不同宿主：
 
 ```
-Agent (裸循环) → AgentHarness (骨架契约，v0.84.2 多为 stub) → AgentSession (live 实现，完整 orchestrator) → SDK/扩展
+应用层产品路径（CLI / TUI / RPC / SDK）：
+  packages/agent (Agent 裸循环)
+    → packages/coding-agent (AgentSession + ExtensionRunner + SessionManager + skills/system-prompt + 8 内置工具)
+    → modes / SDK
+
+独立持久运行时路径（跨重启宿主 / apps/p2 / apps/p4 / packages/env）：
+  packages/durable (Session + Harness + TaskScheduler + Generation/Tool/Compaction 任务)
+    → packages/durable/src/tools (./tools) + packages/durable/src/env (ExecutionEnv)
+    → 5 种 Storage 后端（memory / indexeddb / jsonl / sqlite / store）
 ```
+
+- `packages/coding-agent` 的 `AgentSession` 直接驱动 `packages/agent` 的 `Agent`，不依赖 `packages/durable`；面向单进程交互式/无头会话与扩展生态。
+- `packages/durable` 的 `Harness` 继承自 `SessionImpl`，不依赖 `packages/agent` 的内存 `Agent` 类，直接将每轮生成、工具调用与压缩建模为持久化任务，支持崩溃恢复、可挂起工具（`ToolPark`/Signals/Gates）与多客户端状态观察。
 
 ## 源码锚点
 
-- ~~AgentHarness: `packages/agent/src/harness/agent-harness.ts`~~（**v1.0.0 删除**，`7fd478a2e`；无同名替代）
-- ~~Harness 类型: `packages/agent/src/harness/types.ts`~~（**v1.0.0 删除**；现役为 `packages/durable/src/harness/types.ts`）
-- ~~Skills 加载: `packages/agent/src/harness/skills.ts`~~——现役 **`packages/coding-agent/src/core/skills.ts`**
-- System prompt: ~~`packages/agent/src/harness/system-prompt.ts`~~ / **`packages/coding-agent/src/core/system-prompt.ts`**（现役）
-
-> **⚠️ v1.2.0（2026-10-14 轮次 0013 核）**：本文件「源码位置」表与路径清单此前仍在引 `packages/agent/src/harness/**`，而该目录已于 **v1.0.0** 整体删除。四条路径逐条对 tag 核实：`agent-harness.ts`、`harness/types.ts`、`harness/skills.ts`、`harness/system-prompt.ts` **均不存在**。上表 `packages/agent/src/harness/` 一格同样已失效，现役内部接线层在 `packages/coding-agent/src/core/`。
-- Extension runner: `packages/coding-agent/src/core/extensions/runner.ts`
-- Extension loader: `packages/coding-agent/src/core/extensions/loader.ts`
-- Bash 工具: `packages/coding-agent/src/core/tools/bash.ts`
-- Bash executor: `packages/coding-agent/src/core/bash-executor.ts`
-- Edit 工具: `packages/coding-agent/src/core/tools/edit.ts`
-- Write 工具: `packages/coding-agent/src/core/tools/write.ts`
-- 文件突变队列: `packages/coding-agent/src/core/tools/file-mutation-queue.ts`
+- Durable Harness 与调度：`packages/durable/src/harness/`（26 文件：`harness.ts`、`scheduler.ts`、`generation.ts`、`tool.ts`、`compaction.ts`、`parks.ts`、`namespaces.ts` 等）
+- Durable Tools 与 ExecutionEnv：`packages/durable/src/tools/`（11 文件）、`packages/durable/src/env/`（5 文件）
+- Skills 加载与格式化：`packages/coding-agent/src/core/skills.ts`
+- System prompt 构建与 diff：`packages/coding-agent/src/core/system-prompt.ts`
+- Extension loader 与 runner：`packages/coding-agent/src/core/extensions/loader.ts`、`packages/coding-agent/src/core/extensions/runner.ts`
+- Bash 工具与执行器：`packages/coding-agent/src/core/tools/bash.ts`、`packages/coding-agent/src/core/bash-executor.ts`、`packages/coding-agent/src/core/tools/output-accumulator.ts`
+- Edit / Write 工具与文件突变队列：`packages/coding-agent/src/core/tools/edit.ts`、`packages/coding-agent/src/core/tools/write.ts`、`packages/coding-agent/src/core/tools/file-mutation-queue.ts`
 
 ---
 
 ## 版本史
 
-> **⚠️ v0.84.2 基线（2026-08-17；v0.86.1 增补；v1.0.0 再增补）**：本节从 v0.75.3 语义进化，多处描述需以 4.1 的复核为准。核心变化：**`AgentHarness` 已在 v0.83/v0.84 两次重构**——v0.83 加泛型 `TContext`、v0.84 又移除并去泛型化为 `AgentLane` 骨架。在 v0.84.2 里 `AgentHarness` **是一个 stub/骨架**：绝大多数操作抛 `HarnessNotImplemented`（`prompt`/`skill`/`compact` 等经 `unavailable()` reject）、`create()` 对非空 session 抛错、hooks/events 由 `UnavailableRegistry` 直接 throw，真正可跑的行为在 `AgentSession` / SDK。**v0.86.1 更正（`_change_log/0006`）**：v0.85.x–0.86.x 的 WP00–WP09 已把这套骨架填成完整的 **durable drive 运行时**——`HarnessNotImplemented` 删除（剩 `SliceNotImplemented`，仅个别 slice），`prompt`/`skill`/`compact`/`abort` 等均为持久化操作的真实实现（见 4.1 重写版）。下方"一句话总览"已按 4.1 修正，不再把 AgentHarness 描述成完整运作层。**v1.0.0 更正（`_change_log/0007`）**：上 述 runtime 已于 v1.0.0 整体移出 pi-agent-core（`packages/agent/src/harness/` 不复存在），4.1 已按 pi-durable 现实整篇重写；本目录中 4.2（skills）/4.7（harness tools）描述的 pi-agent-core 实现同样已删除，现役实现在 coding-agent。
->
-> 关于本目录标题里的 "harness"：它是顶层 README 四种含义里的 **① 内部能力 harness**（扩展/Skill/工具如何进入 agent loop），**不是** ③ 的 `AgentHarness` 类。二者抽象层次不同，勿混淆。
+<!-- archive -->
+- **v0.75.3 → v0.86.1**：早期曾在 `packages/agent/src/harness/` 下构建过泛型 `AgentHarness`、去泛型 `AgentLane` stub 骨架以及 WP00–WP09 durable drive 运行时，并一度存在 `packages/agent/src/harness/{skills,system-prompt,tools/*}.ts`。
+- **v1.0.0**：`packages/agent/src/harness/` 整体从 `packages/agent` 删除，`packages/agent` 回归 6 文件纯循环核；持久运行时沉淀为独立包 `packages/durable`，应用层能力接线统一归属 `packages/coding-agent/src/core/`。
+- **v1.2.0 → v1.10.0**：`packages/coding-agent` 移除早年实验线，彻底与 `packages/durable` 解耦；`packages/durable` 演进为 `apps/p2`、`apps/p4`、`packages/env` 的持久引擎，新增 `ToolPark`/Signals/Gates、`StoreStorage`、`readOnly` 模式、`./tools` 与增强版 `ExecutionEnv`。
+<!-- /archive -->
 
-> 目标读者：理解 Agent 能力如何进入 agent loop 的人（extension 开发者、平台接入方）。
+> 关于本目录标题里的 "harness"：它指代内部能力接线层（扩展/Skill/工具/Prompt 如何进入对话循环）以及 `packages/durable` 的 `Harness` 运行时，请结合上下文区分应用层 `AgentSession` 与持久层 `Harness`。

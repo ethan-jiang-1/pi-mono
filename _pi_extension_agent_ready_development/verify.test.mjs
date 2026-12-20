@@ -174,5 +174,35 @@ function mutate(name, fn) {
 	assert.ok(errors.some((e) => e.includes("check 步数 count 10 (10) does not match baseline 9")), `expected check-step rejection, got: ${errors.join("; ")}`);
 }
 
+// 15. Split Markdown table by standalone [E###] is rejected.
+{
+	const dir = mutate("split-table", (d) => {
+		const file = join(d, "04-sdlc-reference", "08-applicability-boundary.md");
+		writeFileSync(file, `${readFileSync(file, "utf8")}\n| A | B |\n|---|---|\n| 1 | 2 |\n[E001](../_evidence/render.md#e001)\n| 3 | 4 |\n`);
+	});
+	const { errors } = verifyCorpus(dir);
+	assert.ok(errors.some((e) => e.includes("standalone claim splits Markdown table")), `expected split-table rejection, got: ${errors.join("; ")}`);
+}
+
+// 16. Stale version stamp inside an SVG is rejected.
+{
+	const dir = mutate("stale-svg-ver", (d) => {
+		const file = join(d, "02-extension-development", "figures", "completion-ladder.svg");
+		writeFileSync(file, readFileSync(file, "utf8").replace("</svg>", "<text>来源（tag v1.0.0）</text></svg>"));
+	});
+	const { errors } = verifyCorpus(dir);
+	assert.ok(errors.some((e) => e.includes("stale version stamp")), `expected stale-svg-ver rejection, got: ${errors.join("; ")}`);
+}
+
+// 17. Figure omitted from figures/README.md is rejected.
+{
+	const dir = mutate("missing-fig-readme", (d) => {
+		const file = join(d, "02-extension-development", "figures", "README.md");
+		writeFileSync(file, readFileSync(file, "utf8").replaceAll("completion-ladder.svg", "removed.svg"));
+	});
+	const { errors } = verifyCorpus(dir);
+	assert.ok(errors.some((e) => e.includes("figures/README.md omits completion-ladder.svg")), `expected missing-fig-readme rejection, got: ${errors.join("; ")}`);
+}
+
 console.log("All verify.mjs acceptance and rejection tests pass.");
 console.log(`Temporary copies retained at: ${work}`);

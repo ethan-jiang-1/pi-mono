@@ -42,12 +42,18 @@ const CONTENT_DIRS = new Set([
 const EMPTY_REF_PATTERNS = [
 	{ re: /见\s*）/, message: "empty reference after 见" },
 	{ re: /见\s*、/, message: "empty reference after 见、" },
-	{ re: /（\s*[，,、]\s*）/, message: "empty parenthetical" },
+	{ re: /（\s*[，,、；;]\s*）/, message: "empty parenthetical" },
+	{ re: /（\s*；/, message: "empty reference before ；" },
 	{ re: /[，,]\s*）/, message: "empty clause before ）" },
 	{ re: /，，/, message: "doubled comma" },
 	{ re: /、\s*）/, message: "empty item before ）" },
+	{ re: /、\s*。/, message: "empty item before 。" },
+	{ re: /：\s*、/, message: "empty item after ：" },
 	{ re: /（\s+）/, message: "empty parentheses" },
 	{ re: /在\s{2,}读/, message: "missing source after 在" },
+	{ re: /在\s+与\s+/, message: "missing source between 在 and 与" },
+	{ re: /(?:由|见|仓库根的|紧随其后的)\s{2,}/, message: "missing inline source token (double space)" },
+	{ re: /——\s+（(?!\d+）)/, message: "missing source subject between —— and （" },
 ];
 /**
  * Repeated corpus facts that drift silently across pages. Each entry names the
@@ -61,6 +67,12 @@ const COUNT_FACTS = [
 		expected: 7,
 		re: /([一二三四五六七八九十]|\d+)\s*个\s*(?:prompt|提示词)/gi,
 		skipLine: (line) => line.includes("路由到"),
+	},
+	{
+		label: "check 步数",
+		expected: 9,
+		re: /([一二三四五六七八九十]|\d+)\s*[步项](?=\s*(?:check|检查))/gi,
+		skipLine: (line) => !line.includes("check"),
 	},
 	{
 		label: "check 步数",
@@ -162,6 +174,58 @@ function checkSvg(path, errors, root) {
 	}
 	if (!text.includes("<title")) errors.push(`${rel}: SVG missing <title> (accessibility metadata)`);
 	if (!text.includes("<desc")) errors.push(`${rel}: SVG missing <desc> (accessibility metadata)`);
+	for (const match of text.matchAll(/(?:tag\s+|@\s*|（)(v\d+\.\d+\.\d+)/g)) {
+		if (match[1] !== BASELINE_TAG) {
+			errors.push(`${rel}: SVG contains stale version stamp "${match[0]}" (expected ${BASELINE_TAG})`);
+		}
+	}
+}
+
+function checkTablesAndLineRefs(rel, text, errors) {
+	const lines = text.split("\n");
+	let inFence = false;
+	let evidenceCol = -1;
+	for (let i = 0; i < lines.length; i++) {
+		const line = lines[i];
+		const trimmed = line.trim();
+		if (trimmed.startsWith("```")) {
+			inFence = !inFence;
+			continue;
+		}
+		if (inFence) continue;
+		// Leaked bare line ranges like `:160-166` or `:171-176`
+		if (/(?:^|[\s（(，,、]):\d{2,4}(?:-\d{2,4})?(?=[\s）)，,。;；、]|$)/.test(line)) {
+			errors.push(`${rel}:${i + 1}: leaked line number reference: ${trimmed}`);
+		}
+		// Split Markdown table: standalone `[E###](...)` line between two table rows
+		if (/^\[E\d+\]\([^)]+\)\s*$/.test(trimmed)) {
+			let prev = i - 1;
+			while (prev >= 0 && lines[prev].trim() === "") prev -= 1;
+			let next = i + 1;
+			while (next < lines.length && lines[next].trim() === "") next += 1;
+			if (prev >= 0 && next < lines.length && lines[prev].trim().startsWith("|") && lines[next].trim().startsWith("|")) {
+				errors.push(`${rel}:${i + 1}: standalone claim splits Markdown table: ${trimmed}`);
+			}
+		}
+		// Empty `依据` cell in Markdown tables
+		if (trimmed.startsWith("|") && trimmed.endsWith("|")) {
+			const cells = trimmed.slice(1, -1).split("|").map((c) => c.trim());
+			if (cells.every((c) => /^:?-+:?$/.test(c))) continue;
+			const idx = cells.indexOf("依据");
+			if (idx >= 0) {
+				evidenceCol = idx;
+				continue;
+			}
+			if (evidenceCol >= 0 && evidenceCol < cells.length) {
+				const val = cells[evidenceCol];
+				if (val === "" || val === "、" || val === "，") {
+					errors.push(`${rel}:${i + 1}: empty 依据 table cell: ${trimmed}`);
+				}
+			}
+		} else {
+			evidenceCol = -1;
+		}
+	}
 }
 
 function isContentPage(rel) {
@@ -273,6 +337,7 @@ function checkFile(path, errors, claims, root) {
 
 	if (isContentPage(rel)) {
 		checkEmptyReferences(rel, text, errors);
+		checkTablesAndLineRefs(rel, text, errors);
 		checkLinkLabels(rel, stripCodeFences(text), errors);
 		checkClaims(rel, text, claims, errors);
 		checkCountFacts(rel, text, errors);
@@ -380,6 +445,16 @@ export function verifyCorpus(root = CORPUS_ROOT) {
 	for (const file of files) {
 		if (file.endsWith(".svg") && !referenced.has(file)) {
 			errors.push(`${relative(root, file)}: figure is not referenced by any Markdown page`);
+		}
+	}
+	for (const dir of listDirs(root)) {
+		if (dir.endsWith(`${sep}figures`) && existsSync(join(dir, "README.md"))) {
+			const readmeText = readFileSync(join(dir, "README.md"), "utf8");
+			for (const entry of readdirSync(dir)) {
+				if (entry.endsWith(".svg") && !readmeText.includes(entry)) {
+					errors.push(`${relative(root, join(dir, "README.md"))}: figures/README.md omits ${entry}`);
+				}
+			}
 		}
 	}
 	return { ok: errors.length === 0, errors };

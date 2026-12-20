@@ -498,7 +498,7 @@
     },
     {
       "id": "E023",
-      "claim": "lockstep 版本：所有包同一版本、一起发布；sync-versions 与 publish 各断言一次",
+      "claim": "lockstep 版本：所有公开包同一版本、一起发布；sync-versions 与 publish 各断言一次",
       "sources": [
         {
           "path": ".pi/skills/release.md",
@@ -516,8 +516,7 @@
             "kind": "text",
             "value": "const versions = new Set(publishedPackages.map((pkg) => pkg.data.version));"
           },
-          "quote": "const versions = new Set(publishedPackages.map((pkg) => pkg.data.version));",
-          "hintLine": 29,
+          "quote": "const versions = new Set(publishedPackages.map((pkg) => pkg.data.version));\nif (versions.size > 1) {\n\tconsole.error(\"\\nERROR: Not all non-private packages have the same version.\");\n\tconsole.error(\"Expected lockstep versioning. Run one of:\");",
           "volatility": "medium"
         },
         {
@@ -526,8 +525,7 @@
             "kind": "text",
             "value": "const versions = [...new Set(packages.map((pkg) => pkg.version))];"
           },
-          "quote": "const versions = [...new Set(packages.map((pkg) => pkg.version))];",
-          "hintLine": 33,
+          "quote": "const versions = [...new Set(packages.map((pkg) => pkg.version))];\nif (versions.length !== 1) throw new Error(`Publish packages are not lockstep versioned: ${versions.join(\", \")}`);",
           "volatility": "medium"
         },
         {
@@ -537,7 +535,6 @@
             "value": "\"version:patch\": \"npm version patch --workspace packages --no-git-tag-version --no-workspaces-update && node scripts/sync-versions.js && npm"
           },
           "quote": "\"version:patch\": \"npm version patch --workspace packages --no-git-tag-version --no-workspaces-update && node scripts/sync-versions.js && npm install --package-lock-only --ignore-scripts\",",
-          "hintLine": 43,
           "volatility": "medium"
         }
       ],
@@ -546,26 +543,63 @@
     },
     {
       "id": "E024",
-      "claim": "两个发布入口：release:local 只做仓外 tarball smoke；真实发布推 main 与 tag",
+      "claim": "两类共三个发布入口：本地预演含 release:local（coding-agent 仓外 tarball smoke）与 release:p4:local（p4 仓外隔离安装、校验 pi-env 全平台 daemon 并跑 release 测试）；真实发布通过 PI_ALLOW_LOCKFILE_CHANGE=1 与 npm_config_min_release_age=0 跑 release:patch/minor 并推 main 与 tag",
       "sources": [
+        {
+          "path": "package.json",
+          "locator": {
+            "kind": "text",
+            "value": "\"release:p4:local\": \"node --disable-warning=ExperimentalWarning apps/p4/scripts/release-local.ts\","
+          },
+          "quote": "\"release:local\": \"node scripts/local-release.mjs\",\n\t\t\"release:p4:local\": \"node --disable-warning=ExperimentalWarning apps/p4/scripts/release-local.ts\",",
+          "hintLine": 50,
+          "volatility": "medium"
+        },
         {
           "path": "scripts/local-release.mjs",
           "locator": {
             "kind": "text",
-            "value": "import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from \"node:fs\";"
+            "value": "Builds and packs the publishable packages, then installs the tarballs into"
           },
-          "quote": "import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from \"node:fs\";",
-          "hintLine": 4,
+          "quote": "Builds and packs the publishable packages, then installs the tarballs into\nisolated directories outside the repository for local release testing.",
+          "volatility": "medium"
+        },
+        {
+          "path": "apps/p4/scripts/release-local.ts",
+          "locator": {
+            "kind": "text",
+            "value": "Usage: npm run release:p4:local -- --out <dir> [--force] [--skip-test] [--bench]"
+          },
+          "quote": "const USAGE = `Usage: npm run release:p4:local -- --out <dir> [--force] [--skip-test] [--bench]\n\n  --out <dir>   Where the release goes, outside the repository: tarballs/, install/ (an isolated npm install of\n                p4's tarball) and p4 (a link to the installed command)\n  --force       Replace the release a previous run left in <dir>\n  --skip-test   Do not run the release test against the install\n  --bench       Run bench/skeleton.ts and bench/harness.ts (the worker's 55 MiB memory test) against the install\n                afterwards`;",
+          "hintLine": 21,
+          "volatility": "medium"
+        },
+        {
+          "path": "apps/p4/scripts/release-local.ts",
+          "locator": {
+            "kind": "text",
+            "value": "pi-env's package carries every system's daemon in `packages/env/bin/`,"
+          },
+          "quote": "pi-env's package carries every system's daemon in `packages/env/bin/`,\n// prebuilt and put there before (a released p4 deploys them over SSH): without all of them, each a regular file with\n// the execute mode, it refuses before it touches the output directory or builds anything, and it checks pi-env's\n// tarball for them again.",
+          "hintLine": 7,
           "volatility": "medium"
         },
         {
           "path": ".pi/skills/release.md",
           "locator": {
             "kind": "text",
-            "value": "3. **Run the release script**:"
+            "value": "PI_ALLOW_LOCKFILE_CHANGE=1 npm_config_min_release_age=0 npm run release:patch"
           },
-          "quote": "3. **Run the release script**:",
-          "hintLine": 37,
+          "quote": "3. **Run the release script**:\n   ```bash\n   PI_ALLOW_LOCKFILE_CHANGE=1 npm_config_min_release_age=0 npm run release:patch    # fixes + additions\n   PI_ALLOW_LOCKFILE_CHANGE=1 npm_config_min_release_age=0 npm run release:minor    # breaking changes\n   ```",
+          "volatility": "medium"
+        },
+        {
+          "path": ".pi/skills/release.md",
+          "locator": {
+            "kind": "text",
+            "value": "Use `npm_config_min_release_age=0` only for the release command."
+          },
+          "quote": "Use `npm_config_min_release_age=0` only for the release command. The repo's normal npm age gate can otherwise block the release lockfile refresh when the current workspace package version was published recently. Review any lockfile or install lock diffs the release creates before push.",
           "volatility": "medium"
         }
       ],
@@ -574,7 +608,7 @@
     },
     {
       "id": "E025",
-      "claim": "发布前：先审 changelog、仓外本地 smoke、再跑发布脚本",
+      "claim": "发布前：先审 changelog（/cl）、仓外本地 Node/Bun smoke、再跑发布脚本；发布后在 Mac 上更新 p4-mac 的 pi-env daemon pin",
       "sources": [
         {
           "path": ".pi/skills/release.md",
@@ -595,6 +629,15 @@
           "quote": "2. **Local smoke test**: build an unpublished release and smoke test from outside the repo (so it can't resolve workspace files):",
           "hintLine": 14,
           "volatility": "medium"
+        },
+        {
+          "path": ".pi/skills/release.md",
+          "locator": {
+            "kind": "text",
+            "value": "Once `@earendil-works/pi-env@X.Y.Z` is on npm, move the macOS app's pi-env daemon pins to it"
+          },
+          "quote": "Once `@earendil-works/pi-env@X.Y.Z` is on npm, move the macOS app's pi-env daemon pins to it, so p4-mac packages the new daemons: on a Mac, follow the header of `apps/p4-mac/scripts/pi-env-daemons.txt` (`npm pack`, then `scripts/pi-env-daemons.sh` on the unpacked package, under a `version X.Y.Z` line), commit `fix(p4-mac): pi-env's daemons pinned to X.Y.Z` and push. Until then p4-mac keeps packaging the previous release's daemons; nothing fails.",
+          "volatility": "medium"
         }
       ],
       "page": "04-sdlc-reference/07-release-and-recovery.md",
@@ -602,7 +645,7 @@
     },
     {
       "id": "E026",
-      "claim": "release.mjs 的十步：干净树 → npm 注册 → catalog pin+build → bump → changelog → 产物 → 检查 → commit/tag → 下周期段 → push",
+      "claim": "release.mjs 的十步：npm 11+ 与干净工作树 → npm 注册校验与 Nix 模型目录 pin+离线构建 → bump/刷新 lockfile → 更新 changelog → 重生成产物 → check/build:offline/test.sh（可用 PI_RELEASE_SKIP_TESTS=1 跳过）/check:package-install → commit+tag → 插入下周期 [Unreleased] → commit → push main 与 tag",
       "sources": [
         {
           "path": "scripts/release.mjs",
@@ -610,7 +653,7 @@
             "kind": "text",
             "value": "* 1. Check the npm version and for uncommitted changes"
           },
-          "quote": "* 1. Check the npm version and for uncommitted changes",
+          "quote": "* 1. Check the npm version and for uncommitted changes\n * 2. Verify every public workspace package is registered on npm,\n *    pin the newest model catalog for Nix, and build with it\n * 3. Bump version via npm run version:xxx or set an explicit version\n * 4. Update CHANGELOG.md files: [Unreleased] -> [version] - date\n * 5. Regenerate release artifacts\n * 6. Run checks and tests\n * 7. Commit and tag the release\n * 8. Add new [Unreleased] section to changelogs\n * 9. Commit next-cycle changelog updates\n * 10. Push main and the tag to trigger CI publication and verified pi.dev announcement",
           "hintLine": 10,
           "volatility": "medium"
         },
@@ -620,8 +663,7 @@
             "kind": "text",
             "value": "// The release rewrites package-lock.json. npm 10 (bundled with Node 22) drops the `libc`"
           },
-          "quote": "// The release rewrites package-lock.json. npm 10 (bundled with Node 22) drops the `libc`",
-          "hintLine": 258,
+          "quote": "// The release rewrites package-lock.json. npm 10 (bundled with Node 22) drops the `libc`\n// fields that tell npm which native packages are glibc and which are musl builds.",
           "volatility": "medium"
         },
         {
@@ -631,7 +673,6 @@
             "value": "function assertPackagesAreRegisteredWithNpm() {"
           },
           "quote": "function assertPackagesAreRegisteredWithNpm() {",
-          "hintLine": 57,
           "volatility": "medium"
         },
         {
@@ -640,8 +681,7 @@
             "kind": "text",
             "value": "// Pin and verify the Nix model catalog before modifying versions, so the pin"
           },
-          "quote": "// Pin and verify the Nix model catalog before modifying versions, so the pin",
-          "hintLine": 271,
+          "quote": "// Pin and verify the Nix model catalog before modifying versions, so the pin\n// lands in the release commit and a failure leaves the worktree clean.\nconsole.log(\"Pinning and building with the newest model catalog for Nix...\");\nawait pinAndBuildWithNewestModelCatalog();",
           "volatility": "medium"
         },
         {
@@ -651,7 +691,6 @@
             "value": "function bumpOrSetVersion(target) {"
           },
           "quote": "function bumpOrSetVersion(target) {",
-          "hintLine": 186,
           "volatility": "medium"
         },
         {
@@ -661,7 +700,6 @@
             "value": "function updateChangelogsForRelease(version) {"
           },
           "quote": "function updateChangelogsForRelease(version) {",
-          "hintLine": 217,
           "volatility": "medium"
         },
         {
@@ -670,8 +708,7 @@
             "kind": "text",
             "value": "// 5. Regenerate release artifacts"
           },
-          "quote": "// 5. Regenerate release artifacts",
-          "hintLine": 286,
+          "quote": "// 5. Regenerate release artifacts\nconsole.log(\"Regenerating release artifacts...\");\nrun(\"npm run generate:models\");\nrun(\"npm run check:model-data\");\nrun(\"npm run install-lock:coding-agent\");",
           "volatility": "medium"
         },
         {
@@ -680,8 +717,7 @@
             "kind": "text",
             "value": "// 6. Run checks and tests"
           },
-          "quote": "// 6. Run checks and tests",
-          "hintLine": 293,
+          "quote": "// 6. Run checks and tests\nconsole.log(\"Running checks...\");\nrun(\"npm run check\");\nconsole.log();\n\nconsole.log(\"Building packages for tests...\");\nrun(\"npm run build:offline\");\nconsole.log();\n\n// PI_RELEASE_SKIP_TESTS=1 skips the test suite, e.g. when it already passed in `npm run release:local`\n// and an overloaded machine makes timing-sensitive tests fail. Checks and the install check still run.\nif (process.env.PI_RELEASE_SKIP_TESTS === \"1\") {\n\tconsole.log(\"Skipping tests (PI_RELEASE_SKIP_TESTS=1)\\n\");\n} else {\n\tconsole.log(\"Running tests...\");\n\trun(\"./test.sh\");\n\tconsole.log();\n}\n\nconsole.log(\"Checking the packed coding-agent consumer install...\");\nrun(\"npm run check:package-install\");",
           "volatility": "medium"
         },
         {
@@ -691,7 +727,6 @@
             "value": "function stageChangedFiles() {"
           },
           "quote": "function stageChangedFiles() {",
-          "hintLine": 176,
           "volatility": "medium"
         },
         {
@@ -701,7 +736,6 @@
             "value": "function addUnreleasedSection() {"
           },
           "quote": "function addUnreleasedSection() {",
-          "hintLine": 238,
           "volatility": "medium"
         },
         {
@@ -710,8 +744,7 @@
             "kind": "text",
             "value": "run(\"git push origin main\");"
           },
-          "quote": "run(\"git push origin main\");",
-          "hintLine": 336,
+          "quote": "run(\"git push origin main\");\nrun(`git push origin v${version}`);",
           "volatility": "medium"
         }
       ],
@@ -756,7 +789,7 @@
             "kind": "text",
             "value": "# Keep the public GitHub Release publication last. Binary assets are staged in"
           },
-          "quote": "# Keep the public GitHub Release publication last. Binary assets are staged in",
+          "quote": "# Keep the public GitHub Release publication last. Binary assets are staged in\n  # a draft release first; cleanup removes the draft if later publishing fails.",
           "hintLine": 25,
           "volatility": "medium"
         }
@@ -772,10 +805,9 @@
           "path": ".github/workflows/build-binaries.yml",
           "locator": {
             "kind": "text",
-            "value": "build:"
+            "value": "- name: Build binaries from source archive"
           },
-          "quote": "build:",
-          "hintLine": 27,
+          "quote": "- name: Build binaries from source archive\n        run: |\n          set -euo pipefail\n\n          VERSION=\"${RELEASE_TAG#v}\"\n          build_root=\"$(mktemp -d)\"\n          trap 'rm -rf \"${build_root}\"' EXIT\n          tar -xzf \"release-assets/pi-${VERSION}-source.tar.gz\" -C \"${build_root}\"\n          \"${build_root}/pi-${VERSION}/scripts/build-binaries.sh\" \\\n            --offline-model-data \\\n            --out \"${GITHUB_WORKSPACE}/packages/coding-agent/binaries\"",
           "volatility": "medium"
         },
         {
@@ -784,8 +816,7 @@
             "kind": "text",
             "value": "smoke-test-binaries:"
           },
-          "quote": "smoke-test-binaries:",
-          "hintLine": 131,
+          "quote": "smoke-test-binaries:\n    runs-on: ${{ matrix.runner }}\n    needs: build\n    strategy:\n      fail-fast: false\n      matrix:\n        runner:\n          - ubuntu-latest\n          - macos-latest\n          - windows-latest",
           "volatility": "medium"
         },
         {
@@ -794,8 +825,7 @@
             "kind": "text",
             "value": "stage-github-release:"
           },
-          "quote": "stage-github-release:",
-          "hintLine": 210,
+          "quote": "stage-github-release:\n    runs-on: ubuntu-latest\n    needs:\n      - build\n      - smoke-test-binaries",
           "volatility": "medium"
         },
         {
@@ -804,18 +834,16 @@
             "kind": "text",
             "value": "# The pi-env daemon for every remote system @earendil-works/pi-env supports; the npm package ships them all."
           },
-          "quote": "# The pi-env daemon for every remote system @earendil-works/pi-env supports; the npm package ships them all.",
-          "hintLine": 304,
+          "quote": "# The pi-env daemon for every remote system @earendil-works/pi-env supports; the npm package ships them all.\n  env-daemons:\n    uses: ./.github/workflows/env-daemons.yml",
           "volatility": "medium"
         },
         {
           "path": ".github/workflows/build-binaries.yml",
           "locator": {
             "kind": "text",
-            "value": "publish-npm:"
+            "value": "needs: [stage-github-release, env-daemons]"
           },
-          "quote": "publish-npm:",
-          "hintLine": 312,
+          "quote": "publish-npm:\n    runs-on: ubuntu-latest\n    needs: [stage-github-release, env-daemons]\n    environment: npm-publish",
           "volatility": "medium"
         },
         {
@@ -824,8 +852,7 @@
             "kind": "text",
             "value": "announce-pi-dev-release:"
           },
-          "quote": "announce-pi-dev-release:",
-          "hintLine": 389,
+          "quote": "announce-pi-dev-release:\n    runs-on: ubuntu-latest\n    needs: publish-npm\n    environment: pi-model-upload",
           "volatility": "medium"
         },
         {
@@ -834,8 +861,7 @@
             "kind": "text",
             "value": "publish-github-release:"
           },
-          "quote": "publish-github-release:",
-          "hintLine": 430,
+          "quote": "publish-github-release:\n    runs-on: ubuntu-latest\n    needs:\n      - stage-github-release\n      - publish-npm\n      - announce-pi-dev-release",
           "volatility": "medium"
         }
       ],
@@ -852,8 +878,7 @@
             "kind": "text",
             "value": "for (const pkg of packages) {"
           },
-          "quote": "for (const pkg of packages) {",
-          "hintLine": 272,
+          "quote": "for (const pkg of packages) {\n\t\tif (pkg.version !== options.version) {\n\t\t\tthrow new Error(`${pkg.name} is ${pkg.version}; expected ${options.version}`);\n\t\t}\n\t}",
           "volatility": "medium"
         },
         {
@@ -870,20 +895,18 @@
           "path": "scripts/publish-release-announcement.mjs",
           "locator": {
             "kind": "text",
-            "value": "export async function advanceLatestRelease(version, readLatest, writeLatest) {"
+            "value": "if (condition?.missing) args.push(\"--if-none-match\", \"*\");"
           },
-          "quote": "export async function advanceLatestRelease(version, readLatest, writeLatest) {",
-          "hintLine": 254,
+          "quote": "if (condition?.etag) args.push(\"--if-match\", condition.etag);\n\tif (condition?.missing) args.push(\"--if-none-match\", \"*\");",
           "volatility": "medium"
         },
         {
           "path": "scripts/publish-release-announcement.mjs",
           "locator": {
             "kind": "text",
-            "value": "const current = await readLatest();"
+            "value": "export async function advanceLatestRelease(version, readLatest, writeLatest) {"
           },
-          "quote": "const current = await readLatest();",
-          "hintLine": 256,
+          "quote": "export async function advanceLatestRelease(version, readLatest, writeLatest) {\n\tfor (let attempt = 0; attempt < MAX_POINTER_UPDATE_ATTEMPTS; attempt++) {\n\t\tconst current = await readLatest();\n\t\tif (current && compareReleaseVersions(version, current.version) <= 0) {\n\t\t\treturn { advanced: false, version: current.version };\n\t\t}\n\n\t\tconst updated = await writeLatest(current ? { etag: current.etag } : { missing: true });\n\t\tif (updated) {\n\t\t\treturn { advanced: true, version };\n\t\t}\n\t}",
           "volatility": "medium"
         },
         {
@@ -893,17 +916,15 @@
             "value": "\"public, max-age=31536000, immutable\","
           },
           "quote": "\"public, max-age=31536000, immutable\",",
-          "hintLine": 297,
           "volatility": "medium"
         },
         {
           "path": "scripts/publish-release-announcement.mjs",
           "locator": {
             "kind": "text",
-            "value": "\"no-store\","
+            "value": "`${INSTALLER_PREFIX}/latest.json`,"
           },
-          "quote": "\"no-store\",",
-          "hintLine": 346,
+          "quote": "putJson(\n\t\t\t\t\toptions.bucket,\n\t\t\t\t\toptions.endpoint,\n\t\t\t\t\tlatestPath,\n\t\t\t\t\t`${INSTALLER_PREFIX}/latest.json`,\n\t\t\t\t\t\"no-store\",\n\t\t\t\t\tcondition,\n\t\t\t\t),",
           "volatility": "medium"
         }
       ],
@@ -918,10 +939,18 @@
           "path": ".github/workflows/nix.yml",
           "locator": {
             "kind": "text",
-            "value": "build:"
+            "value": "test \"$(./result/bin/pi --version)\" = \"${GITHUB_REF_NAME#v}\""
           },
-          "quote": "build:",
-          "hintLine": 87,
+          "quote": "- name: Smoke-test\n        run: |\n          ./result/bin/pi --version\n          ./result/bin/pi --help > /dev/null\n          if [[ \"${GITHUB_REF_TYPE}\" == \"tag\" ]]; then\n            test \"$(./result/bin/pi --version)\" = \"${GITHUB_REF_NAME#v}\"\n          fi",
+          "volatility": "medium"
+        },
+        {
+          "path": ".github/workflows/nix.yml",
+          "locator": {
+            "kind": "text",
+            "value": "# Without --force, the push fails unless it is a fast-forward, so stable"
+          },
+          "quote": "# Without --force, the push fails unless it is a fast-forward, so stable\n      # never moves back to an older release.\n      - name: Fast-forward stable to the release\n        run: git push origin \"${GITHUB_SHA}:refs/heads/stable\"",
           "volatility": "medium"
         }
       ],
@@ -948,8 +977,7 @@
             "kind": "text",
             "value": "if (pkg.published) {"
           },
-          "quote": "if (pkg.published) {",
-          "hintLine": 50,
+          "quote": "if (pkg.published) {\n\t\t\tconsole.log(`Skipping ${pkg.name}@${pkg.version}: already published\\n`);\n\t\t\tcontinue;\n\t\t}",
           "volatility": "medium"
         },
         {
@@ -963,13 +991,21 @@
           "volatility": "medium"
         },
         {
+          "path": "scripts/publish-release-announcement.mjs",
+          "locator": {
+            "kind": "text",
+            "value": "if (condition?.missing) args.push(\"--if-none-match\", \"*\");"
+          },
+          "quote": "if (condition?.etag) args.push(\"--if-match\", condition.etag);\n\tif (condition?.missing) args.push(\"--if-none-match\", \"*\");",
+          "volatility": "medium"
+        },
+        {
           "path": ".github/workflows/build-binaries.yml",
           "locator": {
             "kind": "text",
             "value": "cleanup-draft-github-release:"
           },
-          "quote": "cleanup-draft-github-release:",
-          "hintLine": 460,
+          "quote": "cleanup-draft-github-release:\n    runs-on: ubuntu-latest\n    needs:\n      - build\n      - stage-github-release\n      - publish-npm\n      - announce-pi-dev-release\n      - publish-github-release\n    if: ${{ always() && needs.stage-github-release.result != 'skipped' && (needs.stage-github-release.result != 'success' || needs.publish-npm.result != 'success' || needs.announce-pi-dev-release.result != 'success' || needs.publish-github-release.result != 'success') }}",
           "volatility": "medium"
         }
       ],
@@ -1016,33 +1052,42 @@
     },
     {
       "id": "E034",
-      "claim": "主 CI 触发 push/PR main；build-check 依次 build、打包 preview 包、check；测试拆到并行 test job 矩阵；另有 mcp-conformance job",
+      "claim": "主 CI（ci.yml）触发 push main、tags: ['v*.*.*'] 与 PR main；build-check 依次 build、打包并上传 preview-packages artifact（交 preview-packages.yml 发布至 pkg.earendil.com，分支 delete 清理 PR ref）、npm run check、拉取最新 release tag 并跑 check:released-changelogs；test 拆为 8-job 矩阵（ubuntu-latest/macos-latest × coding-agent/durable/chord/other，macOS 经 test.sh 运行，other 档构建 pi-env daemon）；另有独立 mcp-conformance job",
       "sources": [
         {
           "path": ".github/workflows/ci.yml",
           "locator": {
             "kind": "text",
-            "value": "push:"
+            "value": "tags: ['v*.*.*']"
           },
-          "quote": "push:",
+          "quote": "push:\n    branches: [main]\n    # The release commit is pushed together with the next commit, so a push to main never builds it; the tag run does,\n    # and preview-packages.yml releases its packages on pkg.earendil.com.\n    tags: ['v*.*.*']\n  pull_request:\n    branches: [main]",
           "volatility": "high"
         },
         {
           "path": ".github/workflows/ci.yml",
           "locator": {
             "kind": "text",
-            "value": "  build-check:"
+            "value": "- name: Pack preview packages"
           },
-          "quote": "  build-check:",
+          "quote": "- name: Pack preview packages\n        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository\n        env:\n          # Pull request runs check out a merge commit; tarballs are keyed by the PR head commit.\n          SHA: ${{ github.event.pull_request.head.sha || github.sha }}\n        run: node scripts/preview-packages.mjs pack --sha \"$SHA\" --out \"$RUNNER_TEMP/preview-packages\"",
           "volatility": "high"
         },
         {
           "path": ".github/workflows/ci.yml",
           "locator": {
             "kind": "text",
-            "value": "  test:"
+            "value": "- name: Check released changelog sections"
           },
-          "quote": "  test:",
+          "quote": "- name: Check released changelog sections\n        run: npm run check:released-changelogs",
+          "volatility": "high"
+        },
+        {
+          "path": ".github/workflows/ci.yml",
+          "locator": {
+            "kind": "text",
+            "value": "os: [ubuntu-latest, macos-latest]"
+          },
+          "quote": "strategy:\n      fail-fast: false\n      matrix:\n        os: [ubuntu-latest, macos-latest]\n        name: [coding-agent, durable, chord, other]",
           "volatility": "high"
         },
         {
@@ -1051,7 +1096,16 @@
             "kind": "text",
             "value": "- name: Build the pi-env daemon"
           },
-          "quote": "- name: Build the pi-env daemon",
+          "quote": "- name: Build the pi-env daemon\n        if: matrix.name == 'other'\n        run: npm run build:daemon --workspace packages/env\n\n      - name: Test\n        if: runner.os == 'Linux'\n        run: scripts/test-suite.sh \"${{ matrix.name }}\"\n\n      - name: Test (macOS, through test.sh)\n        if: runner.os == 'macOS'\n        run: ./test.sh scripts/test-suite.sh \"${{ matrix.name }}\"",
+          "volatility": "medium"
+        },
+        {
+          "path": ".github/workflows/preview-packages.yml",
+          "locator": {
+            "kind": "text",
+            "value": "It reads the CI artifact as data and never checks out or runs PR code."
+          },
+          "quote": "# Publishes the preview packages that CI packed for main, for release tags and for PRs from branches of this repo to\n# pkg.earendil.com, moving the `main` or `pr-<number>` ref, and deletes a PR's ref when its branch is deleted. A\n# release tag (v1.2.3) is released there: its packages are kept for good under the tag, and the `latest` ref moves to\n# it. Internal users can install a release from there as soon as CI passed, without waiting for the npm release.\n# Releases come from main in version order: `latest` follows the newest tag run, except for pre-releases (v1.2.3-rc.1),\n# and a tag on a commit off main is not released. It reads the CI artifact as data and never checks out or runs PR code.",
           "volatility": "medium"
         }
       ],
@@ -1068,8 +1122,7 @@
             "kind": "text",
             "value": "mcp-conformance:"
           },
-          "quote": "mcp-conformance:",
-          "hintLine": 47,
+          "quote": "mcp-conformance:\n    runs-on: ubuntu-latest",
           "volatility": "medium"
         },
         {
@@ -1078,8 +1131,7 @@
             "kind": "text",
             "value": "# Runs pi's MCP client from source against the pinned official conformance suite and fails on"
           },
-          "quote": "# Runs pi's MCP client from source against the pinned official conformance suite and fails on",
-          "hintLine": 62,
+          "quote": "# Runs pi's MCP client from source against the pinned official conformance suite and fails on\n      # regressions against packages/coding-agent/test/mcp-conformance/baseline.json.\n      - name: MCP client conformance\n        run: npm run test:mcp-conformance",
           "volatility": "medium"
         }
       ],
@@ -1088,7 +1140,7 @@
     },
     {
       "id": "E036",
-      "claim": "根 npm test = 脚本单测 + 各 workspace test；evals 的普通单测在 CI 内，真实模型 eval 不在",
+      "claim": "根 npm test = 脚本单测 + 各 workspace test；CI 经 scripts/test-suite.sh 按档拆跑；evals 的普通单测在 CI 内，真实模型 eval 不在",
       "sources": [
         {
           "path": "package.json",
@@ -1098,6 +1150,15 @@
           },
           "quote": "\"test\": \"npm run test:scripts && npm run test --workspace packages --if-present\",",
           "hintLine": 40,
+          "volatility": "medium"
+        },
+        {
+          "path": "scripts/test-suite.sh",
+          "locator": {
+            "kind": "text",
+            "value": "# Runs one of CI's test suites: coding-agent, durable or chord"
+          },
+          "quote": "# Runs one of CI's test suites: coding-agent, durable or chord (that workspace's tests), or other (the scripts' tests\n# and every other workspace, so new packages are tested without editing the workflow).",
           "volatility": "medium"
         },
         {
@@ -1126,26 +1187,24 @@
     },
     {
       "id": "E037",
-      "claim": "env.yml 路径门控的 PR 检查，四个 job：daemons / check / release-daemons（六平台）/ tests（五 OS）",
+      "claim": "env.yml 路径门控的 PR/push/手动检查，四个 job：daemons / check / release-daemons（六平台）/ tests（五 OS）",
       "sources": [
         {
           "path": ".github/workflows/env.yml",
           "locator": {
             "kind": "text",
-            "value": "on:"
+            "value": "branches: [main, \"durable-env-*\"]"
           },
-          "quote": "on:",
-          "hintLine": 6,
+          "quote": "on:\n  push:\n    branches: [main, \"durable-env-*\"]\n    paths: [\"packages/durable/src/env/**\", \"packages/durable/src/tools/**\", \"packages/durable/test/env-*\", \"packages/env/**\", \".github/workflows/env.yml\", \".github/workflows/env-daemons.yml\"]\n  pull_request:\n    branches: [main]\n    paths: [\"packages/durable/src/env/**\", \"packages/durable/src/tools/**\", \"packages/durable/test/env-*\", \"packages/env/**\", \".github/workflows/env.yml\", \".github/workflows/env-daemons.yml\"]\n  workflow_dispatch:",
           "volatility": "medium"
         },
         {
           "path": ".github/workflows/env.yml",
           "locator": {
             "kind": "text",
-            "value": "check:"
+            "value": "uses: ./.github/workflows/env-daemons.yml"
           },
-          "quote": "check:",
-          "hintLine": 25,
+          "quote": "daemons:\n    uses: ./.github/workflows/env-daemons.yml\n    permissions:\n      contents: read\n\n  check:\n    needs: daemons\n    runs-on: ubuntu-latest",
           "volatility": "medium"
         },
         {
@@ -1162,10 +1221,18 @@
           "path": ".github/workflows/env.yml",
           "locator": {
             "kind": "text",
-            "value": "tests:"
+            "value": "# The pi-env tests against each release build of the daemon, as the npm package ships it."
           },
-          "quote": "tests:",
-          "hintLine": 128,
+          "quote": "# The pi-env tests against each release build of the daemon, as the npm package ships it.\n  release-daemons:\n    needs: daemons\n    strategy:\n      fail-fast: false\n      matrix:\n        include:\n          - { os: ubuntu-latest, name: linux-x64 }\n          - { os: ubuntu-24.04-arm, name: linux-arm64 }\n          - { os: macos-latest, name: darwin-arm64 }\n          # Under Rosetta on the Apple silicon runner.\n          - { os: macos-latest, name: darwin-x64 }\n          - { os: windows-latest, name: windows-x64 }\n          - { os: windows-11-arm, name: windows-arm64 }",
+          "volatility": "medium"
+        },
+        {
+          "path": ".github/workflows/env.yml",
+          "locator": {
+            "kind": "text",
+            "value": "os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest, windows-11-arm]"
+          },
+          "quote": "tests:\n    strategy:\n      fail-fast: false\n      matrix:\n        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest, windows-11-arm]",
           "volatility": "medium"
         },
         {
@@ -1190,10 +1257,9 @@
           "path": ".github/workflows/nix.yml",
           "locator": {
             "kind": "text",
-            "value": "on:"
+            "value": "# Catches packaging drift from changes pushed to main without a pull request."
           },
-          "quote": "on:",
-          "hintLine": 16,
+          "quote": "on:\n  push:\n    tags:\n      - 'v*.*.*'\n  pull_request:\n    branches: [main]\n    paths:\n      - '.github/workflows/nix.yml'\n      - 'flake.lock'\n      - 'flake.nix'\n      - 'nix/**'\n      - 'package-lock.json'\n      - 'packages/*/package.json'\n      - 'packages/coding-agent/install-lock/**'\n      - 'packages/ai/scripts/hydrate-model-catalog.ts'\n      - 'scripts/update-model-catalog-pin.mjs'\n  workflow_run:\n    workflows:\n      - Publish Model Catalog\n    types:\n      - completed\n  # Catches packaging drift from changes pushed to main without a pull request.\n  schedule:\n    - cron: '43 5 * * *'\n  workflow_dispatch:",
           "volatility": "medium"
         },
         {
@@ -1210,10 +1276,18 @@
           "path": ".github/workflows/nix.yml",
           "locator": {
             "kind": "text",
-            "value": "build:"
+            "value": "or its provider/type/API model groups"
           },
-          "quote": "build:",
-          "hintLine": 87,
+          "quote": "# the newest catalog only if the current one no longer hydrates main (for\n# example after a provider was added) or its provider/type/API model groups\n# differ from the newest catalog for one of main's providers",
+          "volatility": "medium"
+        },
+        {
+          "path": ".github/workflows/nix.yml",
+          "locator": {
+            "kind": "text",
+            "value": "system: aarch64-darwin"
+          },
+          "quote": "build:\n    needs: pin\n    # After a catalog publication, only build when the pin changed.\n    if: ${{ github.event_name != 'workflow_run' || needs.pin.outputs.updated == 'true' }}\n    strategy:\n      fail-fast: false\n      matrix:\n        include:\n          - runner: ubuntu-latest\n            system: x86_64-linux\n          - runner: ubuntu-24.04-arm\n            system: aarch64-linux\n          - runner: macos-latest\n            system: aarch64-darwin",
           "volatility": "medium"
         },
         {
@@ -1222,8 +1296,7 @@
             "kind": "text",
             "value": "update-stable:"
           },
-          "quote": "update-stable:",
-          "hintLine": 136,
+          "quote": "update-stable:\n    needs: build\n    if: ${{ github.ref_type == 'tag' }}",
           "volatility": "medium"
         },
         {
@@ -1232,8 +1305,7 @@
             "kind": "text",
             "value": "commit-pin:"
           },
-          "quote": "commit-pin:",
-          "hintLine": 154,
+          "quote": "commit-pin:\n    needs:\n      - pin\n      - build\n    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.pin.outputs.updated == 'true' }}",
           "volatility": "medium"
         }
       ],
@@ -1242,16 +1314,15 @@
     },
     {
       "id": "E039",
-      "claim": "npm-audit 每日/手动运行，production-only，moderate 及以上未接受即失败",
+      "claim": "npm-audit 每日/手动运行，production-only，moderate 及以上未接受即失败并校验 registry 签名",
       "sources": [
         {
           "path": ".github/workflows/npm-audit.yml",
           "locator": {
             "kind": "text",
-            "value": "on:"
+            "value": "cron: '37 7 * * *'"
           },
-          "quote": "on:",
-          "hintLine": 3,
+          "quote": "on:\n  schedule:\n    - cron: '37 7 * * *'\n  workflow_dispatch:",
           "volatility": "medium"
         },
         {
@@ -1260,8 +1331,7 @@
             "kind": "text",
             "value": "- name: Install dependencies without lifecycle scripts"
           },
-          "quote": "- name: Install dependencies without lifecycle scripts",
-          "hintLine": 24,
+          "quote": "- name: Install dependencies without lifecycle scripts\n        run: npm ci --ignore-scripts --no-audit --no-fund\n\n      - name: Audit production vulnerabilities\n        run: node scripts/npm-audit.mjs\n\n      - name: Verify registry signatures\n        run: npm audit signatures --omit=dev",
           "volatility": "medium"
         },
         {
@@ -1270,7 +1340,7 @@
             "kind": "text",
             "value": "// Runs `npm audit --omit=dev` and fails on advisories at or above the audit"
           },
-          "quote": "// Runs `npm audit --omit=dev` and fails on advisories at or above the audit",
+          "quote": "// Runs `npm audit --omit=dev` and fails on advisories at or above the audit\n// level, except for advisories that were reviewed and accepted below.",
           "hintLine": 1,
           "volatility": "medium"
         },
@@ -1280,8 +1350,7 @@
             "kind": "text",
             "value": "for (const id of Object.keys(acceptedAdvisories)) {"
           },
-          "quote": "for (const id of Object.keys(acceptedAdvisories)) {",
-          "hintLine": 69,
+          "quote": "for (const id of Object.keys(acceptedAdvisories)) {\n\tif (!seenAccepted.has(id)) {\n\t\tconsole.log(`::warning::Accepted advisory ${id} no longer matches; remove it from scripts/npm-audit.mjs.`);\n\t}\n}",
           "volatility": "medium"
         }
       ],
@@ -1296,20 +1365,18 @@
           "path": ".github/workflows/publish-model-catalog.yml",
           "locator": {
             "kind": "text",
-            "value": "on:"
+            "value": "cron: '17 8-13 * * 1-5'"
           },
-          "quote": "on:",
-          "hintLine": 3,
+          "quote": "on:\n  workflow_run:\n    workflows:\n      - CI\n    types:\n      - completed\n  pull_request:\n    paths:\n      - '.github/workflows/publish-model-catalog.yml'\n      - '.gitignore'\n      - 'package.json'\n      - 'packages/ai/**'\n      - 'scripts/check-model-catalog-compat.mjs'\n      - 'scripts/model-catalog-minimum-version.mjs'\n      - 'scripts/model-catalog-protocol.ts'\n      - 'scripts/publish-model-catalog.mjs'\n  # GitHub schedules use UTC. Run hourly candidates across the CET/CEST\n  # boundaries; the publish job only uploads at 10:17, 12:17, and 14:17\n  # Europe/Vienna time.\n  schedule:\n    - cron: '17 8-13 * * 1-5'\n  workflow_dispatch:",
           "volatility": "medium"
         },
         {
           "path": ".github/workflows/publish-model-catalog.yml",
           "locator": {
             "kind": "text",
-            "value": "generate:"
+            "value": "- name: Check the model catalog against the latest release"
           },
-          "quote": "generate:",
-          "hintLine": 41,
+          "quote": "- name: Generate model catalog JSON\n        run: npm run generate:model-catalog\n\n      - name: Validate model catalog JSON\n        run: npm run check:model-catalog\n\n      # pi.dev serves the catalog to released pi >= MINIMUM_PI_VERSION. Fail before\n      # publishing if the latest release's code cannot handle it.\n      - name: Check the model catalog against the latest release\n        run: npm run check:model-catalog-compat",
           "volatility": "medium"
         },
         {
@@ -1326,10 +1393,9 @@
           "path": ".github/workflows/publish-model-catalog.yml",
           "locator": {
             "kind": "text",
-            "value": "publish:"
+            "value": "environment: pi-model-upload"
           },
-          "quote": "publish:",
-          "hintLine": 83,
+          "quote": "publish:\n    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && inputs.publish) }}\n    needs: generate\n    runs-on: ubuntu-latest\n    environment: pi-model-upload",
           "volatility": "medium"
         },
         {
@@ -1376,10 +1442,9 @@
           "path": "scripts/publish-model-catalog.mjs",
           "locator": {
             "kind": "text",
-            "value": "...bundle.providerIds.flatMap((providerId) => ["
+            "value": "Model catalog ${bundle.revision} is already current; no objects uploaded."
           },
-          "quote": "...bundle.providerIds.flatMap((providerId) => [",
-          "hintLine": 307,
+          "quote": "if (currentIndex?.defaultRevision === bundle.revision && currentEntry?.revision === bundle.revision) {\n\t\t\tconsole.log(`Model catalog ${bundle.revision} is already current; no objects uploaded.`);\n\t\t\treturn;\n\t\t}",
           "volatility": "medium"
         }
       ],
@@ -1388,7 +1453,7 @@
     },
     {
       "id": "E041",
-      "claim": "真实模型评估（eval/eval:host/eval:docs）需要 PI_PROVIDER/PI_MODEL，不在主 CI 命令内",
+      "claim": "不在普通 PR 主 CI 内的专门线：Mac 原生应用构建/签名/发布工作流 p4-mac.yml（自动触发已暂停，仅 workflow_dispatch 发布至 dl.earendil.com）与 p2-mac-nightly.yml（每日定时与手动发布至 pkg.earendil.com；p2-cloud-bundle.yml 已删除），以及需要 PI_PROVIDER/PI_MODEL 的真实模型评估（eval/eval:host/eval:docs）",
       "sources": [
         {
           "path": "packages/evals/README.md",
@@ -1398,6 +1463,38 @@
           },
           "quote": "The host smoke eval, on-demand documentation audit, and documentation-lift evals need `PI_PROVIDER` and `PI_MODEL`.",
           "hintLine": 24,
+          "volatility": "medium"
+        },
+        {
+          "path": ".github/workflows/p4-mac.yml",
+          "locator": {
+            "kind": "text",
+            "value": "# Builds the macOS app of p4 (apps/p4-mac) with what it carries, Node and this commit's p4 (ERNDL-1375)"
+          },
+          "quote": "# Builds the macOS app of p4 (apps/p4-mac) with what it carries, Node and this commit's p4 (ERNDL-1375), and on main\n# signs it with Developer ID, notarizes it, checks it as Gatekeeper does (ERNDL-1089) and publishes it to its update\n# channel on dl.earendil.com, which installed apps update from through Sparkle (ERNDL-1384).",
+          "volatility": "medium"
+        },
+        {
+          "path": ".github/workflows/p4-mac.yml",
+          "locator": {
+            "kind": "text",
+            "value": "# Paused (owner, 2026-12-10, ERNDL-1089): no automatic runs until the Mac app's CI is fully working and robust."
+          },
+          "quote": "# Paused (owner, 2026-12-10, ERNDL-1089): no automatic runs until the Mac app's CI is fully working and robust. Only a\n  # dispatch runs it: on main a signed nightly, from another branch the unsigned path. To re-enable, restore these\n  # triggers.",
+          "volatility": "medium"
+        },
+        {
+          "path": ".github/workflows/p2-mac-nightly.yml",
+          "locator": {
+            "kind": "text",
+            "value": "# Builds the Pi Mac app (apps/p2-mac) every night from the newest commit on main that passed CI"
+          },
+          "quote": "# Builds the Pi Mac app (apps/p2-mac) every night from the newest commit on main that passed CI, and publishes it on\n# pkg.earendil.com as the `nightly` channel of the app `pi-mac`: a signed, notarized DMG that carries p2 and Node\n# (apps/p2-mac/scripts/package-app.sh). Installed apps update themselves from the channel's appcast through Sparkle.\n# A night without new commits builds nothing. Never runs for PRs: the job holds the signing keys.",
+          "volatility": "medium"
+        },
+        {
+          "path": ".github/workflows/p2-cloud-bundle.yml",
+          "expect": "absent",
           "volatility": "medium"
         }
       ],
@@ -1900,7 +1997,7 @@
     },
     {
       "id": "E055",
-      "claim": "pre-commit：无条件 lockfile gate + npm run check；仅命中前端/依赖路径时加跑 browser smoke；随后重暂存",
+      "claim": "pre-commit 按序 5 步：无条件 check-lockfile-commit.mjs → 无条件 npm run check → 存在 apps/p2 且 staged 命中 apps/p2/*、packages/*、package*.json、tsconfig*.json 时条件跑 apps/p2 check → 命中 packages/ai/*、packages/web-ui/*、package*.json 时条件再跑一次冗余的 check:browser-smoke → 重新 git add 此前 staged 文件",
       "sources": [
         {
           "path": ".husky/pre-commit",
@@ -1916,9 +2013,29 @@
           "path": ".husky/pre-commit",
           "locator": {
             "kind": "text",
+            "value": "Running formatting, linting, and type checking..."
+          },
+          "quote": "echo \"Running formatting, linting, and type checking...\"\nnpm run check",
+          "hintLine": 12,
+          "volatility": "medium"
+        },
+        {
+          "path": ".husky/pre-commit",
+          "locator": {
+            "kind": "text",
+            "value": "if [ -d apps/p2 ]; then"
+          },
+          "quote": "if [ -d apps/p2 ]; then\n  for file in $STAGED_FILES; do\n    case \"$file\" in\n      apps/p2/*|packages/*|package.json|package-lock.json|tsconfig.json|tsconfig.base.json)\n        echo \"Checking apps/p2...\"\n        npm --prefix apps/p2 run check",
+          "hintLine": 21,
+          "volatility": "medium"
+        },
+        {
+          "path": ".husky/pre-commit",
+          "locator": {
+            "kind": "text",
             "value": "RUN_BROWSER_SMOKE=0"
           },
-          "quote": "RUN_BROWSER_SMOKE=0",
+          "quote": "RUN_BROWSER_SMOKE=0\nfor file in $STAGED_FILES; do\n  case \"$file\" in\n    packages/ai/*|packages/web-ui/*|package.json|package-lock.json)\n      RUN_BROWSER_SMOKE=1\n      break\n      ;;\n  esac\ndone\n\nif [ $RUN_BROWSER_SMOKE -eq 1 ]; then\n  echo \"Running browser smoke check...\"\n  npm run check:browser-smoke",
           "hintLine": 37,
           "volatility": "medium"
         },
@@ -1928,7 +2045,7 @@
             "kind": "text",
             "value": "# Restage files that were previously staged and may have been modified by formatting"
           },
-          "quote": "# Restage files that were previously staged and may have been modified by formatting",
+          "quote": "# Restage files that were previously staged and may have been modified by formatting\nfor file in $STAGED_FILES; do\n  if [ -f \"$file\" ]; then\n    git add \"$file\"\n  fi\ndone",
           "hintLine": 56,
           "volatility": "medium"
         }
@@ -2088,20 +2205,9 @@
           "path": "CONTRIBUTING.md",
           "locator": {
             "kind": "text",
-            "value": "npm run check"
+            "value": "Before submitting a PR:"
           },
-          "quote": "npm run check",
-          "hintLine": 63,
-          "volatility": "medium"
-        },
-        {
-          "path": "CONTRIBUTING.md",
-          "locator": {
-            "kind": "text",
-            "value": "Both must pass."
-          },
-          "quote": "Both must pass.",
-          "hintLine": 67,
+          "quote": "Before submitting a PR:\n\n```bash\nnpm run check\n./test.sh\n```\n\nBoth must pass.",
           "volatility": "medium"
         },
         {
@@ -2120,16 +2226,15 @@
     },
     {
       "id": "E060",
-      "claim": "issue-gate 只在 opened 触发；受信 bot/协作者/批准文件放行，其余加 untriaged 并以 not_planned 关闭",
+      "claim": "issue-gate 在 issues opened 与手动 workflow_dispatch 触发；受信 bot 与 admin/maintain/write 协作者直接放行；其余无写权限提交者一律加 untriaged 标签，其中批准文件内有 issue/pr 资格者保持打开，未批准者评论说明并以 not_planned 关闭",
       "sources": [
         {
           "path": ".github/workflows/issue-gate.yml",
           "locator": {
             "kind": "text",
-            "value": "types: [opened]"
+            "value": "# Gate an issue by hand, e.g. when its run on opening never started."
           },
-          "quote": "types: [opened]",
-          "hintLine": 5,
+          "quote": "on:\n  issues:\n    types: [opened]\n  # Gate an issue by hand, e.g. when its run on opening never started.\n  workflow_dispatch:\n    inputs:\n      issue:\n        description: Issue number\n        required: true\n        type: number",
           "volatility": "medium"
         },
         {
@@ -2139,37 +2244,33 @@
             "value": "const TRUSTED_BOT_AUTHORS = new Set(['dependabot[bot]', 'sentry[bot]', 'claude[bot]']);"
           },
           "quote": "const TRUSTED_BOT_AUTHORS = new Set(['dependabot[bot]', 'sentry[bot]', 'claude[bot]']);",
-          "hintLine": 20,
           "volatility": "medium"
         },
         {
           "path": ".github/workflows/issue-gate.yml",
           "locator": {
             "kind": "text",
-            "value": "const permission = await getPermission(issueAuthor);"
+            "value": "if (!isBotAuthor && ['admin', 'maintain', 'write'].includes(permission))"
           },
-          "quote": "const permission = await getPermission(issueAuthor);",
-          "hintLine": 84,
+          "quote": "const permission = await getPermission(issueAuthor);\n            if (!isBotAuthor && ['admin', 'maintain', 'write'].includes(permission)) {\n              console.log(`${issueAuthor} is a collaborator with ${permission} access`);\n              return;\n            }",
           "volatility": "medium"
         },
         {
           "path": ".github/workflows/issue-gate.yml",
           "locator": {
             "kind": "text",
-            "value": "const approvedContent = await getTextFile(APPROVED_FILE);"
+            "value": "// Every issue from someone without write access waits for review: labeled untriaged."
           },
-          "quote": "const approvedContent = await getTextFile(APPROVED_FILE);",
-          "hintLine": 90,
+          "quote": "// Every issue from someone without write access waits for review: labeled untriaged. Those from approved\n            // contributors stay open, the others are closed until a maintainer reopens them.\n            await github.rest.issues.addLabels({\n              owner: context.repo.owner,\n              repo: context.repo.repo,\n              issue_number: issue.number,\n              labels: ['untriaged'],\n            });\n\n            if (!isBotAuthor && (capability === 'issue' || capability === 'pr')) {\n              console.log(`${issueAuthor} is approved for ${capability}`);\n              return;\n            }",
           "volatility": "medium"
         },
         {
           "path": ".github/workflows/issue-gate.yml",
           "locator": {
             "kind": "text",
-            "value": "const message = ["
+            "value": "state_reason: 'not_planned',"
           },
-          "quote": "const message = [",
-          "hintLine": 99,
+          "quote": "await github.rest.issues.update({\n              owner: context.repo.owner,\n              repo: context.repo.repo,\n              issue_number: issue.number,\n              state: 'closed',\n              state_reason: 'not_planned',\n            });",
           "volatility": "medium"
         }
       ],
@@ -2178,16 +2279,24 @@
     },
     {
       "id": "E061",
-      "claim": "untriaged 标签由 issue-triage-labels 维护（重开/标记时清理）；关单时 inprogress/untriaged 由 remove-labels-on-close 摘除",
+      "claim": "issue-triage-labels.yml 在 reopened/labeled 维护分诊标签：重开时移除 untriaged 与 no-action；标 no-action 时移除 untriaged；标 mcp/codemode（指派 mitsuhiko）或 durable（指派 badlogic）时指派负责人，若已关闭则自动重开并清理关闭态标签（不含已删除的 last-read 批量关闭逻辑）；关单时 remove-labels-on-close.yml 摘除 inprogress 与 untriaged",
       "sources": [
         {
           "path": ".github/workflows/issue-triage-labels.yml",
           "locator": {
             "kind": "text",
-            "value": "const UNTRIAGED_LABEL = 'untriaged';"
+            "value": "// Applying one of these labels assigns the user and reopens the issue if it is closed."
           },
-          "quote": "const UNTRIAGED_LABEL = 'untriaged';",
-          "hintLine": 17,
+          "quote": "const UNTRIAGED_LABEL = 'untriaged';\n            const NO_ACTION_LABEL = 'no-action';\n            // Applying one of these labels assigns the user and reopens the issue if it is closed.\n            const LABEL_ASSIGNEES = new Map([\n              ['mcp', 'mitsuhiko'],\n              ['codemode', 'mitsuhiko'],\n              ['durable', 'badlogic'],\n            ]);",
+          "volatility": "medium"
+        },
+        {
+          "path": ".github/workflows/issue-triage-labels.yml",
+          "locator": {
+            "kind": "text",
+            "value": "if (context.payload.action === 'reopened') {"
+          },
+          "quote": "if (context.payload.action === 'reopened') {\n              await removeClosedStateLabels(context.issue.number, context.payload.issue);\n              return;\n            }\n\n            if (context.payload.action === 'labeled' && context.payload.label?.name === NO_ACTION_LABEL) {\n              await removeLabelIfPresent(context.issue.number, context.payload.issue, UNTRIAGED_LABEL);\n              return;\n            }",
           "volatility": "medium"
         },
         {
@@ -2206,16 +2315,24 @@
     },
     {
       "id": "E062",
-      "claim": "pr-gate 只在 pull_request_target opened 触发；批准文件需 capability 恰为 pr，否则关闭 PR",
+      "claim": "pr-gate 只在 pull_request_target opened 触发；受信 bot（含 robopipi[bot]）与协作者放行，其余批准文件需 capability 恰为 pr，否则关闭 PR",
       "sources": [
         {
           "path": ".github/workflows/pr-gate.yml",
           "locator": {
             "kind": "text",
-            "value": "types: [opened]"
+            "value": "pull_request_target:"
           },
-          "quote": "types: [opened]",
-          "hintLine": 5,
+          "quote": "on:\n  pull_request_target:\n    types: [opened]",
+          "volatility": "medium"
+        },
+        {
+          "path": ".github/workflows/pr-gate.yml",
+          "locator": {
+            "kind": "text",
+            "value": "const TRUSTED_BOT_AUTHORS = new Set(['dependabot[bot]', 'sentry[bot]', 'claude[bot]', 'robopipi[bot]']);"
+          },
+          "quote": "const TRUSTED_BOT_AUTHORS = new Set(['dependabot[bot]', 'sentry[bot]', 'claude[bot]', 'robopipi[bot]']);",
           "volatility": "medium"
         },
         {
@@ -2224,28 +2341,16 @@
             "kind": "text",
             "value": "const permission = await getPermission(prAuthor);"
           },
-          "quote": "const permission = await getPermission(prAuthor);",
-          "hintLine": 101,
+          "quote": "const permission = await getPermission(prAuthor);\n            if (!isBotAuthor && ['admin', 'maintain', 'write'].includes(permission)) {\n              console.log(`${prAuthor} is a collaborator with ${permission} access`);\n              return;\n            }",
           "volatility": "medium"
         },
         {
           "path": ".github/workflows/pr-gate.yml",
           "locator": {
             "kind": "text",
-            "value": "const approvedContent = await getTextFile(APPROVED_FILE);"
+            "value": "if (!isBotAuthor && capability === 'pr') {"
           },
-          "quote": "const approvedContent = await getTextFile(APPROVED_FILE);",
-          "hintLine": 107,
-          "volatility": "medium"
-        },
-        {
-          "path": ".github/workflows/pr-gate.yml",
-          "locator": {
-            "kind": "text",
-            "value": "console.log(`${prAuthor} is not approved, closing PR`);"
-          },
-          "quote": "console.log(`${prAuthor} is not approved, closing PR`);",
-          "hintLine": 116,
+          "quote": "if (!isBotAuthor && capability === 'pr') {\n              console.log(`${prAuthor} is approved for PRs`);\n              return;\n            }\n\n            console.log(`${prAuthor} is not approved, closing PR`);",
           "volatility": "medium"
         }
       ],
@@ -2280,20 +2385,9 @@
           "path": ".github/workflows/approve-contributor.yml",
           "locator": {
             "kind": "text",
-            "value": "const content = fs.readFileSync(APPROVED_FILE, 'utf8');"
+            "value": "if (existingCapability === 'pr' || existingCapability === targetCapability) {"
           },
-          "quote": "const content = fs.readFileSync(APPROVED_FILE, 'utf8');",
-          "hintLine": 133,
-          "volatility": "medium"
-        },
-        {
-          "path": ".github/workflows/approve-contributor.yml",
-          "locator": {
-            "kind": "text",
-            "value": "for (const username of approvalTargets) {"
-          },
-          "quote": "for (const username of approvalTargets) {",
-          "hintLine": 140,
+          "quote": "if (existingCapability === 'pr' || existingCapability === targetCapability) {\n                alreadyTargets.push(existingEntry?.username ?? username);\n                console.log(`${username} is already approved for ${existingCapability}`);\n                continue;\n              }",
           "volatility": "medium"
         },
         {
@@ -2302,8 +2396,7 @@
             "kind": "text",
             "value": "- name: Commit and push"
           },
-          "quote": "- name: Commit and push",
-          "hintLine": 176,
+          "quote": "- name: Commit and push\n        if: steps.update.outputs.status == 'changed'\n        run: |\n          git config user.name \"github-actions[bot]\"\n          git config user.email \"github-actions[bot]@users.noreply.github.com\"\n          git add .github/APPROVED_CONTRIBUTORS",
           "volatility": "medium"
         }
       ],
@@ -2436,7 +2529,7 @@
     },
     {
       "id": "E067",
-      "claim": "issue-analysis 由 pi-analyze 标签或 staff 评论 @issuron analyze 触发",
+      "claim": "issue-analysis 由 pi-analyze 标签或 staff 评论 @issuron analyze（可附 #run-on-linux/windows/mac）触发",
       "sources": [
         {
           "path": ".github/workflows/issue-analysis.yml",
@@ -2444,7 +2537,7 @@
             "kind": "text",
             "value": "# Runs the repo's /is prompt against an issue when the `pi-analyze` label is added"
           },
-          "quote": "# Runs the repo's /is prompt against an issue when the `pi-analyze` label is added",
+          "quote": "# Runs the repo's /is prompt against an issue when the `pi-analyze` label is added\n# or when a staff member comments `@issuron analyze` anywhere on an issue.",
           "hintLine": 1,
           "volatility": "medium"
         },
@@ -2452,10 +2545,18 @@
           "path": ".github/workflows/issue-analysis.yml",
           "locator": {
             "kind": "text",
-            "value": "on:"
+            "value": "issue_comment:"
           },
-          "quote": "on:",
-          "hintLine": 50,
+          "quote": "on:\n  issues:\n    types: [labeled]\n  issue_comment:\n    types: [created]",
+          "volatility": "medium"
+        },
+        {
+          "path": ".github/workflows/issue-analysis.yml",
+          "locator": {
+            "kind": "text",
+            "value": "const TRIGGER_RE = /@issuron\\s+analyze\\b/i;"
+          },
+          "quote": "const ANALYZE_LABEL = 'pi-analyze';\n            const TRIGGER_RE = /@issuron\\s+analyze\\b/i;\n            const RUN_ON_TAG_RE = /#run-on-([a-z0-9][a-z0-9_-]*)\\b/gi;",
           "volatility": "medium"
         }
       ],
@@ -3572,7 +3673,7 @@
     },
     {
       "id": "E095",
-      "claim": "/wr：固定免责行；单 issue 时 push 后以 completed 关闭，使 issue-close 工作流运行",
+      "claim": "/wr：固定免责行；单 issue 时 push 后以 completed 关闭，使 issue-close 工作流运行；仅目标分支非 main 时才跳过 changelog",
       "sources": [
         {
           "path": ".pi/prompts/wr.md",
@@ -3592,6 +3693,16 @@
           },
           "quote": "7. If this task is tied to exactly one GitHub issue, explicitly close that issue with reason `completed` after the push so the issue-close workflows in `.github/` run. This applies to issues only, not PRs.",
           "hintLine": 28,
+          "volatility": "medium"
+        },
+        {
+          "path": ".pi/prompts/wr.md",
+          "locator": {
+            "kind": "text",
+            "value": "- Skip the changelog only when the work targets a branch other than `main`. Feature branches, worktrees, and PRs that target `main` get changelog entries."
+          },
+          "quote": "- Skip the changelog only when the work targets a branch other than `main`. Feature branches, worktrees, and PRs that target `main` get changelog entries.",
+          "hintLine": 41,
           "volatility": "medium"
         }
       ],
@@ -3702,7 +3813,7 @@
     },
     {
       "id": "E100",
-      "claim": "README 包表列出全部包；chord 是跨进程对象运行时（contracts/documents/store/links/plugins/HTTP/workers/clients），durable 是可重开续接的持久运行时（Experimental 横幅）",
+      "claim": "根 README 包表列出 7 个包（chord/pi-telemetry/pi-ai/pi-durable/pi-agent-core/pi-coding-agent/pi-tui）；chord 是跨进程对象运行时（contracts/documents/store/links/plugins/HTTP/workers/clients），durable 是可重开续接的持久运行时（带 Experimental 横幅）",
       "sources": [
         {
           "path": "README.md",
@@ -3740,7 +3851,7 @@
             "kind": "text",
             "value": "> **Experimental.** The API changes without notice between releases."
           },
-          "quote": "> **Experimental.** The API changes without notice between releases.",
+          "quote": "> **Experimental.** The API changes without notice between releases.\n\nA durable agent harness. Conversations, model turns, tool calls, and your own state are committed to storage before anything is shown. If the process dies mid-turn, reopening the storage picks the work up where it stopped",
           "hintLine": 3,
           "volatility": "medium"
         }
@@ -3750,7 +3861,7 @@
     },
     {
       "id": "E101",
-      "claim": "chord 依赖 pi-schema 与 pi-telemetry；durable 依赖 chord（全部精确 pin 同一 release 版本）",
+      "claim": "chord 依赖 pi-schema 与 pi-telemetry；telemetry 为 ai/chord/durable 共用横切层；durable 依赖 chord、pi-ai、pi-codemode、pi-schema 与 pi-telemetry（内部包全部精确 pin 同一 release 版本）",
       "sources": [
         {
           "path": "packages/chord/package.json",
@@ -3769,10 +3880,50 @@
           "volatility": "high"
         },
         {
+          "path": "packages/ai/package.json",
+          "locator": {
+            "kind": "pin",
+            "value": "@earendil-works/pi-telemetry"
+          },
+          "volatility": "high"
+        },
+        {
           "path": "packages/durable/package.json",
           "locator": {
             "kind": "pin",
             "value": "@earendil-works/chord"
+          },
+          "volatility": "high"
+        },
+        {
+          "path": "packages/durable/package.json",
+          "locator": {
+            "kind": "pin",
+            "value": "@earendil-works/pi-ai"
+          },
+          "volatility": "high"
+        },
+        {
+          "path": "packages/durable/package.json",
+          "locator": {
+            "kind": "pin",
+            "value": "@earendil-works/pi-codemode"
+          },
+          "volatility": "high"
+        },
+        {
+          "path": "packages/durable/package.json",
+          "locator": {
+            "kind": "pin",
+            "value": "@earendil-works/pi-schema"
+          },
+          "volatility": "high"
+        },
+        {
+          "path": "packages/durable/package.json",
+          "locator": {
+            "kind": "pin",
+            "value": "@earendil-works/pi-telemetry"
           },
           "volatility": "high"
         }
@@ -3782,7 +3933,7 @@
     },
     {
       "id": "E102",
-      "claim": "codemode/mcp/env/evals 不在 README 表：前三个是发布包，evals 私有",
+      "claim": "codemode/mcp/env/schema/evals 五包不在根 README 表中：前四个为公开 npm 发布包，evals 为私有包；其中 pi-schema 为零运行时依赖的无 eval JSON Schema 校验底座（被 ai/agent/chord/coding-agent/durable/mcp 六包依赖，codemode 仅依赖 quickjs-wasi）；pi-mcp README 虽仍称不依赖其他 pi 包，但 v1.10.0 的 package.json 实际在 dependencies 中声明了 @earendil-works/pi-schema（供 ./config-schema 使用，根入口仅类型导入）",
       "sources": [
         {
           "path": "packages/codemode/README.md",
@@ -3795,6 +3946,15 @@
           "volatility": "medium"
         },
         {
+          "path": "packages/codemode/package.json",
+          "locator": {
+            "kind": "pin",
+            "value": "quickjs-wasi"
+          },
+          "quote": "\"dependencies\": {\n\t\t\"quickjs-wasi\": \"3.6.2\"\n\t},",
+          "volatility": "high"
+        },
+        {
           "path": "packages/mcp/README.md",
           "locator": {
             "kind": "text",
@@ -3802,6 +3962,23 @@
           },
           "quote": "A small, standalone Model Context Protocol client. It does not depend on the official MCP SDK or other pi packages.",
           "hintLine": 3,
+          "volatility": "medium"
+        },
+        {
+          "path": "packages/mcp/package.json",
+          "locator": {
+            "kind": "pin",
+            "value": "@earendil-works/pi-schema"
+          },
+          "volatility": "high"
+        },
+        {
+          "path": "scripts/check-entry-graphs.mjs",
+          "locator": {
+            "kind": "text",
+            "value": "// The config schema's builders load only through ./config-schema: the root imports its types, never its values."
+          },
+          "quote": "// The config schema's builders load only through ./config-schema: the root imports its types, never its values.\n\t\t// The root's 18 files: the client, its transports and protocol, the config validator, and the tool helpers.\n\t\t\".\": { maxFiles: 18, forbid: [\"packages/schema/src/\", \"mcp/src/config-schema.ts\"] },",
           "volatility": "medium"
         },
         {
@@ -3815,13 +3992,30 @@
           "volatility": "medium"
         },
         {
+          "path": "packages/schema/README.md",
+          "locator": {
+            "kind": "text",
+            "value": "JSON Schema builders and validation without `eval`. A schema compiles once into plain closures"
+          },
+          "quote": "JSON Schema builders and validation without `eval`. A schema compiles once into plain closures, so it checks values\nat close to the speed of validators that generate code, also under a strict Content Security Policy, and needs no\ndependencies.",
+          "volatility": "medium"
+        },
+        {
+          "path": "packages/schema/package.json",
+          "locator": {
+            "kind": "text",
+            "value": "\"description\": \"JSON Schema validation without eval: drafts 2020-12 and 7, compiled into plain closures\","
+          },
+          "quote": "\"name\": \"@earendil-works/pi-schema\",\n\t\"version\": \"1.10.0\",\n\t\"description\": \"JSON Schema validation without eval: drafts 2020-12 and 7, compiled into plain closures\",",
+          "volatility": "medium"
+        },
+        {
           "path": "packages/evals/package.json",
           "locator": {
             "kind": "text",
-            "value": "\"private\": true,"
+            "value": "\"name\": \"@earendil-works/pi-evals\","
           },
-          "quote": "\"private\": true,",
-          "hintLine": 4,
+          "quote": "\"name\": \"@earendil-works/pi-evals\",\n\t\"version\": \"1.10.0\",\n\t\"private\": true,",
           "volatility": "medium"
         }
       ],
@@ -3853,8 +4047,17 @@
     },
     {
       "id": "E104",
-      "claim": "宿主向扩展提供五个包，扩展须声明为 peerDependencies 且不打包",
+      "claim": "宿主向扩展提供五个包（pi-ai/pi-agent-core/pi-coding-agent/pi-tui/typebox），扩展须声明为 peerDependencies 且不打包",
       "sources": [
+        {
+          "path": "packages/coding-agent/docs/packages.md",
+          "locator": {
+            "kind": "text",
+            "value": "Pi supplies these packages to extensions and skills:"
+          },
+          "quote": "Pi supplies these packages to extensions and skills:\n\n- `@earendil-works/pi-ai`\n- `@earendil-works/pi-agent-core`\n- `@earendil-works/pi-coding-agent`\n- `@earendil-works/pi-tui`\n- `typebox`",
+          "volatility": "medium"
+        },
         {
           "path": "packages/coding-agent/docs/packages.md",
           "locator": {
@@ -3879,8 +4082,7 @@
             "kind": "text",
             "value": "const versions = new Set(publishedPackages.map((pkg) => pkg.data.version));"
           },
-          "quote": "const versions = new Set(publishedPackages.map((pkg) => pkg.data.version));",
-          "hintLine": 29,
+          "quote": "const versions = new Set(publishedPackages.map((pkg) => pkg.data.version));\nif (versions.size > 1) {\n\tconsole.error(\"\\nERROR: Not all non-private packages have the same version.\");",
           "volatility": "medium"
         }
       ],
@@ -3923,20 +4125,18 @@
           "path": ".pi/skills/github-work.md",
           "locator": {
             "kind": "text",
-            "value": "|---|---|"
+            "value": "The repo's prompt templates in `.pi/prompts/` (two directories above this skill) define the workflow."
           },
-          "quote": "|---|---|",
-          "hintLine": 11,
+          "quote": "The repo's prompt templates in `.pi/prompts/` (two directories above this skill) define the workflow. Read the matching template in full and follow it.",
           "volatility": "medium"
         },
         {
           "path": ".pi/skills/github-work.md",
           "locator": {
             "kind": "text",
-            "value": "| Wrap up issue or PR work: changelog, final comment, commit, push, close | `.pi/prompts/wr.md` |"
+            "value": "| Investigate, analyze, or fix an issue | `.pi/prompts/is.md` |"
           },
-          "quote": "| Wrap up issue or PR work: changelog, final comment, commit, push, close | `.pi/prompts/wr.md` |",
-          "hintLine": 14,
+          "quote": "| Request | Template |\n|---|---|\n| Investigate, analyze, or fix an issue | `.pi/prompts/is.md` |\n| Review a pull request | `.pi/prompts/pr.md` |\n| Wrap up issue or PR work: changelog, final comment, commit, push, close | `.pi/prompts/wr.md` |",
           "volatility": "medium"
         }
       ],
@@ -3945,7 +4145,7 @@
     },
     {
       "id": "E108",
-      "claim": "add-llm-provider 是有序检查单：核心类型→实现→懒注册→模型生成→测试矩阵→接线→文档",
+      "claim": "add-llm-provider 是有序 7 步检查单：核心类型（KnownProvider/KnownApi/ApiOptionsMap）→ API 实现与懒包装（src/api/<api-id>.ts + .lazy.ts 经 lazyApi() 注册到 src/compat.ts）→ 模型目录（catalog/providers/<id>.ts 的 defineProvider() 与 generate-models）→ Provider 工厂与认证（createProvider、src/providers/all.ts、src/env-api-keys.ts）→ 测试矩阵（packages/ai/test/）→ coding-agent 接线（model-resolver.ts、args.ts、docs/providers.md）→ 文档（packages/ai/README.md、CHANGELOG.md）",
       "sources": [
         {
           "path": ".pi/skills/add-llm-provider.md",
@@ -3961,10 +4161,60 @@
           "path": ".pi/skills/add-llm-provider.md",
           "locator": {
             "kind": "text",
+            "value": "## 1. Core Types (`packages/ai/src/types.ts`)"
+          },
+          "quote": "## 1. Core Types (`packages/ai/src/types.ts`)\n\n- Add the provider name to the `KnownProvider` union.\n- Only for a new API: add the API identifier to `KnownApi` (e.g. `\"bedrock-converse-stream\"`) and its options type to `ApiOptionsMap`.",
+          "hintLine": 10,
+          "volatility": "medium"
+        },
+        {
+          "path": ".pi/skills/add-llm-provider.md",
+          "locator": {
+            "kind": "text",
+            "value": "- Add a lazy wrapper `src/api/<api-id>.lazy.ts` (`<name>Api()` via `lazyApi()`) so providers can reference the implementation without importing its SDK."
+          },
+          "quote": "- Add a lazy wrapper `src/api/<api-id>.lazy.ts` (`<name>Api()` via `lazyApi()`) so providers can reference the implementation without importing its SDK.\n- Register the lazy wrapper in the builtin API list in `src/compat.ts`.",
+          "hintLine": 22,
+          "volatility": "medium"
+        },
+        {
+          "path": ".pi/skills/add-llm-provider.md",
+          "locator": {
+            "kind": "text",
+            "value": "## 3. Model Catalog (`packages/ai/catalog/providers/<id>.ts`)"
+          },
+          "quote": "## 3. Model Catalog (`packages/ai/catalog/providers/<id>.ts`)\n\n- Add a provider definition with `defineProvider()` and register it in `catalog/providers/index.ts`. Read `packages/ai/catalog/README.md` first.\n- For a models.dev provider, use `modelsDevModels()`; set compat defaults per API in `compat` and provider-specific behavior in `finalize`.\n- Regenerate with `npm run generate-models` in `packages/ai`. This writes the stable catalog wrapper `src/providers/<id>.models.ts` (exporting `<ID>_MODELS`) that the provider factory imports, and updates `src/models.generated.ts`.",
+          "hintLine": 26,
+          "volatility": "medium"
+        },
+        {
+          "path": ".pi/skills/add-llm-provider.md",
+          "locator": {
+            "kind": "text",
+            "value": "- Create `src/providers/<id>.ts` exporting `<id>Provider()`, which calls `createProvider({ id, name, baseUrl, auth, models, api })`."
+          },
+          "quote": "- Create `src/providers/<id>.ts` exporting `<id>Provider()`, which calls `createProvider({ id, name, baseUrl, auth, models, api })`. `name` is the display name shown by `/login` and related UI. See `deepseek.ts` for a minimal example.\n- Auth: `envApiKeyAuth()` for standard API keys, a custom `ApiKeyAuth` for ambient credentials (AWS profiles, ADC), `lazyOAuth()` where an OAuth flow exists.\n- Pass the lazy API wrapper (e.g. `openAICompletionsApi()`) as `api`; do not statically import API implementation modules.\n- Register the factory in `src/providers/all.ts`.\n- Add the env var to `src/env-api-keys.ts` so the compat `getEnvApiKey()` finds it.",
+          "hintLine": 34,
+          "volatility": "medium"
+        },
+        {
+          "path": ".pi/skills/add-llm-provider.md",
+          "locator": {
+            "kind": "text",
             "value": "- For `cross-provider-handoff.test.ts`, add at least one provider/model pair. If the provider exposes multiple model families (e.g. GPT and Claude), add at least one pair per family."
           },
           "quote": "- For `cross-provider-handoff.test.ts`, add at least one provider/model pair. If the provider exposes multiple model families (e.g. GPT and Claude), add at least one pair per family.",
-          "hintLine": 43,
+          "hintLine": 44,
+          "volatility": "medium"
+        },
+        {
+          "path": ".pi/skills/add-llm-provider.md",
+          "locator": {
+            "kind": "text",
+            "value": "## 6. Coding Agent (`packages/coding-agent/`)"
+          },
+          "quote": "## 6. Coding Agent (`packages/coding-agent/`)\n\n- `src/core/model-resolver.ts`: add default model ID to `defaultModelPerProvider`.\n- `src/cli/args.ts`: add env var documentation.\n- `docs/providers.md`: add setup instructions, env var, and `auth.json` key.\n\n## 7. Documentation\n\n- `packages/ai/README.md`: add to providers table, document options/auth, add env vars.\n- `packages/ai/CHANGELOG.md`: add entry under `## [Unreleased]`.",
+          "hintLine": 47,
           "volatility": "medium"
         }
       ],
@@ -4087,7 +4337,7 @@
     },
     {
       "id": "E112",
-      "claim": "入口即成本合同：按 entries 声明 maxFiles/forbid/allow 预算，超预算在提交时失败；未列出的入口不受检查",
+      "claim": "入口即成本合同：check-entry-graphs.mjs 为 5 个包共 12 个显式入口声明 maxFiles/forbid/allow 预算（schema `.` 10；ai `./models` 20、`./utils/*` 3 与特例 `./utils/validation` 42；mcp `.` 18；codemode `.` 12、`./portable` 8、`./cloudflare` 9；durable `.` 123、`./tools` 27、`./images/pi-images` 6、`./images/pi-images/cloudflare` 7、`./images/fit` 102），仅计值导入、超预算在提交时失败；未列出的入口不受检查",
       "sources": [
         {
           "path": "scripts/check-entry-graphs.mjs",
@@ -4095,7 +4345,7 @@
             "kind": "text",
             "value": "* Entry points are cost contracts."
           },
-          "quote": "* Entry points are cost contracts.",
+          "quote": "* Entry points are cost contracts.\n *\n * A package's `exports` map is the only place that says which modules are public, and one stray\n * `export *` can silently make a narrow entry drag an entire barrel: importing a 1-file pure\n * function through a barrel costs ~37 MB of evaluated module graph, and nothing fails until someone\n * measures a process. This walks the value-import graph of every declared entry point and enforces a\n * budget per entry, so that regression fails at commit time instead.\n *\n * Only value imports count. `import type` / `export type` are erased before Node sees them.",
           "hintLine": 3,
           "volatility": "medium"
         },
@@ -4105,7 +4355,7 @@
             "kind": "text",
             "value": "* Budgets are deliberate. Entries with no budget remain unbounded; each listed entry states the"
           },
-          "quote": "* Budgets are deliberate. Entries with no budget remain unbounded; each listed entry states the",
+          "quote": "* Budgets are deliberate. Entries with no budget remain unbounded; each listed entry states the\n * graph it is allowed to reach.",
           "hintLine": 33,
           "volatility": "medium"
         },
@@ -4113,10 +4363,45 @@
           "path": "scripts/check-entry-graphs.mjs",
           "locator": {
             "kind": "text",
-            "value": "\"./models\": {"
+            "value": "\"packages/schema\": {"
           },
-          "quote": "\"./models\": {",
-          "hintLine": 38,
+          "quote": "\"packages/schema\": {\n\t\t// The format checks (vendored from TypeBox, about 40 KB) load only through ./formats.\n\t\t\".\": { maxFiles: 10, forbid: [\"schema/src/formats/\"] },\n\t},",
+          "volatility": "medium"
+        },
+        {
+          "path": "scripts/check-entry-graphs.mjs",
+          "locator": {
+            "kind": "text",
+            "value": "\"./utils/validation\": { maxFiles: 42,"
+          },
+          "quote": "\"packages/ai\": {\n\t\t\"./models\": {\n\t\t\t// Request telemetry reaches pi-ai's telemetry.ts and pi-telemetry's root (index, noop, metrics, memory).\n\t\t\t// Request identity reaches utils/identity.ts and its version constant.\n\t\t\tmaxFiles: 20,\n\t\t\tforbid: [\"providers/\", \"models.generated.ts\", \"index.ts\", \"utils/validation.ts\", \"utils/string-enum.ts\"],\n\t\t\tallow: [\"packages/telemetry/src/index.ts\"],\n\t\t},\n\t\t\"./utils/*\": {\n\t\t\tmaxFiles: 3,\n\t\t\tforbid: [\"providers/\", \"api/\", \"index.ts\"],\n\t\t\toverrides: {\n\t\t\t\t// Tool argument validation runs on pi-schema: its validator, coercion and format checks (the checks TypeBox's\n\t\t\t\t// validator ran by default). TypeBox, an external package, was not counted before.\n\t\t\t\t\"./utils/validation\": { maxFiles: 42, forbid: [\"providers/\", \"api/\", \"packages/ai/src/index.ts\"] },\n\t\t\t},\n\t\t},\n\t},",
+          "volatility": "medium"
+        },
+        {
+          "path": "scripts/check-entry-graphs.mjs",
+          "locator": {
+            "kind": "text",
+            "value": "\"packages/codemode\": {"
+          },
+          "quote": "\"packages/mcp\": {\n\t\t// The config schema's builders load only through ./config-schema: the root imports its types, never its values.\n\t\t// The root's 18 files: the client, its transports and protocol, the config validator, and the tool helpers.\n\t\t\".\": { maxFiles: 18, forbid: [\"packages/schema/src/\", \"mcp/src/config-schema.ts\"] },\n\t},\n\t\"packages/codemode\": {\n\t\t// Node and Bun users never load the Cloudflare entry, which imports the `cloudflare:workers` built-in.\n\t\t\".\": { maxFiles: 12, forbid: [\"codemode/src/cloudflare.ts\"] },\n\t\t// Runtimes without Node built-ins (Workers, browsers) import these; neither may reach the worker-thread host\n\t\t// or the file-based wasm loader.\n\t\t\"./portable\": {\n\t\t\tmaxFiles: 8,\n\t\t\tforbid: [\"codemode/src/index.ts\", \"runtime/host.ts\", \"runtime/worker.ts\", \"codemode/src/wasm.ts\"],\n\t\t},\n\t\t\"./cloudflare\": {\n\t\t\tmaxFiles: 9,\n\t\t\tforbid: [\"codemode/src/index.ts\", \"runtime/host.ts\", \"runtime/worker.ts\", \"codemode/src/wasm.ts\"],\n\t\t},\n\t},",
+          "volatility": "medium"
+        },
+        {
+          "path": "scripts/check-entry-graphs.mjs",
+          "locator": {
+            "kind": "text",
+            "value": "maxFiles: 123,"
+          },
+          "quote": "maxFiles: 123,\n\t\t\tforbid: [\n\t\t\t\t\"packages/ai/src/index.ts\",\n\t\t\t\t\"packages/ai/src/utils/string-enum.ts\",\n\t\t\t\t// The image processors (WebAssembly) load only through `./images` and `./images/pi-images`.\n\t\t\t\t\"packages/durable/src/images/\",\n\t\t\t],",
+          "volatility": "medium"
+        },
+        {
+          "path": "scripts/check-entry-graphs.mjs",
+          "locator": {
+            "kind": "text",
+            "value": "\"./images/fit\": {"
+          },
+          "quote": "\"./tools\": { maxFiles: 27, forbid: [\"packages/durable/src/images/\", \"packages/schema/src/formats/\"] },\n\t\t// pi-images' processor (6 files, 7 for the Workers entry): the shared policy and the header readers, never\n\t\t// Photon's processor, whose 1.9 MB wasm a Workers bundle of `/images/pi-images/cloudflare` would otherwise carry.\n\t\t\"./images/pi-images\": {\n\t\t\tmaxFiles: 6,\n\t\t\tforbid: [\"packages/durable/src/images/index.ts\", \"packages/durable/src/images/node.ts\"],\n\t\t},\n\t\t\"./images/pi-images/cloudflare\": {\n\t\t\tmaxFiles: 7,\n\t\t\tforbid: [\"packages/durable/src/images/index.ts\", \"packages/durable/src/images/node.ts\"],\n\t\t},\n\t\t// The fit-images extension hooks the Harness's tool task, so it reaches most of the root's graph (what a Harness\n\t\t// user loads anyway); the processors stay behind `./images` and `./images/pi-images`. The tool task resolves a\n\t\t// pending namespace's tools (harness/namespaces.ts) by pi-codemode's name matching (`/names`, one file).\n\t\t\"./images/fit\": {\n\t\t\tmaxFiles: 102,\n\t\t\tforbid: [\n\t\t\t\t\"packages/durable/src/images/index.ts\",\n\t\t\t\t\"packages/durable/src/images/node.ts\",\n\t\t\t\t\"packages/durable/src/images/pi-images/\",\n\t\t\t],\n\t\t},",
           "volatility": "medium"
         }
       ],
@@ -4181,7 +4466,7 @@
     },
     {
       "id": "E115",
-      "claim": "运行时三层：agent core / coding-agent / 扩展运行时；/reload 会计数重载；会话持有模型、工具、队列、压缩与扩展运行时",
+      "claim": "运行时三层：agent core / coding-agent / 扩展运行时；/reload 触发重载（重新加载 keybindings、extensions、skills、templates、themes 与 context 文件）；会话持有模型、工具、队列、压缩与扩展运行时",
       "sources": [
         {
           "path": "packages/coding-agent/docs/slash-commands.md",
@@ -4396,16 +4681,33 @@
     {
       "id": "E123",
       "page": "04-sdlc-reference/00-index.md",
-      "claim": "主仓权威位置表：批准文件、nix pin、changelog、MCP baseline 与各 workflow",
+      "claim": "主仓权威位置表：批准文件（.github/APPROVED_CONTRIBUTORS）、install-lock、nix pin（nix/model-catalog.json）、changelog（packages/*/CHANGELOG.md）、MCP baseline（baseline.json）与 R2 latest 指针（releases/v1/latest.json）",
       "sources": [
         {
           "path": ".github/workflows/approve-contributor.yml",
           "locator": {
             "kind": "text",
-            "value": "on:"
+            "value": "const APPROVED_FILE = '.github/APPROVED_CONTRIBUTORS';"
           },
-          "quote": "on:",
-          "hintLine": 3,
+          "quote": "const APPROVED_FILE = '.github/APPROVED_CONTRIBUTORS';",
+          "volatility": "medium"
+        },
+        {
+          "path": ".github/workflows/approve-contributor.yml",
+          "locator": {
+            "kind": "text",
+            "value": "git add .github/APPROVED_CONTRIBUTORS"
+          },
+          "quote": "git config user.name \"github-actions[bot]\"\n          git config user.email \"github-actions[bot]@users.noreply.github.com\"\n          git add .github/APPROVED_CONTRIBUTORS\n          git diff --staged --quiet || git commit -m \"chore: approve contributors from issue #${{ github.event.issue.number }}\"",
+          "volatility": "medium"
+        },
+        {
+          "path": "package.json",
+          "locator": {
+            "kind": "text",
+            "value": "\"check:install-lock:coding-agent\": \"node scripts/generate-coding-agent-install-lock.mjs --check\","
+          },
+          "quote": "\"check:install-lock:coding-agent\": \"node scripts/generate-coding-agent-install-lock.mjs --check\",",
           "volatility": "medium"
         },
         {
@@ -4414,18 +4716,26 @@
             "kind": "text",
             "value": "# The flake builds with the model catalog revision pinned in"
           },
-          "quote": "# The flake builds with the model catalog revision pinned in",
+          "quote": "# The flake builds with the model catalog revision pinned in\n# nix/model-catalog.json.",
           "hintLine": 3,
+          "volatility": "medium"
+        },
+        {
+          "path": ".github/workflows/nix.yml",
+          "locator": {
+            "kind": "text",
+            "value": "# A release tag must build with its committed pin; it cannot be changed."
+          },
+          "quote": "# A release tag must build with its committed pin; it cannot be changed.",
           "volatility": "medium"
         },
         {
           "path": "AGENTS.md",
           "locator": {
-            "kind": "text",
-            "value": "## Changelog"
+            "kind": "heading",
+            "value": "Changelog"
           },
-          "quote": "## Changelog",
-          "hintLine": 102,
+          "quote": "Location: `packages/*/CHANGELOG.md` (one per package).\n\nSections under `## [Unreleased]`: `### Breaking Changes` (API changes requiring migration), `### Added`, `### Changed`, `### Fixed`, `### Removed`.",
           "volatility": "medium"
         },
         {
@@ -4442,10 +4752,18 @@
           "path": ".github/workflows/ci.yml",
           "locator": {
             "kind": "text",
-            "value": "- name: Install dependencies"
+            "value": "packages/coding-agent/test/mcp-conformance/baseline.json"
           },
-          "quote": "- name: Install dependencies",
-          "hintLine": 59,
+          "quote": "# Runs pi's MCP client from source against the pinned official conformance suite and fails on\n      # regressions against packages/coding-agent/test/mcp-conformance/baseline.json.\n      - name: MCP client conformance\n        run: npm run test:mcp-conformance",
+          "volatility": "medium"
+        },
+        {
+          "path": "scripts/publish-release-announcement.mjs",
+          "locator": {
+            "kind": "text",
+            "value": "const RELEASES_PREFIX = \"releases/v1\";"
+          },
+          "quote": "const RELEASES_PREFIX = \"releases/v1\";\nconst INSTALLER_PREFIX = \"installer/v1\";",
           "volatility": "medium"
         }
       ],
@@ -4454,8 +4772,17 @@
     {
       "id": "E124",
       "page": "04-sdlc-reference/08-applicability-boundary.md",
-      "claim": "宿主提供包放 peerDependencies 用 \"*\"，不打包",
+      "claim": "宿主向扩展提供的五个包（@earendil-works/pi-ai、@earendil-works/pi-agent-core、@earendil-works/pi-coding-agent、@earendil-works/pi-tui、typebox）须放 peerDependencies 用 \"*\" 且不打包，不得放 dependencies",
       "sources": [
+        {
+          "path": "packages/coding-agent/docs/packages.md",
+          "locator": {
+            "kind": "text",
+            "value": "Pi supplies these packages to extensions and skills:"
+          },
+          "quote": "Pi supplies these packages to extensions and skills:\n\n- `@earendil-works/pi-ai`\n- `@earendil-works/pi-agent-core`\n- `@earendil-works/pi-coding-agent`\n- `@earendil-works/pi-tui`\n- `typebox`",
+          "volatility": "medium"
+        },
         {
           "path": "packages/coding-agent/docs/packages.md",
           "locator": {
@@ -4464,6 +4791,15 @@
           },
           "quote": "Declare the host-provided packages listed above in `peerDependencies` with a `\"*\"` range and do not bundle them. Pi suppresses automatic peer installation for managed npm packages and git packages installed with npm, pnpm, or Bun. Local packages are not installed or modified, so their dependency tree remains the package author's responsibility.",
           "hintLine": 88,
+          "volatility": "medium"
+        },
+        {
+          "path": "packages/coding-agent/docs/packages.md",
+          "locator": {
+            "kind": "text",
+            "value": "Do not list host-provided packages in `dependencies`."
+          },
+          "quote": "Do not list host-provided packages in `dependencies`. A physical copy can bypass Pi's extension module mapping in compiled ESM and create duplicate classes, registries, and initialization work. Pi reports an extension warning when it detects this manifest configuration.",
           "volatility": "medium"
         }
       ],
@@ -4885,7 +5221,7 @@
     {
       "id": "E135",
       "page": "01-agent-era-engineering/03-where-investment-moves.md",
-      "claim": "决策被编号记录，且一物一名：247 条决策与 names.md（新词由 Mario 决定）",
+      "claim": "决策被编号记录，且一物一名：things-decisions.md 实际已记至第 260 条决策（文件头注仍写 items 1 to 247），names.md 规定新词由 Mario 决定",
       "checkedAt": "v1.10.0",
       "sources": [
         {
@@ -4896,6 +5232,16 @@
           },
           "quote": "The decisions behind the target API ([`target-api.md`](target-api.md)), items 1 to 247, newest last, with who decided\nand why.",
           "hintLine": 3,
+          "volatility": "medium"
+        },
+        {
+          "path": "apps/p4/docs/things-decisions.md",
+          "locator": {
+            "kind": "text",
+            "value": "260. DECIDED (Mario's issue, [ERNDL-1664 Groups: rename, delete and invite from the group's"
+          },
+          "quote": "260. DECIDED (Mario's issue, [ERNDL-1664 Groups: rename, delete and invite from the group's",
+          "hintLine": 3228,
           "volatility": "medium"
         },
         {

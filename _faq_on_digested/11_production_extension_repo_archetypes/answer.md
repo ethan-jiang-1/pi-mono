@@ -1,6 +1,6 @@
 # 11 — 真实世界头部 Pi 扩展的工程架构与 Repo 组织解剖
 
-> 基线：pi-mono `v1.0.0`，结合本机全局安装的生态 Top 头部扩展真实源码与物理测试资产。
+> 说明：01–07 案解剖的 7 个第三方 npm 扩展基于本机全局安装的 `v1.0.0` 时期源码快照；本文中的 Pi 运行时 API 与工程原则已对齐 `v1.10.0` 基线。
 
 ---
 
@@ -10,7 +10,7 @@
 
 | 排名 | npm 包名 | 月下载量 | 核心赛道与定位 | 解剖文件索引 |
 |---|---|---|---|---|
-| **01** | `pi-mcp-adapter` | **866K** | 协议适配巨无霸：接管全生态 MCP 工具、OAuth 认证与 Token 压缩 | [01_pi-mcp-adapter.md](01_pi-mcp-adapter.md) |
+| **01** | `pi-mcp-adapter` | **866K** | 协议适配巨无霸：MCP 懒加载、OAuth 认证与 Token 压缩（`v1.0.0` 内置 MCP 后作为注册 `/mcp` 的可选替换件） | [01_pi-mcp-adapter.md](01_pi-mcp-adapter.md) |
 | **02** | `pi-subagents` | **412K** | 多代理编排基石：进程隔离、跨代理委派与任务流驱动 | [02_pi-subagents.md](02_pi-subagents.md) |
 | **03** | `pi-web-access` | **404K** | 外部能力聚合：十数种搜索引擎、URL/PDF/媒体信息抽取 | [03_pi-web-access.md](03_pi-web-access.md) |
 | **04** | `@juicesharp/rpiv-*` | **300K+** | TUI 交互体验移植：结构化提问、持久化 Todo 覆盖层 | [04_rpiv-suite.md](04_rpiv-suite.md) |
@@ -134,9 +134,11 @@ Coding Agent 接管代码库进行二次开发时，底层依赖的是大模型�
 这是与现代 LLM 服务底层运作机理（Attention 计算、KV Cache 复用、上下文溢出机制）直接绑定的工程硬指标。
 
 1. **前缀不可变性（Prefix Immutability）与 Prompt Caching**：
-   - 现代顶级模型（Claude 3.5/3.7, DeepSeek V3/R1, Gemini）全面依赖基于前缀匹配的 KV Cache 机制。只要 Prompt 的开头哪怕改动了一个字符，后续所有缓存全部击穿，导致首字延迟（TTFT）飙升 5~10 倍，计费成本增加 10 倍。
-   - **错误做法**：很多扩展为了展示“当前时间”、“未完成任务数”或“动态环境变量”，喜欢直接调用钩子篡改 `systemPrompt`。这导致 Agent 每一轮对话都在重新编译几十万 Token 的系统上下文。
-   - **正确做法**：学习 `@plannotator`，完全不碰 `systemPrompt`，通过 `before_agent_start` 以独立消息形式在**对话末尾（Conversation Suffix）**追加临时 Framing。由于前缀历史毫厘未改，底层 KV Cache 保持 100% 命中。
+   - 现代顶级模型全面依赖基于前缀匹配的 KV Cache 机制。只要首条系统提示词前缀改动了一个字符，后续缓存就会击穿，导致首字延迟（TTFT）与缓存写入成本大幅上升。
+   - **错误做法**：在 `before_agent_start` 中直接返回 `{ systemPrompt: event.systemPrompt + ... }`（或设置 `forceSystemPrompt`）来塞入“当前时间”、“未完成任务数”或动态门禁文案。这会把整段结构化系统提示词拍平并覆盖首条 system message，不仅每轮击穿 KV Cache，还会破坏后续扩展对结构化区段的读写。
+   - **正确做法（与 [FAQ 10 Part C](../10_getting_started_first_extension/part-c-composite-workflow.md) 及 `packages/coding-agent/docs/extensions.md` 一致）**：绝不做整段 `systemPrompt` 覆写，按场景二选一：
+     - **结构化区段增量贡献（首选规则注入）**：在 `before_agent_start` 中直接修改 `event.systemPromptOptions.sections.<tag>`、`selectedTools` 或 `promptGuidelines`。Pi 通过 `diffSystemPromptSections()` 仅对变动的区段追加一条差量 system message，在支持会话中段 system message 的模型上保持前缀缓存命中；
+     - **对话末尾轻量消息（临时 Framing）**：如 `@plannotator` 的做法，在 `before_agent_start` 返回 `{ message: { customType, content, display: false } }`，将动态进度追加在对话末尾（Conversation Suffix），完全不触碰系统提示词前缀。
 2. **现实世界的不可控性与模型上下文的脆弱性（Context Flooding Defense）**：
    - 外部世界的数据规模是无法预测的：一个看似普通的 `curl` 或 MCP 工具调用，可能瞬间吐出 10MB 的 HTML 源码、数万行的堆栈追踪或压缩 Base64 媒体数据。
    - 如果扩展不加防御地直接返回这些内容，会导致上下文窗口瞬间被垃圾数据淹没，引发激进的上下文截断（Compaction），抹去前序重要的任务目标，使 Agent 当场失忆瘫痪。

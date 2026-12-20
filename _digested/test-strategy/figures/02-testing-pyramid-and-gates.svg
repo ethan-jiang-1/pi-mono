@@ -1,114 +1,139 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="100%" height="100%">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 660" width="100%" height="100%">
   <defs>
     <style>
-      .title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-weight: 700; font-size: 20px; fill: #0f172a; }
-      .subtitle { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 13px; fill: #64748b; }
-      .tier-tag { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-weight: 700; font-size: 13px; }
-      .tier-title { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-weight: 600; font-size: 14px; fill: #1e293b; }
-      .tier-desc { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 12px; fill: #475569; }
-      .text-code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 11px; fill: #0f766e; }
-      .time-badge { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-weight: 700; font-size: 11px; }
+      .title { font-family: "PingFang SC", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-weight: 700; font-size: 20px; fill: #0f172a; }
+      .subtitle { font-family: "PingFang SC", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 13px; fill: #64748b; }
+      .tier-tag { font-family: "PingFang SC", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-weight: 700; font-size: 13px; }
+      .tier-title { font-family: "PingFang SC", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-weight: 600; font-size: 13.5px; fill: #1e293b; }
+      .tier-desc { font-family: "PingFang SC", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 11.5px; fill: #475569; }
+      .text-code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 10.5px; fill: #0f766e; }
+      .time-badge { font-family: "PingFang SC", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-weight: 700; font-size: 10.5px; }
+      .panel-title { font-family: "PingFang SC", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-weight: 600; font-size: 13px; }
+      .panel-line { font-family: "PingFang SC", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 11.5px; fill: #334155; }
+      .footer { font-family: "PingFang SC", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 11px; fill: #64748b; }
     </style>
-    <filter id="shadow" x="-2%" y="-3%" width="104%" height="108%" filterUnits="userSpaceOnUse">
-      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0f172a" flood-opacity="0.05"/>
-    </filter>
   </defs>
 
   <!-- Background -->
-  <rect width="100%" height="100%" fill="#f8fafc" rx="12"/>
+  <rect width="1000" height="660" fill="#f8fafc" rx="12"/>
 
   <!-- Header -->
-  <text x="40" y="42" class="title">Pi-mono 五级测试金字塔与九重工程门禁矩阵</text>
-  <text x="40" y="66" class="subtitle">分轨驱动、物理隔离、成本预算与按需唤醒的层级治理体系</text>
+  <text x="24" y="38" class="title">Pi-mono 五级测试金字塔、九步 check 门禁与 CI 矩阵</text>
+  <text x="24" y="60" class="subtitle">核心包分轨验证 + 9 步静态门禁 (npm run check) + 8-job CI 并行矩阵 + apps 根外独立车道</text>
 
   <!-- Tier 5: Evals & Live E2E -->
-  <g transform="translate(180, 95)" filter="url(#shadow)">
-    <rect width="600" height="62" rx="8" fill="#ffffff" stroke="#fecaca" stroke-width="1.5"/>
-    <rect width="80" height="62" rx="8" fill="#fef2f2"/>
-    <path d="M 80 0 L 80 62 L 70 62 L 70 0 Z" fill="#fef2f2"/>
-    <text x="22" y="36" class="tier-tag" fill="#dc2626">Tier 5</text>
-    <text x="96" y="26" class="tier-title">真实云端 E2E 与独立模型评测 (Live E2E &amp; Evals)</text>
-    <text x="96" y="48" class="tier-desc">packages/evals/ (vitest.evals.config.ts) · 真实付费模型 · 默认休眠 · 仅定时/按需触发</text>
-    <rect x="580" y="20" width="85" height="22" rx="4" fill="#fee2e2"/>
-    <text x="592" y="35" class="time-badge" fill="#991b1b">~5m / 串行</text>
+  <g transform="translate(140, 76)">
+    <rect width="720" height="56" rx="8" fill="#ffffff" stroke="#fecaca" stroke-width="1.5"/>
+    <rect width="76" height="56" rx="8" fill="#fef2f2"/>
+    <path d="M 68 0 L 76 0 L 76 56 L 68 56 Z" fill="#fef2f2"/>
+    <text x="38" y="33" text-anchor="middle" class="tier-tag" fill="#dc2626">Tier 5</text>
+    <text x="90" y="23" class="tier-title">真实云端 E2E 与独立模型评测 (Live E2E &amp; Evals)</text>
+    <text x="90" y="43" class="tier-desc">packages/evals (docs/host/audit 三 project, without_docs/with_docs 容器) · 默认休眠</text>
+    <rect x="614" y="17" width="94" height="22" rx="4" fill="#fee2e2"/>
+    <text x="661" y="32" text-anchor="middle" class="time-badge" fill="#991b1b">按需 / 串行</text>
   </g>
 
   <!-- Tier 4: Smoke & Tmux -->
-  <g transform="translate(140, 168)" filter="url(#shadow)">
-    <rect width="680" height="62" rx="8" fill="#ffffff" stroke="#fed7aa" stroke-width="1.5"/>
-    <rect width="80" height="62" rx="8" fill="#fff7ed"/>
-    <path d="M 80 0 L 80 62 L 70 62 L 70 0 Z" fill="#fff7ed"/>
-    <text x="22" y="36" class="tier-tag" fill="#ea580c">Tier 4</text>
-    <text x="96" y="26" class="tier-title">单体独立二进制冒烟与 Tmux 受控录制 (Smoke &amp; Binary)</text>
-    <text x="96" y="48" class="tier-desc">scripts/smoke-test-*.mjs (本地 50 行微型 SSE 服务) · tmux 80x24 虚拟屏幕快照验证打包完整性</text>
-    <rect x="660" y="20" width="85" height="22" rx="4" fill="#ffedd5"/>
-    <text x="677" y="35" class="time-badge" fill="#9a3412">~15s / 独立</text>
+  <g transform="translate(110, 140)">
+    <rect width="780" height="56" rx="8" fill="#ffffff" stroke="#fed7aa" stroke-width="1.5"/>
+    <rect width="76" height="56" rx="8" fill="#fff7ed"/>
+    <path d="M 68 0 L 76 0 L 76 56 L 68 56 Z" fill="#fff7ed"/>
+    <text x="38" y="33" text-anchor="middle" class="tier-tag" fill="#ea580c">Tier 4</text>
+    <text x="90" y="23" class="tier-title">独立二进制冒烟、Tmux 验收与桌面签名校验 (Smoke &amp; Binary)</text>
+    <text x="90" y="43" class="tier-desc">smoke-test-codemode-binary.mjs (本地 SSE 桩) · tmux 80x24 · p4-mac smoke-app</text>
+    <rect x="674" y="17" width="94" height="22" rx="4" fill="#ffedd5"/>
+    <text x="721" y="32" text-anchor="middle" class="time-badge" fill="#9a3412">~15s / 发布</text>
   </g>
 
-  <!-- Tier 3: Harness & Faux -->
-  <g transform="translate(100, 241)" filter="url(#shadow)">
-    <rect width="760" height="62" rx="8" fill="#ffffff" stroke="#bbf7d0" stroke-width="1.5"/>
-    <rect width="80" height="62" rx="8" fill="#f0fdf4"/>
-    <path d="M 80 0 L 80 62 L 70 62 L 70 0 Z" fill="#f0fdf4"/>
-    <text x="22" y="36" class="tier-tag" fill="#16a34a">Tier 3</text>
-    <text x="96" y="26" class="tier-title">Harness 会话状态机仿真与扩展集成 (Integration &amp; Agent Loop)</text>
-    <text x="96" y="48" class="tier-desc">packages/coding-agent/test/suite/harness.ts · 710行 faux.ts 剧本队列 · 全真 AgentSession 0 Token 驱动</text>
-    <rect x="740" y="20" width="85" height="22" rx="4" fill="#dcfce7"/>
-    <text x="758" y="35" class="time-badge" fill="#166534">~10s / 全量</text>
+  <!-- Tier 3: Harness & Durable -->
+  <g transform="translate(80, 204)">
+    <rect width="840" height="56" rx="8" fill="#ffffff" stroke="#bbf7d0" stroke-width="1.5"/>
+    <rect width="76" height="56" rx="8" fill="#f0fdf4"/>
+    <path d="M 68 0 L 76 0 L 76 56 L 68 56 Z" fill="#f0fdf4"/>
+    <text x="38" y="33" text-anchor="middle" class="tier-tag" fill="#16a34a">Tier 3</text>
+    <text x="90" y="23" class="tier-title">Harness 状态机仿真与 Durable 恢复/五后端一致性 (Integration &amp; Recovery)</text>
+    <text x="90" y="43" class="tier-desc">736 行 faux.ts (流式 partial toolCall) · 280 行 harness.ts · Durable 109 份测试</text>
+    <rect x="734" y="17" width="94" height="22" rx="4" fill="#dcfce7"/>
+    <text x="781" y="32" text-anchor="middle" class="time-badge" fill="#166534">0 Token 离线</text>
   </g>
 
   <!-- Tier 2: Unit & Component -->
-  <g transform="translate(60, 314)" filter="url(#shadow)">
-    <rect width="840" height="62" rx="8" fill="#ffffff" stroke="#bae6fd" stroke-width="1.5"/>
-    <rect width="80" height="62" rx="8" fill="#f0f9ff"/>
-    <path d="M 80 0 L 80 62 L 70 62 L 70 0 Z" fill="#f0f9ff"/>
-    <text x="22" y="36" class="tier-tag" fill="#0284c7">Tier 2</text>
-    <text x="96" y="26" class="tier-title">纯逻辑单测与组件无头字符网格 (Unit &amp; Headless Component)</text>
-    <text x="96" y="48" class="tier-desc">12 个子包由 Vitest 快速编译测试 · packages/tui 独占采用 Node 原生 node:test 引擎 (VirtualTerminal)</text>
-    <rect x="820" y="20" width="85" height="22" rx="4" fill="#e0f2fe"/>
-    <text x="838" y="35" class="time-badge" fill="#0369a1">~1s / 极速</text>
+  <g transform="translate(50, 268)">
+    <rect width="900" height="56" rx="8" fill="#ffffff" stroke="#bae6fd" stroke-width="1.5"/>
+    <rect width="76" height="56" rx="8" fill="#f0f9ff"/>
+    <path d="M 68 0 L 76 0 L 76 56 L 68 56 Z" fill="#f0f9ff"/>
+    <text x="38" y="33" text-anchor="middle" class="tier-tag" fill="#0284c7">Tier 2</text>
+    <text x="90" y="23" class="tier-title">纯逻辑单测与 TUI 无头字符网格 (Unit &amp; Headless Component)</text>
+    <text x="90" y="43" class="tier-desc">12 子包 / 15 份 Vitest 配置 · packages/tui 独占 node:test · Chord/Durable 全套需先 build</text>
+    <rect x="794" y="17" width="94" height="22" rx="4" fill="#e0f2fe"/>
+    <text x="841" y="32" text-anchor="middle" class="time-badge" fill="#0369a1">分轨极速</text>
   </g>
 
   <!-- Tier 1: Static & 9 Gates -->
-  <g transform="translate(20, 387)" filter="url(#shadow)">
-    <rect width="920" height="135" rx="8" fill="#ffffff" stroke="#c7d2fe" stroke-width="1.5"/>
-    <rect width="80" height="135" rx="8" fill="#eef2ff"/>
-    <path d="M 80 0 L 80 135 L 70 135 L 70 0 Z" fill="#eef2ff"/>
-    <text x="22" y="72" class="tier-tag" fill="#4f46e5">Tier 1</text>
-    <text x="96" y="25" class="tier-title">静态编译与九重工程守卫门禁 (Static &amp; Engineering Gate: npm run check)</text>
-    <text x="96" y="44" class="tier-desc">提交与合并的绝对阻断线：零 errors, 零 warnings, 零 infos · 涵盖 AST 语法、依赖拓扑与模块图预算</text>
-    
-    <!-- 9 Sub-gates Grid -->
-    <g transform="translate(96, 56)">
-      <rect x="0" y="0" width="250" height="22" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
-      <text x="8" y="15" class="text-code">1. Biome 严格格式与 Lint 检查</text>
+  <g transform="translate(24, 332)">
+    <rect width="952" height="156" rx="8" fill="#ffffff" stroke="#c7d2fe" stroke-width="1.5"/>
+    <rect width="76" height="156" rx="8" fill="#eef2ff"/>
+    <path d="M 68 0 L 76 0 L 76 156 L 68 156 Z" fill="#eef2ff"/>
+    <text x="38" y="83" text-anchor="middle" class="tier-tag" fill="#4f46e5">Tier 1</text>
+    <text x="90" y="23" class="tier-title">九步静态类型与工程守卫门禁 (Static &amp; Engineering Gate: npm run check)</text>
+    <text x="90" y="42" class="tier-desc">提交必过阻断线：零 error / warning / info（注：npm-audit.mjs 在每日 npm-audit.yml，不在此链）</text>
+    <rect x="846" y="15" width="94" height="22" rx="4" fill="#e0e7ff"/>
+    <text x="893" y="30" text-anchor="middle" class="time-badge" fill="#3730a3">~3-5s 必跑</text>
 
-      <rect x="260" y="0" width="250" height="22" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
-      <text x="268" y="15" class="text-code">2. check-pinned-deps 固定外部版本</text>
+    <!-- 9 Real Sub-gates Grid (exact package.json order) -->
+    <g transform="translate(90, 54)">
+      <rect x="0" y="0" width="272" height="26" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
+      <text x="8" y="17" class="text-code">1. biome-check.mjs --write 格式与 Lint</text>
 
-      <rect x="520" y="0" width="280" height="22" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
-      <text x="528" y="15" class="text-code">3. check-runtime-deps AST 幽灵依赖(#9132)</text>
+      <rect x="282" y="0" width="272" height="26" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
+      <text x="290" y="17" class="text-code">2. check:pinned-deps 锁定外部版本</text>
 
-      <rect x="0" y="26" width="250" height="22" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
-      <text x="8" y="41" class="text-code">4. check-entry-graphs 模块图预算</text>
+      <rect x="564" y="0" width="286" height="26" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
+      <text x="572" y="17" class="text-code">3. check:runtime-deps AST 幽灵依赖</text>
 
-      <rect x="260" y="26" width="250" height="22" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
-      <text x="268" y="41" class="text-code">5. check-ts-imports 相对路径合法性</text>
+      <rect x="0" y="32" width="272" height="26" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
+      <text x="8" y="49" class="text-code">4. check:ts-imports 相对导入合法性</text>
 
-      <rect x="520" y="26" width="280" height="22" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
-      <text x="528" y="41" class="text-code">6. check:install-lock 安装锁+脚本审计</text>
+      <rect x="282" y="32" width="272" height="26" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
+      <text x="290" y="49" class="text-code">5. check:entry-graphs 5包/12入口预算</text>
 
-      <rect x="0" y="52" width="250" height="22" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
-      <text x="8" y="67" class="text-code">7. npm-audit.mjs 显式豁免(CI)</text>
+      <rect x="564" y="32" width="286" height="26" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
+      <text x="572" y="49" class="text-code">6. check:install-lock 安装锁(protobufjs)</text>
 
-      <rect x="260" y="52" width="250" height="22" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
-      <text x="268" y="67" class="text-code">8. tsc --noEmit 擦除语法与无 any</text>
+      <rect x="0" y="64" width="272" height="26" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
+      <text x="8" y="81" class="text-code">7. tsc --noEmit 擦除语法与无 any</text>
 
-      <rect x="520" y="52" width="280" height="22" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
-      <text x="528" y="67" class="text-code">9. check-browser-smoke esbuild 跨端冒烟</text>
+      <rect x="282" y="64" width="272" height="26" rx="4" fill="#eef2ff" stroke="#a5b4fc"/>
+      <text x="290" y="81" class="text-code" fill="#3730a3">8. tsc -p examples/tsconfig.json 示例</text>
+
+      <rect x="564" y="64" width="286" height="26" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
+      <text x="572" y="81" class="text-code">9. check:browser-smoke esbuild 冒烟</text>
     </g>
-
-    <rect x="820" y="20" width="85" height="22" rx="4" fill="#e0e7ff"/>
-    <text x="838" y="35" class="time-badge" fill="#3730a3">~3s / 必跑</text>
   </g>
+
+  <!-- Bottom Panels: CI 8-Job Matrix & Out-of-root App Lanes -->
+  <g transform="translate(24, 502)">
+    <!-- Left: CI Matrix & Out-of-band Gates -->
+    <rect x="0" y="0" width="468" height="122" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <rect x="0" y="0" width="468" height="32" rx="8" fill="#f1f5f9"/>
+    <path d="M 0 24 L 468 24 L 468 32 L 0 32 Z" fill="#f1f5f9"/>
+    <text x="14" y="21" class="panel-title" fill="#1e293b">CI 并行矩阵 (ci.yml) 与链外安全守卫</text>
+    <text x="14" y="51" class="panel-line">• test 8-job 矩阵: [ubuntu-latest, macos-latest] × 4 分片</text>
+    <text x="14" y="71" class="panel-line">• scripts/test-suite.sh: coding-agent | durable | chord | other</text>
+    <text x="14" y="91" class="panel-line">• macOS 统一经 ./test.sh 运行 (隔离 home + 深层 TMPDIR)</text>
+    <text x="14" y="111" class="panel-line">• 链外: 每日 npm-audit.yml (漏洞+签名) · check:released-changelogs</text>
+
+    <!-- Right: Apps Independent Lanes -->
+    <rect x="484" y="0" width="468" height="122" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <rect x="484" y="0" width="468" height="32" rx="8" fill="#f1f5f9"/>
+    <path d="M 484 24 L 952 24 L 952 32 L 484 32 Z" fill="#f1f5f9"/>
+    <text x="498" y="21" class="panel-title" fill="#1e293b">根 check / test.sh 之外的独立车道 (apps/ &amp; env)</text>
+    <text x="498" y="51" class="panel-line">• apps/p2: 独立 check / npm test (node:test, TUI Node 26)</text>
+    <text x="498" y="71" class="panel-line">• apps/p4: check / check:doc-imports / node:test (Node >=26.3.1)</text>
+    <text x="498" y="91" class="panel-line">• apps/p4 特色: Chromium 浏览器测试 + 24 份 mutations.ts 变异检</text>
+    <text x="498" y="111" class="panel-line">• 跨 OS 环境矩阵: env.yml (5 OS + 6 OS release-daemons 实测)</text>
+  </g>
+
+  <!-- Footer -->
+  <text x="24" y="646" class="footer">来源（tag v1.10.0）：package.json；.github/workflows/{ci,npm-audit,env,p4-mac}.yml；scripts/test-suite.sh；apps/p4/docs/testing.md。</text>
 </svg>

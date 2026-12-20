@@ -28,7 +28,7 @@
 ## 锚点
 
 - `6_prompt_templates.md`（prompt template 设计的完整分析）
-- `_faq_on_digested/07/02_scenario_playbook.md` A4（第二遍就沉淀的社区经验）
+- `_faq_on_digested/07_pi_usage_scenarios/02_scenario_playbook.md` A4（第二遍就沉淀的社区经验）
 
 ## 最小例证
 

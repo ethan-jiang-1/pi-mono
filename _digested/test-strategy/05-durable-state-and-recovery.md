@@ -1,95 +1,143 @@
 # 05 — 持久化事件流与状态机恢复测试：packages/durable 的断电与故障自愈验证
 
 > **源码锚点**：
-> - 核心持久化与状态机测试套件：`packages/durable/test/`（50+ 测试文件）
-> - 跨后端通用一致性测试集：`packages/durable/src/testing/storage-conformance.ts`（1,682 行参数化套件；v1.0.3 时为 1,583）
-> - 跨环境一致性测试集：`packages/durable/src/testing/env-conformance.ts`（633 行参数化套件；v1.0.3 时为 473（511 是同步起点 `98d2e1947` 的值，非 tag v1.0.3））
-> - 灾难恢复测试：`harness-generation-recovery.test.ts`、`harness-tools-recovery.test.ts`、`harness-tasks-recovery.test.ts`
-> - 巨型压缩与分叉测试：`harness-compaction.test.ts`（近 10 万字节）、`session-forks.test.ts`
+> - 核心持久化与状态机测试套件：`packages/durable/test/`（**109** 份 `.test.ts` 文件）
+> - 跨后端通用一致性套件：`packages/durable/src/testing/storage-conformance.ts`（**2,045** 行，覆盖 **5** 个存储后端）
+> - 跨环境通用一致性套件：`packages/durable/src/testing/env-conformance.ts`（633 行）
+> - 多形态运行入口：`packages/durable/package.json`（常规 Vitest → 零保留复测 → `npm run test:store` → `npm run test:workers`）
+> - 灾难恢复与压缩核心测试：`harness-generation-recovery.test.ts`、`harness-tools-recovery.test.ts`、`harness-tasks-recovery.test.ts`、`harness-blocked.test.ts`、`harness-compaction.test.ts`
 
 ---
 
-## 一、架构背景：v1.0.0 的核心持久层接盘者
+## 一、架构背景：持久层与故障自愈测试的责任边界
 
-在 Pi `v1.0.0` 的架构大重构中，`packages/agent` 被彻底收缩为最小核（仅保留 Agent 循环与类型），而整个系统的**会话持久化、任务图（Task Graph）、异步收件箱（Inbox）与故障自愈能力，全部转移到了 `packages/durable`**。
+在 Pi 的分层架构中，`packages/agent` 保持为极简循环核，而**会话持久化、任务图（Task Graph）、异步收件箱（Inbox）、可挂起工具、信号/门控与崩溃恢复全部集中在 `packages/durable`**。
 
-对于一个面向生产环境的 Coding Agent，最大的技术挑战不是在内存里跑完一次任务，而是**面对突发灾难时的韧性（Resilience）**：
-- 如果 Agent 正在流式生成长篇代码时进程被 `kill -9`，下次启动能否无损恢复？
-- 如果长任务执行到第 8 步时宿主机断电，任务图是整体崩溃还是能断点续传？
-- 当会话发生激进的历史压缩（Compaction）或者分支回滚（Fork）时，底层存储是产生脏数据还是保持强一致性？
+面向生产环境的 Agent 面临的真正难题不是内存跑完一次 Happy Path，而是突发中断时的状态一致性：
+- 流式生成或工具调用中途进程被 `kill -9`，重新打开存储后如何避免悬空任务或重复写入？
+- 任务在循环崩溃（crash-loop）中如何有界终止而不是无限卡死会话？
+- 长等待（外部审批、Webhook、子 Agent、定时唤醒）与延迟刷盘如何在不丢状态的前提下降低存储写入放大？
+- 同一套状态机跑在 Memory、JSONL、SQLite、IndexedDB 与 Chord `StoreStorage` 五种后端上，如何证明语义完全等价？
 
-`packages/durable/test/` 构筑了一套被称为**“故障注入与自愈断言（Chaos & Recovery Assertions）”**的测试体系。
+`packages/durable/test/`（共 **109** 份 `.test.ts`）连同 `test-workers/` 构成了一套覆盖断电、故障注入、压缩分叉与多后端等价性的测试体系。完整 `npm test` 依次运行四道关卡：
+1. 默认 `vitest --run`（`packages/durable/vitest.config.ts`，超时 120 秒）；
+2. `PI_DURABLE_DOCUMENT_RETENTION_MS=0 vitest --run`（零文档保留期复测，确保逻辑不隐式依赖未清理文档缓存）；
+3. `npm run test:store`（`packages/durable/vitest.store.config.ts`，把 25 份完整 Harness 测试的 SQLite 存储入口替换为 `StoreStorage` 原样复跑）；
+4. `npm run test:workers`（`packages/durable/test-workers/vitest.config.ts`，在 Cloudflare `workerd` 中验证 Durable Object 唤醒与驱逐恢复）。
 
 ---
 
-## 二、恢复测试：重开而不是「续传」
+## 二、恢复测试：重开 Reconcile 与有界终态
 
-`packages/durable/test/` 里有三个 `-recovery.test.ts`，模拟进程在关键处被截断：
+`packages/durable/test/` 中的恢复套件通过代理拦截或直接截断存储，模拟进程在任意关键点崩溃：
 
 ```
 [正常执行]
-   │ 写入 commit（entry / task / document）/ 调工具 / 生成中
-   ▼ 模拟 SIGKILL / 抛错 / 关掉 storage
+   │ 写入 commit（entry / task / document）/ 调工具 / 流式生成中
+   ▼ 模拟进程崩溃（挂死 storage 代理或直接丢弃实例，不执行 close）
 [丢弃进程内状态]
-   │ 重新 Harness.open(同一 storage)
-   ▼ open 时 reconcile：running -> pending，重建 abort/finalize 持有
-[整段任务重跑：从 checkpoint 决定从哪里继续]
+   │ 重新 Harness.open(同一 storage, ...)
+   ▼ open 触发 TaskScheduler.open() reconcile：running -> pending，重建 abort/finalize 持有
+[按 checkpoint 重跑，或对超限崩溃循环任务直接进入终态]
 ```
 
-**关键口径（v1.4.0 复核）**：**没有 `harness.recover()` 这个公开 API**。恢复 = 重新 `Harness.open(storage, …)`（`harness/harness.ts:540-575`，内部是 `TaskScheduler.open()` 的 reconcile，`scheduler.ts:374`）+ 需要时 `resume()`。恢复语义也不是「把半截生成转成错误事件 + resume handle」，而是**整段任务重跑**：checkpoint 让 phase 函数自己决定从哪里继续（见 [4.1](../agent/04-Harness/4.1_AgentHarness.md)）。这一点自 1.0.0 起成立，v1.4.0 的 `sleeping` 只是让「等待」也能跨重启。
+**关键语义**：`packages/durable` **没有 `harness.recover()` 公开 API**。恢复即重新 `Harness.open(storage, ...)`（内部由 `TaskScheduler.open()` 完成 reconcile）并在需要时调用 `resume()`。恢复也不是把半截响应拼回去“续传”，而是基于落盘 checkpoint 重新调度任务，由各 phase 函数决定如何推进（见 [4.1_AgentHarness.md](../agent/04-Harness/4.1_AgentHarness.md)）。
 
-### 1. 生成中断恢复（`harness-generation-recovery.test.ts`）
-- **模拟**：流式生成到一半进程消失（或 storage 在生成中关闭）。
-- **断言**：重开后会话不会永久卡在「等待响应」；未提交的部分不进入事实层；任务按 checkpoint 重跑，已提交的 entry 不被重复追加。
+### 1. 三类基础崩溃恢复
 
-### 2. 工具执行崩溃恢复（`harness-tools-recovery.test.ts`）
-- **模拟**：工具调用返回前子进程/宿主退出。
-- **断言**：tool call 与结果不会留下悬空引用；非 replay-safe 的调用按 `abandonOnRestart` 处理（连同它拥有的工作一起 abort，reason `restart`）；嵌套调用走 `NestedCallDoc` 的重放策略。
+- **生成中断恢复（`harness-generation-recovery.test.ts`）**：
+  流式生成中途宿主崩溃时，重开后不再盲目重发在途请求——该次尝试按 `settings.retry` 计一次失败，已落盘的 partial 转为 aborted entry，下一次重试走退避等待（`pi.live.generation.retry`），重试耗尽则以 `pi.live.runFailure`（`reason: "interrupted"`）收敛；延迟轮询（deferred poll）在途中断则继续轮询原句柄而非重复提交。正常 `close()` 不消耗重试额度。
+- **工具执行崩溃恢复（`harness-tools-recovery.test.ts`）**：
+  工具返回前崩溃不会留下悬空 tool call；非 replay-safe 工具按 `abandonOnRestart` 级联中止（`reason: "restart"`），而**已进入挂起态（`ToolPark`）或尚未启动的调用在重启后会保留其 `abandonOnRestart` 子任务**；嵌套调用遵循 `NestedCallDoc` 重放语义。
+- **任务拓扑图恢复（`harness-tasks-recovery.test.ts`）**：
+  DAG 执行中途崩溃后，任务图完全从持久化 commit 重建，已完成节点结果保留、等待依赖保持合法状态。
 
-### 3. 任务拓扑图故障恢复（`harness-tasks-recovery.test.ts`）
-- **模拟**：DAG 执行到中途崩溃。
-- **断言**：依赖节点处于合规的挂起/等待状态；task graph 从 commit publication 重建，而不是从内存猜；已完成节点的输出仍在存储里（与具体后端无关——conformance 对四个后端跑同一套断言）。
+### 2. Crash-Loop 有界终止（`harness-blocked.test.ts`，回归 `#11139`）
 
-### 4. v1.4.0 新增的恢复面
+在早期的设计中，连续崩溃的任务曾被挂起（park）等待外部干预；现行实现已彻底移除人工 park/重试路径（无 `retryTask` 方法，也不再产生 `task_parked` 报告），改为**达到 `settings.restartLimit` 后明确终态收敛**：
 
-| 测试 | 覆盖 |
-|---|---|
-| `harness-sleep.test.ts` | `sleeping` 跨重启存活、到点从 checkpoint 继续、不持 invocation |
-| `harness-blocked.test.ts` | crash-loop guard：`restarts` 计数、park、`restart_limit`、`retryTask` |
-| `harness-telemetry.test.ts` | `DURABLE_TELEMETRY_SCHEMA`：submit/phase span、内容不含 payload、错误截断 |
-| `harness-reports.test.ts` | `onReport(error, info)` 的 `ReportInfo` 分类 |
-| `indexeddb-storage.test.ts` | 第四后端接同一套 storage conformance |
-| `test-workers/wake.test.ts` | Cloudflare DO：alarm 唤醒 + 驱逐后 `wake()` 报告 |
+| 任务类型 | 连续崩溃达 `restartLimit` 后的确定性终态 | 宿主上报事件 |
+|---|---|---|
+| 扩展自定义任务 | `outcome: { status: "faulted", error: { detail: { reason: "restart_limit" } } }` | `onReport`: `task_faulted`（`reason: "restart_limit"`） |
+| 工具调用任务（`pi.tool`） | 产出含诊断码 `restart_limit` 的错误结果，任务以 `{ reason: "restart_limit" }` 失败 | `onReport`: `task_interrupted` |
+| 生成任务（`pi.generation`） | 结束本轮 run，写入 `pi.live.runFailure`（`reason: "restart_limit"`），输入结算 `unanswered` | `onReport`: `task_interrupted` |
+| 压缩任务（`pi.compaction`） | 失败并写入 `pi.live.compactionFailure` | `onReport`: `task_interrupted` |
 
-## 三、解密 harness-compaction.test.ts：近 100KB 的状态压缩断言
-
-在长周期的编程任务中，会话历史动辄达到数万 Token，必须通过上下文压缩（Compaction）把旧轮次折叠。压缩以 `pi.compaction` entry 落盘；`ContextEdit[]` 只是 `EntryRecord.edits` 的字段类型，不存在 `ContextEditEntry` 这种条目。
-
-`harness-compaction.test.ts` 单个文件代码量接近 10 万字节，是全仓库最庞大的单测试文件之一。它测试的核心不变量包括：
-
-1. **引用的因果一致性（Causal Consistency）**：
-   压缩算法折叠了前 10 轮对话，但如果第 12 轮的代码修改依赖了第 2 轮中声明的路径，压缩后的摘要必须精准保留该路径的语义锚点；
-2. **多分支分叉压缩（Forked Branch Compaction）**：
-   当用户在会话树的节点 A 分叉出分支 1 和分支 2 时，分支 1 的压缩**绝对不能污染或影响分支 2 的回放视图**；
-3. **跨存储引擎等价性（Cross-Backend Parity 与 storage-conformance.ts）**：
-   `packages/durable` 有四个存储后端：
-   - `sqlite`（ACID 事务与磁盘恢复；v1.4.0 驱动在 `@earendil-works/chord/sqlite`）
-   - `jsonl`（纯文本追加 + sidecar，易审计）
-   - `memory`（纯内存，测试与参考语义）
-   - `indexeddb`（v1.4.0 新增，浏览器）
-   参数化套件 `packages/durable/src/testing/storage-conformance.ts`（1,682 行）对每个后端跑完全相同的状态机断言——durable 不预设哪个后端是「生产默认」，选型由宿主决定。
-
-### 第二条 conformance 线：执行环境（env-conformance.ts，v1.0.3 起）
-
-v1.0.3 把同一套"参数化一致性套件"模式从存储层复制到了**执行环境层**：`packages/durable/src/testing/env-conformance.ts`（633 行；v1.0.3 时为 473，v1.1.0 为 511）经 `registerEnvConformance`（`src/testing/runner.ts:28`）把任意 `ExecutionEnv` 实现接入同一套断言，覆盖面正是本轮接口扩张的能力：argv exec（数组命令直接 spawn、不经 shell）、输出窗口（`window`/`skipped` 的省略量语义）、以及体量最大的 watch 双模式案例（native/polling，缺失文件创建/替换/删除、父目录改名重建、exclude、close 幂等；watch 案例超时放宽到 30 秒以覆盖轮询延迟，`env-conformance.ts:124`，`watchCase` 统一给 30_000ms）。
-
-这条线的第一个外部消费者是新包 `pi-env`（SSH 远程执行环境，**v1.2.0 起在 release 内**）：其 `RemoteExecutionEnv` 与本机 `NodeExecutionEnv` 跑**同一套** env-conformance 断言（`packages/env/test/conformance.test.ts:17` 直接调用 `registerEnvConformance`），配合 differential 测试（随机操作序列逐结果对比两个环境）锁定"远程结果 == 本机直跑"的语义等价合同。CI 上由 `.github/workflows/env.yml` 跨 5 OS 矩阵驱动——一致性套件从"跨存储后端"扩展到了"跨机器、跨操作系统"。
+关键边界断言：
+- 正常 `harness.close()` 停掉的任务**不计入 `restarts`**，重开后可正常完成；
+- 即使在 `abort` 处理器中连续崩溃达 `restartLimit`，任务也会进入 `faulted` 终态，不会把会话锁死；
+- 若需重试失败工作，由调用方显式重新提交输入、重新触发 `compact()` 或新建任务（或在下次预留前调高 `restartLimit`）。
 
 ---
 
-## 四、对 Coding Agent 研发的架构启示
+## 三、演进验证面：批提交、可挂起工具、存储升级与 Pending Namespaces
 
-1. **必须设计“面对自身崩溃”的测试用例**：
-   传统测试往往只测“Happy Path”，但 Agentic 系统拥有外部进程、长耗时 I/O 和流式状态，**进程崩溃是常态而非特例**。`harness-*-recovery` 证明：只有把故障恢复写入常规测试用例，系统才具备工业级的生产可用度；
-2. **以不可变事件日志作为真理源**：
-   状态机不应该保存在脆弱的内存对象中。所有状态的流转必须体现为只读事件的追加（Append-Only Event Sourcing），任何时刻只要重放日志，就能确定性地复原出最新状态。
+围绕 Durable 在生产并发与长任务场景的演进，测试套件新增了四组核心验证面：
+
+### 1. Group Commit 与延迟进度持久化（v1.5）
+
+- **测试文件**：`harness-group-commit.test.ts`、`harness-deferred-progress.test.ts`、`harness-live-deltas.test.ts`、`harness-view.test.ts`
+- **验证不变量**：
+  - `Storage.commit(batches, receive, context)` 将多个原子批次合并为一次存储事务或追加；任一批被 Durable 规则拒绝时返回 tagged `CommitResult`（`{ kind: "refused", stored, refused }`），前缀已接收批次保留且 `receive(index, seq)` 在 resolve 前同步有序回调；驱动或 I/O 异常则整批拒绝回滚。
+  - 流式部分回答与运行中工具输出走延迟持久化（`PROGRESS_COMMIT`，受 `settings.progress.persistWithinMs` 控制，默认 1000 ms）：`watchDoc()` / `Conversation.watch()` 实时收到增量，但底层 `Storage` 合并到下一次触碰 `pi.live` 的提交或截止时间一并落盘，大幅削减 SQLite 事务与磁盘写放大。崩溃测试模拟任意时刻切断存储，断言最多丢失最后约 1 秒未刷盘流式内容，且在首次落盘前崩溃不留残缺 aborted entry。
+  - 渲染与观察全面切换为状态驱动的带窗 `Conversation.watch(context, window?)`（默认窗口 `min: 50`、`max: 100`，带 `before` 游标）与 `ConversationTranscript`（事件流旧接口 `watchEvents()` 已移除）。
+
+### 2. 可挂起工具（`ToolPark`）、Signals 与 Gates 恢复（v1.6）
+
+- **测试文件**：`harness-tool-parks.test.ts`、`harness-signals.test.ts`、`harness-tool-gates.test.ts`、`harness-park-children.test.ts`、`harness-hook-tasks.test.ts`、`harness-sleep.test.ts`
+- **验证不变量**：
+  - **Signals（`defineSignal`）**：外部通过 `harness.signal(taskId, token, key, value, context)` 或 `tx.signal()` 投递带 schema 的 JSON 信号，返回 `delivered`/`duplicate`/`invalid`/`closed`/`not_found`；先于 sleep 到达的信号会留在任务内并在进入 sleep 时立即唤醒；`readSignal()` 返回 tagged `SignalState`（`{ kind: "value", value }` 或 `{ kind: "expired" }`）。
+  - **可挂起工具（`ToolPark`）**：工具 `execute()` 可返回 tagged park `{ kind: "sleep", checkpoint?, until?, signals? }` 或 `{ kind: "wait", checkpoint?, on, policy }`（支持 `policy: "any"`）。挂起期间不占用 invocation，`Harness.wake()` 报告非活跃，跨重启保持挂起并在唤醒后携带 `api.wake` 与 `api.checkpoint` 重新进入 `execute()`；包装器（wrapper）返回非底层工具产出的 park 会被 `parkError()` 判定为 `invalid_park`；被中止时触发 `cancel()` 清理外部副作用。
+  - **审批门控（Gates）与 Hook 派生任务**：`beforeTool` 钩子可返回 sleep 挂起工具调用，每次唤醒、注册表发布或重开都会重新执行完整 `call` 阶段，由当前注册的门控决定放行或拦截；`afterTools` 与 `onYield` 钩子可返回 `{ kind: "tasks", tasks }` 派生子任务以终止或续跑当前轮次；`SubmissionDraft.notify` 可在子会话结算提交中自动向父任务投递 `SubmissionSettled` 信号。
+
+### 3. SQLite Schema v3 与 `FileSystem.flushDir` 目录持久性（v1.8）
+
+- **测试文件**：`sqlite-migrations.test.ts`、`jsonl-storage.test.ts`、`env-node.test.ts`、`store-storage.test.ts`
+- **验证不变量**：
+  - **SQLite Schema v3 与纯文本索引**：`SqliteStorage`（最新 schema 版本 3）将任务 kind、submission requestId、文档 kind/key 等索引列从 JSON 字符串字面量迁移为纯文本，迁移与写入入口均拒绝包含孤立代理项（lone surrogate）或 NUL 字符的非法值；`StoreStorage` 同步迁移其 `tasks`/`submissions` 表并在打开时按需改写旧文档地址。
+  - **目录项落盘（`FileSystem.flushDir`）**：`flushFile` 仅刷文件内容，断电可能保留主日志标记却丢失新建/重命名 sidecar 文件的目录项。`FileSystem` 新增必需方法 `flushDir(path, context)`（POSIX 以 `O_DIRECTORY` 只读打开并 fsync，Windows 写权限打开刷新，对非目录路径返回 `not_directory`，对 FIFO 立即拒绝不阻塞）；`jsonl-storage.test.ts` 通过记录操作序列断言 `fsync: true` 模式下每次新建或回收后首次追加 sidecar 都在写确认标记前调用 `flushDir`。
+
+### 4. `pi.tool` v5 与 Pending Namespaces（v1.10）
+
+- **测试文件**：`codemode.test.ts`、`codemode-describe.test.ts`
+- **验证不变量**：
+  - 扩展可通过 `ToolNamespace.pending` 与 `Extension.namespaces` 声明“工具尚未到达但正在连接”的命名空间（典型场景：连接中的 MCP Server）。
+  - `codemode` 将无工具的 pending 命名空间展示为 connecting，并允许脚本在工具注册前经 `executeTool()` 的 `namespace` 选项调用 `<namespace>__<tool>`；调用在命名空间 pending 期间等待工具到达（最长 1 分钟），注册后即按真实工具名与钩子链执行，超时或命名空间就绪仍无该工具则返回 `tool_unavailable`。对应工具任务版本升至 **`pi.tool` v5**。
+
+---
+
+## 四、压缩、分叉与五后端通用一致性
+
+### 1. 巨型压缩与分叉断言（`harness-compaction.test.ts`）
+
+`packages/durable/test/harness-compaction.test.ts` 体积约 119 KB，是仓库中体量最大的单测文件之一。压缩以 `pi.compaction` entry 落盘（`ContextEdit[]` 是 `EntryRecord.edits` 的字段类型），核心验证：
+- **因果锚点保留**：折叠历史轮次后，后续修改依赖的路径与关键上下文语义不丢失；
+- **分叉隔离（`session-forks.test.ts`）**：分支 1 的压缩绝不污染同一父节点分叉出的分支 2；
+- **每会话压缩配置覆盖**：验证会话级 `configure({ compaction })`（含 `enabled: false` 与 `modelOverrides`）相对 Harness 全局策略的优先级。
+
+### 2. 五后端存储一致性（`storage-conformance.ts`，2,045 行）
+
+`packages/durable/src/testing/storage-conformance.ts` 已扩展至 **2,045 行**，通过 `createStorageConformance()` 与 `registerStorageConformance()`（见 `packages/durable/src/testing/runner.ts`）对全部 **5 个存储后端**执行同一套参数化断言（含 `checkReceipts` 代理校验 `Storage.commit` 批提交回执契约与跨重开验证）：
+
+| 存储后端 | 接入测试文件 | 典型定位 |
+|---|---|---|
+| `MemoryStorage` | `memory-storage.test.ts` | 纯内存参考实现与高速单测 |
+| `JsonlStorage` | `jsonl-storage.test.ts` | 追加日志 + sidecar，含 `{ readOnly: true }` 与 `flushDir` 断电恢复 |
+| `SqliteStorage` | `sqlite-storage.test.ts`、`sqlite-cloudflare.test.ts` | Node 与 Cloudflare Durable Object SQLite（驱动在 `@earendil-works/chord/sqlite`，schema v3） |
+| `IndexedDbStorage` | `indexeddb-storage.test.ts` | 浏览器端持久化后端（`fake-indexeddb` 驱动） |
+| **`StoreStorage`** | `store-storage.test.ts` + **`npm run test:store`（`vitest.store.config.ts`）** | 构建在 Chord Store 之上的第 5 后端，除跑满 2,045 行一致性套件外，还经 alias 替换复跑 25 份完整 Harness 套件 |
+
+### 3. 执行环境一致性（`env-conformance.ts`，633 行）
+
+`packages/durable/src/testing/env-conformance.ts`（633 行）通过 `registerEnvConformance()` 把参数化一致性模式复制到 `ExecutionEnv` 层，覆盖 argv exec、输出截断窗口（`window`/`skipped`）、`flushDir` 与双模式文件监听（native/polling，`watchCase` 超时放宽至 30 秒）。
+
+外部包 `packages/env`（SSH 远程执行环境）的 `packages/env/test/conformance.test.ts` 直接调用 `registerEnvConformance()`，使 `RemoteExecutionEnv` 与本机 `NodeExecutionEnv` 跑同一套断言，并辅以随机操作序列的 differential 对比测试；CI 由 `.github/workflows/env.yml` 跨 5 种 OS 矩阵与 6 种 OS release daemon 持续验证“远端执行 == 本机直跑”。
+
+---
+
+## 五、对 Coding Agent 研发的架构启示
+
+1. **把崩溃、挂起与重开写进日常单测**：
+   进程中断、工具长时间等待外部审批、MCP 延迟连接都是 Agent 生产常态。通过代理挂死存储与时间推进把这些路径压缩到毫秒级单测，才能在重构时保住状态机不变量。
+2. **用参数化一致性套件锁住多后端与多环境等价性**：
+   当系统同时支持 5 种存储后端与本机/远端多种 OS 执行环境时，只有共享同一份 conformance 套件（加 `vitest.store.config.ts` 这类无改动复跑机制），才能避免新后端悄悄漂移出隐蔽差异。

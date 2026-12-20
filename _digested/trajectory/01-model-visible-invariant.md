@@ -10,7 +10,7 @@
 
 ## 机制链：从写入到求值
 
-沿一次真实请求走一遍（行号见文末锚点表）：
+沿一次真实请求走一遍（符号入口见文末锚点表）：
 
 ```
 prompt sections + tools
@@ -36,7 +36,7 @@ convertToLlm() → Provider 请求（before_provider_request 是最后一站）
 
 ### 1. 写入：差量落盘，不存全量
 
-首轮请求持久化一条**完整的** system message（全部 prompt sections + 全部工具声明）；此后每次变化只落**差量**——`sections` 按名 patch（`null` 删除），`toolsAdded`/`toolsRemoved` 列增删（[session-format.md](../../packages/coding-agent/docs/session-format.md)）。旧格式会话没有 leading system message 的，首个请求把当前 prompt 作为后置 system message 补进轨迹，重放方式相同。
+首轮请求持久化一条**完整的** system message（全部 prompt sections——包括随切换模型自动更新的 `<model>` section——加全部工具声明）；此后每次变化只落**差量**——`sections` 按名 patch（`null` 删除），`toolsAdded`/`toolsRemoved` 列增删（[session-format.md](../../packages/coding-agent/docs/session-format.md)）。旧格式会话没有 leading system message 的，首个请求把当前 prompt 作为后置 system message 补进轨迹，重放方式相同。
 
 ### 2. 求值：唯一的求值入口在 packages/ai
 
@@ -78,5 +78,5 @@ convertToLlm() → Provider 请求（before_provider_request 是最后一站）
 | resume 装配 | `packages/coding-agent/src/core/sdk.ts`（initialState.messages / buildSessionContext） |
 | 运行时对齐 | `packages/coding-agent/src/core/agent-session.ts`（_refreshFinalizedContext） |
 | 压缩携带 checkpoint | `packages/coding-agent/src/core/compaction/compaction.ts`（compaction entry 的 checkpoint）；session-format.md compaction 节 |
-| round-trip 合同测试 | `packages/coding-agent/test/system-prompt-updates.test.ts:276-302` |
+| round-trip 合同测试 | `packages/coding-agent/test/system-prompt-updates.test.ts`（`keeps tool declarations stable across a session JSON round-trip`） |
 | 请求局部变换与流事件边界 | `packages/coding-agent/docs/extensions.md`（Events and concurrency） |

@@ -64,7 +64,7 @@
 | + 10 个全局 skill | 6-7k（只有 `<available_skills>` 目录增长） | 重度用户 |
 | + 20 个全局 skill（`skills` 数组引用） | 8-10k（skill 目录描述有 token 成本） | 全量复用 Claude Code 技能 |
 
-**关键数字**：裸 pi 约 5.3k token（`_faq_on_digested/07/06_field_usage.md` C3）。每加一条 AGENTS.md 行约 5-10 token。每个 skill 在目录里增加 ~30-50 token（name + description）。层 2 和层 3 的 prompt/extension 只在调用时才有额外 token 成本。
+**关键数字**：裸 pi 约 5.3k token（`_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md` C3）。每加一条 AGENTS.md 行约 5-10 token。每个 skill 在目录里增加 ~30-50 token（name + description）。层 2 和层 3 的 prompt/extension 只在调用时才有额外 token 成本。
 
 ## 各层的详细文件
 

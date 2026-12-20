@@ -15,22 +15,28 @@ node _digested/_evidence/tools/render-evidence.mjs --corpus <语料目录>
 
 仓库把质量规则写成一条 npm run check 链：biome、依赖、类型、入口图、install-lock 与 browser smoke
 
-- [`package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/package.json) — text: `"build:native:win32": "npm --prefix packages/tui run build:native:win32", "check": "node scripts/biome-check.mjs --write`，提示行 20
+- [`package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/package.json) — text: `"check": "node scripts/biome-check.mjs --write && npm run check:pinned-deps && npm run check:runtime-deps`，提示行 20
 
   ```text
-  "check": "node scripts/biome-check.mjs --write && npm run check:pinned-deps && npm run check:runtime-deps && npm run check:ts-imports && npm run check:entry-graphs && npm run check:install-lock:coding-agent && tsc --noEmit && tsc --noEmit -p packages/coding-agent/examples/tsconfig.json && npm run check:browser-smoke"
+  "check": "node scripts/biome-check.mjs --write && npm run check:pinned-deps && npm run check:runtime-deps && npm run check:ts-imports && npm run check:entry-graphs && npm run check:install-lock:coding-agent && tsc --noEmit && tsc --noEmit -p packages/coding-agent/examples/tsconfig.json && npm run check:browser-smoke",
   ```
 
 核验：`v1.10.0`
 
 ### E002
 
-根 tsconfig 的 include 覆盖 packages/*/src、test 与 examples，类型检查面与仓库结构一致
+根 tsconfig.json 包含 examples 但排除 packages/coding-agent/examples/extensions/**；独立的 packages/coding-agent/examples/tsconfig.json 纳入 ./extensions/**/* 并仅排除 ./extensions/gondolin/**
 
-- [`tsconfig.json`](https://github.com/earendil-works/pi/blob/v1.10.0/tsconfig.json) — text: `"include": ［"scripts/model-catalog-protocol.ts", "scripts/model-catalog-protocol.test.ts", "packages/*/src/**/*", "packa`，提示行 52
+- [`tsconfig.json`](https://github.com/earendil-works/pi/blob/v1.10.0/tsconfig.json) — text: `"packages/coding-agent/examples/**/*", "packages/agent/examples/**/*"］, "exclude": ［"**/dist/**", "packages/coding-agent/examples/extensions/**"`，提示行 79
 
   ```text
-  "include": ["scripts/model-catalog-protocol.ts", "scripts/model-catalog-protocol.test.ts", "packages/*/src/**/*", "packages/*/test/**/*", "packages/ai/catalog/**/*", "packages/durable/test-workers/**/*", "packages/coding-agent/examples/**/*", "packages/agent/examples/**/*"]
+  "include": ["scripts/model-catalog-protocol.ts", "scripts/model-catalog-protocol.test.ts", "packages/*/src/**/*", "packages/*/test/**/*", "packages/ai/catalog/**/*", "packages/durable/test-workers/**/*", "packages/coding-agent/examples/**/*", "packages/agent/examples/**/*"], "exclude": ["**/dist/**", "packages/coding-agent/examples/extensions/**", "packages/coding-agent/test/suite/regressions/8261-subagent-project-trust.test.ts", "packages/coding-agent/test/subagent-extension.test.ts"]
+  ```
+
+- [`packages/coding-agent/examples/tsconfig.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/examples/tsconfig.json) — text: `"include": ［ "./extensions/**/*"`，提示行 207
+
+  ```text
+  "include": [ "./extensions/**/*", "../../*/src/**/*.d.ts", "../test/suite/regressions/8261-subagent-project-trust.test.ts", "../test/subagent-extension.test.ts" ], "exclude": [ "**/node_modules/**", "./extensions/gondolin/**" ]
   ```
 
 核验：`v1.10.0`
@@ -77,12 +83,12 @@ runtime-deps 检查有回归测试，覆盖 workspace 解析与缺依赖导致�
 
 ### E006
 
-session 出错后清空错误态与 steer/follow-up 两条队列，避免残留状态影响下一轮
+Agent.prompt() 在已有活跃运行时抛错，引导调用方使用 steer() 或 followUp() 排队消息
 
-- [`packages/agent/src/agent.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/agent/src/agent.ts) — text: `this._state.errorMessage = undefined; this.clearFollowUpQueue(); this.clearSteeringQueue(); }`，提示行 374
+- [`packages/agent/src/agent.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/agent/src/agent.ts) — text: `"Agent is already processing a prompt. Use steer() or followUp() to queue messages, or wait for completion."`，提示行 385
 
   ```text
-  this._state.errorMessage = undefined; this.clearFollowUpQueue(); this.clearSteeringQueue(); }
+  async prompt(input: string | AgentMessage | AgentMessage[], images?: ImageContent[]): Promise<void> { if (this.activeRun) { throw new Error( "Agent is already processing a prompt. Use steer() or followUp() to queue messages, or wait for completion.", ); }
   ```
 
 核验：`v1.10.0`
@@ -101,12 +107,12 @@ runtime-deps 的负例测试覆盖 dev-only 依赖、副作用 import、混合�
 
 ### E008
 
-仓库提供 profile:tui 与 profile:rpc 脚本用于性能剖析
+根 package.json 定义 test:scripts 运行脚本回归测试，并由 npm test 而非 npm run check 调用
 
-- [`package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/package.json) — text: `"profile:tui": "node scripts/profile-coding-agent-node.mjs --mode tui", "profile:rpc": "node scripts/profile-coding-agen`，提示行 38
+- [`package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/package.json) — text: `"test:scripts": "node --test scripts/*.test.mjs scripts/*.test.ts"`，提示行 41
 
   ```text
-  "profile:tui": "node scripts/profile-coding-agent-node.mjs --mode tui", "profile:rpc": "node scripts/profile-coding-agent-node.mjs --mode rpc",
+  "test": "npm run test:scripts && npm run test --workspace packages --if-present", "test:scripts": "node --test scripts/*.test.mjs scripts/*.test.ts",
   ```
 
 核验：`v1.10.0`
@@ -115,48 +121,54 @@ runtime-deps 的负例测试覆盖 dev-only 依赖、副作用 import、混合�
 
 ### E009
 
-工具可在执行前通过 prepareArguments 调整调用参数
+agent-loop 的 prepareToolCall 将未知工具、参数校验失败与 beforeToolCall 拦截统一转为 isError: true 的即时错误结果
 
-- [`packages/agent/src/agent-loop.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/agent/src/agent-loop.ts) — text: `if (!tool.prepareArguments) { return toolCall; } const preparedArguments = tool.prepareArguments(toolCall.arguments); if (preparedArguments === toolCall.arguments) { return toolCall; } return { ...toolCall, arguments: preparedArguments as Record<string, any>, }; }`，提示行 694
+- [`packages/agent/src/agent-loop.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/agent/src/agent-loop.ts) — text: `const tool = tools.find((t) => t.name === toolCall.name); if (!tool) { return { kind: "immediate", result: createErrorToolResult(`Tool ${toolCall.name} not found`), isError: true, }; }`，提示行 725
 
   ```text
-  if (!tool.prepareArguments) { return toolCall; } const preparedArguments = tool.prepareArguments(toolCall.arguments); if (preparedArguments === toolCall.arguments) { return toolCall; } return { ...toolCall, arguments: preparedArguments as Record<string, any>, }; }
+  const tool = tools.find((t) => t.name === toolCall.name); if (!tool) { return { kind: "immediate", result: createErrorToolResult(`Tool ${toolCall.name} not found`), isError: true, }; } try { const preparedToolCall = prepareToolCallArguments(tool, toolCall); const validatedArgs = validateToolArguments(tool, preparedToolCall); if (config.beforeToolCall) { const beforeResult = await config.beforeToolCall( { assistantMessage, toolCall, args: validatedArgs, context: currentContext, }, signal, ); if (signal?.aborted) { return { kind: "immediate", result: createErrorToolResult("Operation aborted"), isError: true, }; } if (beforeResult?.block) { const result = createErrorToolResult(beforeResult.reason || "Tool execution was blocked"); if (beforeResult.terminate === true) { result.terminate = true; } return { kind: "immediate", result, isError: true, }; } } return { kind: "prepared", toolCall, tool, args: validatedArgs, }; } catch (error) { return { kind: "immediate", result: createErrorToolResult(error instanceof Error ? error.message : String(error)), isError: true, }; } }
   ```
 
 核验：`v1.10.0`
 
 ### E010
 
-循环把 prepareRequest 返回的 thinkingLevel 应用到下一次请求
+低层 agent-loop 在模型响应 stopReason 为 error 或 aborted 时结束本轮并派发 turn_end 与 agent_end
 
-- [`packages/agent/src/agent-loop.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/agent/src/agent-loop.ts) — text: `? undefined : requestUpdate.thinkingLevel, }; } // Stream assistant response const message = await streamAssistantRespon`，提示行 245
+- [`packages/agent/src/agent-loop.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/agent/src/agent-loop.ts) — text: `if (message.stopReason === "error" || message.stopReason === "aborted") {`，提示行 254
 
   ```text
-  ? undefined : requestUpdate.thinkingLevel, }; } // Stream assistant response const message = await streamAssistantResponse(currentContext, config, signal, emit, streamFunction); newMessages.push(message); if (message.stopReason === "error" || message.stopReason === "aborted") { lastCompletedTurn = { message, toolResults: [], context: currentContext, newMessages, }; await config.finishTurn?.(lastCompletedTurn, signal); await emit({ type: "turn_end", message, toolResults: [] }); await emit({ type: "agent_end", messages: newMessages }); return; } // Check for tool calls const toolCalls = message.content.filter((c) => c.type === "toolCall"); const toolResults: ToolResultMessage[] = [];
+  if (message.stopReason === "error" || message.stopReason === "aborted") { lastCompletedTurn = { message, toolResults: [], context: currentContext, newMessages, }; await config.finishTurn?.(lastCompletedTurn, signal); await emit({ type: "turn_end", message, toolResults: [] }); await emit({ type: "agent_end", messages: newMessages }); return; }
   ```
 
 核验：`v1.10.0`
 
 ### E011
 
-分支记录曾增删的工具，被移除的工具保持 inactive
+AgentSession 在低层循环结束后通过 _handlePostAgentRun 处理重试、自动压缩与排队消息续跑
 
-- [`packages/coding-agent/src/core/agent-session.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/agent-session.ts) — text: `// Tools the branch ever added or removed. Removed tools stay inactive.`，提示行 1918
+- [`packages/coding-agent/src/core/agent-session.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/agent-session.ts) — text: `while (!this._agentRunAbortRequested) { if (await this._handlePostAgentRun()) {`，提示行 2031
 
   ```text
-  // Tools the branch ever added or removed. Removed tools stay inactive. const mentioned = new Set( systemMessages .flatMap((message) => [...(message.toolsAdded ?? []), ...(message.toolsRemoved ?? [])]) .map((tool) => tool.name), ); // Extension tools the branch never mentioned were registered after it recorded its loadout, so // they are activated like newly registered tools. Built-in tools follow `defaultTools` instead. const newTools = [...this._toolRegistry.keys()].filter( (name) => !mentioned.has(name) && !this._baseToolDefinitions.has(name) && this._isActivatedOnRegistration(name), ); // The recorded loadout plus the new tools, with `--tools +name`/`-name` applied. const names = applyToolModifiers( [...getCurrentTools(systemMessages).map((tool) => tool.name), ...newTools], modifiers, ); // Recorded tools that are not registered yet, such as MCP tools of servers still connecting, are // activated when they register. Excluded tools never register, so they are not kept pending. this._pendingToolNames = new Set(names.filter((name) => this._isAllowedTool(name))); this._restoredToolNames = new Set( applyToolModifiers( getCurrentTools(systemMessages).map((tool) => tool.name), modifiers, ), );
+  try { await this.agent.prompt(messages); while (!this._agentRunAbortRequested) { if (await this._handlePostAgentRun()) { if (this._agentRunAbortRequested) break; await this.agent.continue(); continue; } if (this._agentRunAbortRequested || !(await this._runBeforeSettleBoundary())) break; if (this._agentRunAbortRequested) break; await this.agent.continue(); }
+  ```
+
+- [`packages/coding-agent/src/core/agent-session.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/agent-session.ts) — text: `private async _handlePostAgentRun(): Promise<boolean> {`，提示行 2110
+
+  ```text
+  private async _handlePostAgentRun(): Promise<boolean> { const message = this._lastAssistantMessage; this._lastAssistantMessage = undefined; if (this._agentRunAbortRequested) { this._finishCancelledRetry(); return false; } if (!message) return this.agent.hasQueuedMessages(); if (this._isRetryableError(message) && (await this._prepareRetry(message))) { if (this._agentRunAbortRequested) this._finishCancelledRetry(); this._failedResponse = message; return !this._agentRunAbortRequested; } if (this._agentRunAbortRequested) { this._finishCancelledRetry(); return false; } if (message.stopReason === "error" && this._retryAttempt > 0) { this._emit({ type: "auto_retry_end", success: false, attempt: this._retryAttempt, finalError: message.errorMessage, }); this._retryAttempt = 0; } if (await this._checkCompaction(message)) { return !this._agentRunAbortRequested; } // The low-level loop drains both queues before agent_end. Messages queued by // agent_end handlers require a fresh run before pre-settlement handlers fire. return !this._agentRunAbortRequested && this.agent.hasQueuedMessages(); }
   ```
 
 核验：`v1.10.0`
 
 ### E012
 
-扩展一经绑定（bindExtensions 置 _extensionsBound），reload 即重发 session_start 并扩资源
+AgentSession._prepareRetry 按 retry 设置计算指数退避延迟、隐藏失败尝试并可中止地等待重试
 
-- [`packages/coding-agent/src/core/agent-session.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/agent-session.ts) — text: `if (this._extensionsBound) {`，提示行 3867
+- [`packages/coding-agent/src/core/agent-session.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/agent-session.ts) — text: `private async _prepareRetry(message: AssistantMessage): Promise<boolean> {`，提示行 4012
 
   ```text
-  if (this._extensionsBound) { await options?.beforeSessionStart?.(); await this._extensionRunner.emit({ type: "session_start", reason: "reload" }); this._extensionRunner.reportUnhandledMcpServers(); await this.extendResourcesFromExtensions("reload"); } }
+  private async _prepareRetry(message: AssistantMessage): Promise<boolean> { const settings = this.settingsManager.getRetrySettings(); if (!settings.enabled) { return false; } this._retryAttempt++; if (this._retryAttempt > settings.maxRetries) { // Preserve the completed attempt count so post-run handling can emit the final failure. this._retryAttempt--; return false; } const delayMs = retryDelayMs(settings, this._retryAttempt); this._emit({ type: "auto_retry_start", attempt: this._retryAttempt, maxAttempts: settings.maxRetries, delayMs, errorMessage: message.errorMessage || "Unknown error", }); // Keep the failed attempt in raw history while durably omitting it from model projection. this._omitRecoveryAttempt(message); // Wait with exponential backoff (abortable) this._retryAbortController = new AbortController(); try { await sleep(delayMs, this._retryAbortController.signal); } catch { // Aborted during sleep - emit end event so UI can clean up this._finishCancelledRetry(); return false; } finally { this._retryAbortController = undefined; } return true; }
   ```
 
 核验：`v1.10.0`
@@ -203,7 +215,7 @@ resume 时 SDK 把 buildSessionContext 折叠出的消息灌入 Agent 的 initia
 
 会话在边界提交与压缩时把 agent.state.messages 与投影重新对齐
 
-- [`packages/coding-agent/src/core/agent-session.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/agent-session.ts) — text: `private _refreshFinalizedContext(): void { const projection = this.sessionManager.buildSessionProjection(); for (const e`，提示行 938
+- [`packages/coding-agent/src/core/agent-session.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/agent-session.ts) — text: `private _refreshFinalizedContext(): void { const projection = this.sessionManager.buildSessionProjection(); for (const e`，提示行 1026
 
   ```text
   private _refreshFinalizedContext(): void { const projection = this.sessionManager.buildSessionProjection(); for (const entry of projection.entries) { for (const message of entry.messages) this._entryIdsByMessage.set(message, entry.sourceEntry.id); } this.agent.state.messages = projection.messages; }
@@ -215,7 +227,7 @@ resume 时 SDK 把 buildSessionContext 折叠出的消息灌入 Agent 的 initia
 
 round-trip 测试断言 session JSON 往返后工具声明不变
 
-- [`packages/coding-agent/test/system-prompt-updates.test.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/test/system-prompt-updates.test.ts) — text: `test("keeps tool declarations stable across a session JSON round-trip", async () => { const executableTool: AgentTool = `，提示行 276
+- [`packages/coding-agent/test/system-prompt-updates.test.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/test/system-prompt-updates.test.ts) — text: `test("keeps tool declarations stable across a session JSON round-trip", async () => { const executableTool: AgentTool = `，提示行 372
 
   ```text
   test("keeps tool declarations stable across a session JSON round-trip", async () => { const executableTool: AgentTool = { name: "plain", label: "Plain", description: "Plain tool", parameters: Type.Object({}), execute: async () => ({ content: [], details: {} }), }; const harness = await createHarness({ tools: [executableTool], initialActiveToolNames: ["plain"] }); try { harness.setResponses([fauxAssistantMessage("first"), fauxAssistantMessage("second")]); await harness.session.prompt("one"); const head = harness.session.messages[0]; if (head?.role !== "system") throw new Error("expected system message"); const declaration = head.toolsAdded?.[0]; if (!declaration) throw new Error("expected tool declaration"); expect(Object.hasOwn(declaration, "constrainedSampling")).toBe(false); expect(Object.hasOwn(declaration, "execute")).toBe(false); // Simulate a resume: the persisted JSON must replay to the same declarations. harness.session.agent.state.messages = JSON.parse(JSON.stringify(harness.session.messages)); await harness.session.prompt("two"); expect(harness.session.messages.filter((message) => message.role === "system")).toHaveLength(1); } finally { harness.cleanup(); } });
@@ -227,12 +239,18 @@ round-trip 测试断言 session JSON 往返后工具声明不变
 
 ### E018
 
-打开既有会话时用 buildSessionContext 恢复消息上下文
+model_change 在 session-manager.ts 的 getSessionContextSettings/buildSessionContext 中折叠出模型选择，并在 sdk.ts resume 时据此恢复会话模型
 
-- [`packages/coding-agent/src/core/sdk.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/sdk.ts) — text: `// Check if session has existing data to restore const existingSession = sessionManager.buildSessionContext(); const has`，提示行 209
+- [`packages/coding-agent/src/core/session-manager.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/session-manager.ts) — text: `function getSessionContextSettings(path: SessionEntry［］): Pick<SessionContext, "thinkingLevel" | "model"> {`，提示行 418
 
   ```text
-  // Check if session has existing data to restore const existingSession = sessionManager.buildSessionContext(); const hasExistingSession = existingSession.messages.length > 0; const hasThinkingEntry = sessionManager.getBranch().some((entry) => entry.type === "thinking_level_change"); let model = options.model; let modelFallbackMessage: string | undefined; // Assistant messages name the physical model that answered, so a virtual selection is only in // model_change entries. const sessionModel = getBranchSelection(sessionManager.getBranch(), (provider, modelId) => modelRuntime.getModel(provider, modelId), );
+  function getSessionContextSettings(path: SessionEntry[]): Pick<SessionContext, "thinkingLevel" | "model"> { let thinkingLevel = "off"; let model: { provider: string; modelId: string } | null = null; for (const entry of path) { if (entry.type === "thinking_level_change") { thinkingLevel = entry.thinkingLevel; } else if (entry.type === "model_change") { model = { provider: entry.provider, modelId: entry.modelId }; } else if (entry.type === "message" && entry.message.role === "assistant") { model = { provider: entry.message.provider, modelId: entry.message.model }; } } return { thinkingLevel, model }; }
+  ```
+
+- [`packages/coding-agent/src/core/sdk.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/sdk.ts) — text: `const sessionModel = getBranchSelection(sessionManager.getBranch(), (provider, modelId) =>`，提示行 219
+
+  ```text
+  // Assistant messages name the physical model that answered, so a virtual selection is only in // model_change entries. const sessionModel = getBranchSelection(sessionManager.getBranch(), (provider, modelId) => modelRuntime.getModel(provider, modelId), ); // If session has data, try to restore model from it if (!model && hasExistingSession && sessionModel) { const restoredModel = modelRuntime.getModel(sessionModel.provider, sessionModel.modelId); if (restoredModel && modelRuntime.hasConfiguredAuth(restoredModel.provider)) { model = restoredModel; } if (!model) { modelFallbackMessage = `Could not restore model ${sessionModel.provider}/${sessionModel.modelId}`; } }
   ```
 
 核验：`v1.10.0`
@@ -241,7 +259,7 @@ round-trip 测试断言 session JSON 往返后工具声明不变
 
 custom 消息转换为上下文时被包成 text block
 
-- [`packages/coding-agent/src/core/messages.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/messages.ts) — text: `case "custom": { const content = typeof m.content === "string" ? ［{ type: "text" as const, text: m.content }］ : m.conten`，提示行 162
+- [`packages/coding-agent/src/core/messages.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/messages.ts) — text: `case "custom": { const content = typeof m.content === "string" ? ［{ type: "text" as const, text: m.content }］ : m.conten`，提示行 171
 
   ```text
   case "custom": { const content = typeof m.content === "string" ? [{ type: "text" as const, text: m.content }] : m.content; return { role: "user", content, timestamp: m.timestamp, }; }
@@ -253,7 +271,7 @@ custom 消息转换为上下文时被包成 text block
 
 buildSessionProjection 从条目树与叶子构建会话投影
 
-- [`packages/coding-agent/src/core/session-manager.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/session-manager.ts) — text: `export function buildSessionProjection( entries: SessionEntry［］, leafId?: string | null, byId?: Map<string, SessionEntry`，提示行 543
+- [`packages/coding-agent/src/core/session-manager.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/session-manager.ts) — text: `export function buildSessionProjection( entries: SessionEntry［］, leafId?: string | null, byId?: Map<string, SessionEntry`，提示行 546
 
   ```text
   export function buildSessionProjection( entries: SessionEntry[], leafId?: string | null, byId?: Map<string, SessionEntry>, ): SessionProjection { const path = buildSessionPath(entries, leafId, byId); const { thinkingLevel, model } = getSessionContextSettings(path); const contextEntries = buildContextEntries(entries, leafId, byId); const edits = new Map<string, ContextEditEntry>(); for (const entry of contextEntries) { if (entry.type === "context_edit") edits.set(entry.targetId, entry); } const projectedEntries = contextEntries.map( (sourceEntry, index): ProjectedSessionEntry => ({ sourceEntry, // buildContextEntries() may retain an older compaction entry because its // raw ID lies inside the newest retained range. Only the newest compaction // at index zero contributes a checkpoint and summary. messages: sourceEntry.type === "compaction" && index > 0 ? [] : projectContextEntry(sourceEntry, edits.get(sourceEntry.id)), }), ); return { entries: projectedEntries, messages: projectedEntries.flatMap((entry) => entry.messages), thinkingLevel, model, }; }
@@ -265,7 +283,7 @@ buildSessionProjection 从条目树与叶子构建会话投影
 
 convertToLlm 把 AgentMessage 映射为 provider 的 Message
 
-- [`packages/coding-agent/src/core/messages.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/messages.ts) — text: `export function convertToLlm(messages: AgentMessage［］): Message［］ { return messages .map((m): Message | undefined => { s`，提示行 148
+- [`packages/coding-agent/src/core/messages.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/messages.ts) — text: `export function convertToLlm(messages: AgentMessage［］): Message［］ { return messages .map((m): Message | undefined => { s`，提示行 157
 
   ```text
   export function convertToLlm(messages: AgentMessage[]): Message[] { return messages .map((m): Message | undefined => { switch (m.role) { case "bashExecution": // Skip messages excluded from context (!! prefix) if (m.excludeFromContext) { return undefined; } return { role: "user", content: [{ type: "text", text: bashExecutionToText(m) }], timestamp: m.timestamp, }; case "custom": { const content = typeof m.content === "string" ? [{ type: "text" as const, text: m.content }] : m.content; return { role: "user", content, timestamp: m.timestamp, }; } case "branchSummary": return { role: "user", content: [{ type: "text" as const, text: BRANCH_SUMMARY_PREFIX + m.summary + BRANCH_SUMMARY_SUFFIX }], timestamp: m.timestamp, }; case "compactionSummary": return { role: "user", content: [ { type: "text" as const, text: COMPACTION_SUMMARY_PREFIX + m.summary + COMPACTION_SUMMARY_SUFFIX }, ], timestamp: m.timestamp, }; case "system": case "user": case "assistant": case "toolResult": return m; default: // biome-ignore lint/correctness/noSwitchDeclarations: fine const _exhaustiveCheck: never = m; return undefined; } }) .filter((m) => m !== undefined); }
@@ -313,7 +331,7 @@ session JSONL 当前版本是 3
 
 SessionManager.open(path) 打开既有会话文件
 
-- [`packages/coding-agent/src/core/session-manager.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/session-manager.ts) — text: `static open(path: string, sessionDir?: string, cwdOverride?: string): SessionManager {`，提示行 1766
+- [`packages/coding-agent/src/core/session-manager.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/session-manager.ts) — text: `static open(path: string, sessionDir?: string, cwdOverride?: string): SessionManager {`，提示行 1805
 
   ```text
   static open(path: string, sessionDir?: string, cwdOverride?: string): SessionManager {
@@ -335,21 +353,21 @@ SessionManager.open(path) 打开既有会话文件
 
 ### E027
 
-命令参数解析按首个空白切分参数串
+/import <path.jsonl> 在 interactive-mode.ts 中由 handleImportCommand 解析路径、确认替换并调用 importFromJsonl 换入当前会话
 
-- [`packages/coding-agent/src/modes/interactive/interactive-mode.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/modes/interactive/interactive-mode.ts) — text: `const firstWhitespaceIndex = argsString.search(/\s/);`，提示行 6533
+- [`packages/coding-agent/src/modes/interactive/interactive-mode.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/modes/interactive/interactive-mode.ts) — text: `private async handleImportCommand(text: string): Promise<void> {`，提示行 6931
 
   ```text
-  const firstWhitespaceIndex = argsString.search(/\s/);
+  private async handleImportCommand(text: string): Promise<void> { const inputPath = this.getPathCommandArgument(text, "/import"); if (!inputPath) { this.showError("Usage: /import <path.jsonl>"); return; } const confirmed = await this.showExtensionConfirm("Import session", `Replace current session with ${inputPath}?`); if (!confirmed) { this.showStatus("Import cancelled"); return; } try { this.clearStatusIndicator(); const result = await this.runtimeHost.importFromJsonl(inputPath); if (result.cancelled) { this.showStatus("Import cancelled"); return; } this.showStatus(`Session imported from: ${inputPath}`);
   ```
 
 核验：`v1.10.0`
 
 ### E028
 
-会话导出与导入使用 session.jsonl 文件名
+会话分享打包使用 session.jsonl 文件名
 
-- [`packages/coding-agent/src/modes/interactive/session-share.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/modes/interactive/session-share.ts) — text: `const jsonlFile = path.join(tempDir, "session.jsonl");`，提示行 59
+- [`packages/coding-agent/src/modes/interactive/session-share.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/modes/interactive/session-share.ts) — text: `const jsonlFile = path.join(tempDir, "session.jsonl");`，提示行 66
 
   ```text
   const jsonlFile = path.join(tempDir, "session.jsonl");
@@ -359,12 +377,12 @@ SessionManager.open(path) 打开既有会话文件
 
 ### E029
 
-分享时把 session.jsonl 作为 application/x-ndjson 上传
+bug-report 的 bugReportFiles() 在存在 sessionJsonl 时将 session.jsonl（application/x-ndjson）自动打入诊断包（上传与 zip 共用）
 
-- [`packages/coding-agent/src/core/bug-report.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/bug-report.ts) — text: `files.push({ name: "session.jsonl", contentType: "application/x-ndjson", data: bundle.sessionJsonl });`，提示行 262
+- [`packages/coding-agent/src/core/bug-report.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/bug-report.ts) — text: `export function bugReportFiles(bundle: BugReportBundle): BugReportFile［］ {`，提示行 252
 
   ```text
-  files.push({ name: "session.jsonl", contentType: "application/x-ndjson", data: bundle.sessionJsonl });
+  export function bugReportFiles(bundle: BugReportBundle): BugReportFile[] { const files: BugReportFile[] = [ { name: "report.json", contentType: "application/json", data: `${JSON.stringify(bundle.metadata, null, 2)}\n` }, { name: "diagnostics.json", contentType: "application/json", data: `${JSON.stringify(bundle.diagnostics, null, 2)}\n`, }, ]; if (bundle.sessionJsonl !== undefined) { files.push({ name: "session.jsonl", contentType: "application/x-ndjson", data: bundle.sessionJsonl }); }
   ```
 
 核验：`v1.10.0`
@@ -373,7 +391,7 @@ SessionManager.open(path) 打开既有会话文件
 
 无扩展注入时，provider 收到的 system prompt 就是重放出的 transcript prompt
 
-- [`packages/evals/src/harness.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/evals/src/harness.ts) — text: `// extension sent; otherwise the replayed transcript prompt is what the provider received. const systemPrompt = forcedSy`，提示行 389
+- [`packages/evals/src/harness.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/evals/src/harness.ts) — text: `// extension sent; otherwise the replayed transcript prompt is what the provider received. const systemPrompt = forcedSy`，提示行 391
 
   ```text
   // extension sent; otherwise the replayed transcript prompt is what the provider received. const systemPrompt = forcedSystemPrompt ?? getCurrentSystemPrompt(session.messages); const stats = session.getSessionStats();
@@ -399,7 +417,7 @@ test harness 的 sessionManager 选项用于续接会话或测试 resume
 
 before_provider_request 可替换 provider 请求 payload
 
-- [`packages/coding-agent/src/core/extensions/types.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/extensions/types.ts) — text: `/** Fired before a provider request is sent. Can replace the payload. */ export interface BeforeProviderRequestEvent { t`，提示行 900
+- [`packages/coding-agent/src/core/extensions/types.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/extensions/types.ts) — text: `/** Fired before a provider request is sent. Can replace the payload. */ export interface BeforeProviderRequestEvent { t`，提示行 946
 
   ```text
   /** Fired before a provider request is sent. Can replace the payload. */ export interface BeforeProviderRequestEvent { type: "before_provider_request"; payload: unknown; }
@@ -411,7 +429,7 @@ before_provider_request 可替换 provider 请求 payload
 
 AgentSession 构造时从 transcript 恢复默认工具集
 
-- [`packages/coding-agent/src/core/agent-session.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/agent-session.ts) — text: `if (this._usesDefaultTools) this._restoreToolsFromTranscript(this._defaultToolModifiers);`，提示行 525
+- [`packages/coding-agent/src/core/agent-session.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/agent-session.ts) — text: `if (this._usesDefaultTools) this._restoreToolsFromTranscript(this._defaultToolModifiers);`，提示行 585
 
   ```text
   if (this._usesDefaultTools) this._restoreToolsFromTranscript(this._defaultToolModifiers);
@@ -421,12 +439,18 @@ AgentSession 构造时从 transcript 恢复默认工具集
 
 ### E034
 
-SDK 未传 settingsManager 时按 cwd 与 agentDir 创建
+SDK createAgentSession() 调用 sessionManager.buildSessionContext() 并将 existingSession.messages 灌入 Agent 的 initialState.messages
 
-- [`packages/coding-agent/src/core/sdk.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/sdk.ts) — text: `const settingsManager = options.settingsManager ?? SettingsManager.create(cwd, agentDir);`，提示行 200
+- [`packages/coding-agent/src/core/sdk.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/sdk.ts) — text: `const existingSession = sessionManager.buildSessionContext();`，提示行 210
 
   ```text
-  const settingsManager = options.settingsManager ?? SettingsManager.create(cwd, agentDir);
+  // Check if session has existing data to restore const existingSession = sessionManager.buildSessionContext(); const hasExistingSession = existingSession.messages.length > 0;
+  ```
+
+- [`packages/coding-agent/src/core/sdk.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/sdk.ts) — text: `const agent = new Agent({ initialState: { systemPrompt: "", model, thinkingLevel, tools: ［］, messages: existingSession.messages, },`，提示行 403
+
+  ```text
+  const agent = new Agent({ initialState: { systemPrompt: "", model, thinkingLevel, tools: [], messages: existingSession.messages, },
   ```
 
 核验：`v1.10.0`

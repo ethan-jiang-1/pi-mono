@@ -19,15 +19,15 @@ assistant      ← 总结文本，stopReason: "stop"
 
 6 行完成一次闭环。**system 行就是 [01](01-model-visible-invariant.md) 那条不变量的落盘形态**：工具 schema 完整在内，prompt 按 sections 分键。这是工作树原型实测的 `roles` 序列：`["session","system","user","assistant","toolResult","assistant"]`。
 
-## 条目类型全表（`session-manager.ts:43-197`）
+## 条目类型全表（`packages/coding-agent/src/core/session-manager.ts`）
 
 | type | 进模型上下文 | 记什么 |
 |---|---|---|
 | `session`（header） | — | 版本、id、cwd；分叉会话带 `parentSession` |
 | `message` | ✓ | role ∈ system / user / assistant / toolResult 的 `AgentMessage`；system 行带 `sections` patch 与 `toolsAdded`/`toolsRemoved` |
 | `thinking_level_change` | 经 settings 折叠 | thinking 级别变化 |
-| `model_change` | 经 settings 折叠 | provider + modelId；**resume 时从这里恢复模型选择**（[sdk.ts（E018）](../_evidence/render.md#e018)） |
-| `usage` | ✗（注释明言"不参与 LLM context"） | 按模型归因的 usage（cache-warmer 等写入） |
+| `model_change` | 经 settings 折叠 | provider + modelId；**resume 时从这里恢复模型选择**（[session-manager.ts / sdk.ts（E018）](../_evidence/render.md#e018)） |
+| `usage` | ✗（注释明言“不参与 LLM context”） | 按模型归因的非消息用量：除 cache-warmer 内部写入 `"cache_warm"` 外，扩展现可通过公开 API [**`pi.appendUsage(record)`**](../../packages/coding-agent/docs/extensions.md#piappendusagerecord)（`packages/coding-agent/src/core/extensions/types.ts`）记录独立子会话等外部模型用量（`kind` 标来源、`note` 可选限定）；不渲染在对话流里，但计入 footer 费用、session stats 与 `/session` 按模型明细 |
 | `compaction` | ✓（特殊：checkpoint + summary） | 摘要、`firstKeptEntryId`、`tokensBefore`、完整 prompt/tool checkpoint |
 | `branch_summary` | ✓ | 从别的分支回来的摘要 |
 | `custom` | ✗ | 扩展的状态条目（如 todo/plan 状态），不进上下文 |
@@ -70,7 +70,7 @@ Pi 把这份轨迹当作**一等运行时资产**，全链路官方支持：
 | 诊断 | bug-report 自动把 `session.jsonl` 打进诊断包 | [bug-report.ts（E029）](../_evidence/render.md#e029) |
 | 评测 | evals 把 transcript 重放为真 provider 的 prompt | [evals/harness.ts（E030）](../_evidence/render.md#e030) |
 
-> **基线 v1.8.0 的 `SessionManager.open(path)` 语义（Breaking）**：不给 `sessionDir` 时，`/new`、`/fork`、`/clone` 把新会话建在该会话 cwd 的**默认目录**，而不是被打开文件所在的文件夹；要保留旧行为就把那个文件夹作为 `sessionDir` 传入。`usesDefaultSessionDir()` 的含义也随之变为"是否给了自定义 session 目录"（不再比较文件夹），新增 `getCustomSessionDir()` 直接返回自定义目录或 `undefined`。打开会话**不再创建**该会话目录，目录在写入第一个 session 文件时才创建。
+> **`SessionManager.open(path)` 的目录语义（v1.8.0 起，Breaking）**：不给 `sessionDir` 时，`/new`、`/fork`、`/clone` 把新会话建在该会话 cwd 的**默认目录**，而不是被打开文件所在的文件夹；要保留旧行为就把那个文件夹作为 `sessionDir` 传入。`usesDefaultSessionDir()` 的含义也随之变为“是否给了自定义 session 目录”（不再比较文件夹），新增 `getCustomSessionDir()` 直接返回自定义目录或 `undefined`。打开会话**不再创建**该会话目录，目录在写入第一个 session 文件时才创建。
 
 ## 它还不是测试语料
 

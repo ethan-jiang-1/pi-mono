@@ -1,3 +1,6 @@
+<!-- snapshot -->
+> **外部扩展快照（`v1.0.0` 时期）**：本文解剖外部 npm 包 `pi-mcp-adapter@5.0.0` 的工程实现；其中 Pi 宿主接口表述已对齐当前 `ExtensionAPI` 与 `packages/coding-agent/docs/mcp.md`。注意：Pi 已自 `v1.0.0` 起内置官方 MCP 支持（`packages/mcp` + `builtin:mcp`），`pi-mcp-adapter` 现作为注册 `/mcp` 的可选替换件使用。
+
 # 01 — 协议适配巨无霸：`pi-mcp-adapter`（月下载 866K，全生态第一）深度解剖
 
 `pi-mcp-adapter`（作者：Nico Bailon，版本 5.0.0）是 Pi 生态中下载量最高、依赖最复杂、也是工程成熟度最高的开源扩展。它占据了全生态近 14% 的下载量，是连接外部 Model Context Protocol (MCP) 服务器的绝对枢纽。
@@ -7,7 +10,7 @@
 ## 一、前后他要做什么（Before & After）
 
 ### 痛点前置（Before）
-1. **官方立场的留白**：Pi 的核心哲学是 Minimal Core（极简核）。官方在 issue #6493 中明确确立了立场：“Pi 核内不做重型外部协议处理，所有媒体/外部协议留给扩展”。因此裸 Pi 无法连接任何现存的 MCP 服务器。
+1. **历史起源与 `v1.0.0` 后的定位变化**：在 `v1.0.0` 之前，Pi 坚持 Minimal Core（极简核），核内不内置 MCP 客户端，裸 Pi 无法直连任何现存 MCP 服务器——这造就了 `pi-mcp-adapter` 的生态榜首地位。自 `v1.0.0` 起，Pi 已官方内置 MCP 支持（`packages/mcp` 与内置扩展 `builtin:mcp`，支持 `mcp.json`、`/mcp`、`pi mcp`、`--no-mcp`、OAuth 及 MCP `2026-07-28`）；按 `packages/coding-agent/docs/mcp.md` 规定，安装注册 `/mcp` 的扩展（文档点名 `pi-mcp-adapter`）会在会话内**整体接管并替代**内置 MCP 支持，卸载扩展即可恢复内置实现。因此它现在定位为“可选替换型 MCP 运行时”（提供元数据磁盘缓存、QuickJS 过滤脚本、系统 Keyring 等差异化能力）。
 2. **外部生态早已繁荣**：在开发者的日常工作中，GitHub MCP、Postgres MCP、Slack MCP、Filesystem MCP 等标准化工具已经先于 Pi 普及。如果每接入一个服务都要手写一个独立的 Pi Extension，研发成本极其高昂。
 3. **“工具爆炸”引发 Token 灾难**：如果简单粗暴地把数十个 MCP 服务器的全部工具 Schema 平铺注入给模型，一次对话的 System Prompt 会暴增 20K~50K Tokens，导致模型推理速度骤降、幻觉倍增且费用昂贵。
 
@@ -41,8 +44,7 @@
    - 监听 `session_shutdown`：清理网络句柄、断开进程、注销临时文件。
 2. **注册面（Register Surface）**：
    - `pi.registerTool`：动态批量注册所有经过校验的 MCP 工具，挂载严格的 TypeBox schema 与 `execute` 回调；
-   - `pi.registerCommand`：注册 `/mcp` 调试与配置命令，支持在线检查服务存活状态、查看调用统计；
-   - `pi.registerPrompt`：将 MCP 服务端提供的 Prompts 模板动态注册为 Pi 的 slash 命令。
+   - `pi.registerCommand`：注册 `/mcp` 调试与配置命令（该注册同时告知 Pi 由本扩展接管会话内 MCP 支持，替代内置 `builtin:mcp`），支持在线检查服务存活状态与调用统计；并将 MCP 服务端暴露的 Prompts 模板映射为 slash 命令供用户调用（Pi `ExtensionAPI` 通过 `registerCommand` 暴露 slash 命令，不存在 `registerPrompt` 方法）。
 3. **UI 槽位与交互感知**：
    - `ctx.ui.setStatus("mcp", ...)`：在终端 footer 实时更新当前在线的 MCP 服务数量及连接健康度；
    - `ctx.ui.select` / `ctx.ui.confirm`：用于 OAuth 认证确认、项目服务器信任授权弹窗；

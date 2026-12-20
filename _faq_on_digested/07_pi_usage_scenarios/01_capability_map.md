@@ -2,7 +2,7 @@
 
 ## 一句话
 
-Claude Code / Codex 把一整套工作流设施(to-do、plan mode、subagent、MCP、hooks、权限弹窗)**默认注入**给你;pi 把几乎同样的能力面**留成口子**(AGENTS.md、skills、prompt templates、extensions、packages),默认只注入最小集。你在 CC 里"白拿"的每一样,在 pi 里都有对应物——只是要么换了形态(文件 / 扩展 / 包),要么需要你动手装一次。
+Claude Code / Codex 把一整套工作流设施（to-do、plan mode、subagent、hooks、权限弹窗、MCP）**默认注入**给你；pi 把核心收在最小默认集（4 个激活工具 + 极简提示词），除 `v1.0.0` 起内置的按需 MCP（`builtin:mcp`，未配置不占用工具声明）外，其余能力全部留成生长口（AGENTS.md、skills、prompt templates、extensions、packages）。你在 CC 里"白拿"的每一样，在 pi 里都有对应物——只是要么换了形态（文件 / 扩展 / 包），要么需要按需配置一次。
 
 ## 两边的官方哲学对照
 
@@ -11,12 +11,12 @@ Claude Code / Codex 把一整套工作流设施(to-do、plan mode、subagent、M
 | 自我定位 | "agentic coding environment,不是 chatbot" | coding agent(本地 + 云) | "expert coding assistant",极简 harness |
 | 指导文件 | CLAUDE.md(`/init` 生成) | AGENTS.md | AGENTS.md(兼容读 CLAUDE.md) |
 | 权限模型 | permission prompts + allowlist | sandbox 三档 + approval policy | **YOLO 默认,全权** |
-| 默认设施 | to-dos、plan mode、subagents、hooks、skills、MCP | plans、sandbox、skills、MCP | 默认只有 4 个工具:`read`/`bash`/`edit`/`write` |
+| 默认设施 | to-dos、plan mode、subagents、hooks、skills、MCP | plans、sandbox、skills、MCP | 默认激活 4 个工具：`read`/`bash`/`edit`/`write`；内置 MCP（`builtin:mcp`）按需接入，默认 `codemode` 暴露不污染工具声明 |
 | 设计哲学 | 平台:功能进产品,默认开启 | 平台 | "if I don't need it, it won't be built",能力长在扩展/包上 |
 
-pi 侧出处:Mario 的设计博文(极简系统提示 <1000 token、四工具论、YOLO 默认、明确不做 to-do/plan mode/MCP/subagent/background bash)。CC 侧出处:官方 best practices 页。
+pi 侧出处:Mario 的早期设计博文（极简系统提示 <1000 token、四工具论、YOLO 默认、明确不做 to-do/plan mode/subagent/background bash；MCP 最初亦在排除清单中，后自 `v1.0.0` 起以按需加载 + `codemode` 暴露方式官方内置）。CC 侧出处:官方 best practices 页。
 
-pi 默认工具集的源码核对(v0.85.1):`packages/coding-agent/docs/quickstart.md` L77-84——"By default, pi gives the model four tools",只读工具 `grep`/`find`/`ls` 需通过 `--tools` 显式加;全部 8 个内置工具名单见 `packages/coding-agent/src/core/tools/index.ts:95`。
+pi 默认工具集的源码核对：`packages/coding-agent/docs/quickstart.md` 说明默认只向模型暴露 4 个工具（`read`/`bash`/`edit`/`write`，Windows 下为 `powershell`），只读工具 `grep`/`find`/`ls` 需通过 `--tools` 显式加；全部 8 个内置工具定义在 `packages/coding-agent/src/core/tools/index.ts`。
 
 ## 映射表:CC 官方最佳实践 → pi 等价物
 
@@ -29,10 +29,10 @@ pi 默认工具集的源码核对(v0.85.1):`packages/coding-agent/docs/quickstar
 | 3 | prompt 给具体上下文(文件/样例模式/约束) | 相同且更强:`@file` 直接附文件(含图片),`!command` 把命令输出发给模型(`!!` 只跑不发) | 无变化 |
 | 4 | 写好 CLAUDE.md(短;命令/风格/工作流;臃肿会被忽略) | 写好 AGENTS.md:pi 启动时读全局 + 父目录链 + 当前目录的 `AGENTS.md` **或** `CLAUDE.md`,目录可用 `AGENTS.override.md` 覆盖 | 换文件名,原则照抄 |
 | 5 | 权限管理(allowlist / 逐条审批) | 默认没有审批弹窗;替代:`--tools`/`-xt` 工具白名单、容器化(`docs/containerization.md`:Docker / gondolin micro-VM)、permission-gate 类包 | 产品功能 → 配置 + 扩展 + 隔离 |
-| 6 | hooks(事件钩子) | extensions:`on()` 事件系统(v0.84.4 共 36 个事件重载,消化材料复核口径) | 换 API |
+| 6 | hooks(事件钩子) | extensions：`on()` 事件系统（`packages/coding-agent/src/core/extensions/types.ts` 中 `ExtensionAPI.on()` 共 41 个事件重载） | 换 API |
 | 7 | skills | skills:实现 Agent Skills 标准,`/skill:name` 调用;**可直接挂载 `~/.claude/skills`、`~/.codex/skills` 复用别家 skill** | 几乎无变化,生态互通 |
 | 8 | subagents(调查/审查用) | 无内置:pi-subagents(362.5K/月)、@tintinweb/pi-subagents、pi-background-tasks 等包;或 tmux 多会话手动编排 | 内置 → 包 |
-| 9 | MCP | 无内置:pi-mcp-adapter(下载榜第一,761.4K/月);或按 Mario 的"CLI over MCP"论直接让 agent 用 CLI / 写脚本 | 内置 → 包或方法论 |
+| 9 | MCP | **自 `v1.0.0` 起已内置**：`packages/mcp`（`@earendil-works/pi-mcp`）+ 内置扩展 `builtin:mcp`，支持 `mcp.json`（用户级 `~/.pi/agent/mcp.json` 与项目级 `.pi/mcp.json`）、`/mcp`、`pi mcp` 子命令、`--no-mcp`、stdio/Streamable HTTP 及 MCP `2026-07-28` 无状态修订，默认 `codemode` 暴露（搭配 `tool_search` 延迟发现）避免工具声明膨胀；仍可选装 `pi-mcp-adapter` 注册 `/mcp` 替换内置实现，或按"CLI over MCP"直接用 CLI/脚本 | 内置（按需暴露）或可选替换包 |
 | 10 | 内置 to-dos | 明确不做:推荐 `TODO.md` 文件(模型可读写、你可见);要 UI 装 @juicesharp/rpiv-todo(98.9K/月) | 内置 → 文件/包 |
 | 11 | headless:`claude -p` + `--output-format json/stream-json` | `pi -p`(支持 stdin 管道合并进 prompt)、`--mode json`(JSONL 事件流)、`--mode rpc` | 等价,甚至更 Unix |
 | 12 | 多会话 + git worktree 并行 | 相同:pi 是普通 CLI,`git worktree` + 多终端各开一个 | 无变化 |
@@ -58,8 +58,6 @@ pi 默认工具集的源码核对(v0.85.1):`packages/coding-agent/docs/quickstar
 
 本篇写于深挖之前,三处结论已被 [07_cross_harness.md](07_cross_harness.md) 修正/加固:① CC 现在也官方读取 AGENTS.md,"换文件名"升级为"AGENTS.md 是唯一跨 harness 标准";② CC 新增的验证阶梯(/goal→Stop hook→验证 subagent)在 pi 无内置,但包生态四级全有货(05 篇);③ CC 的 plan 最终也落成 markdown 文件,与 PLAN.md 同构——"模式 → 文件"的形态差正在消失。本篇映射表其余结论经 05/06/07 三篇证据复核后维持。
 
-## v1.0.3 后注记(2026-10-06 sync-0008 同步)
+## 远程执行能力补充（`@earendil-works/pi-env`）
 
-**"远程执行"一条的定位升级**:此前它在 pi 侧只有社区扩展形态——`packages/coding-agent/examples/extensions/ssh.ts` 示例、operations 替换那条线。v1.0.3 发布当天下午,main 上一次性落成官方库包 `@earendil-works/pi-env`(`packages/env`):Durable 宿主可把 agent 工具的文件操作与命令执行**整体**搬到远端机器(SSH 部署小型 Rust daemon,支持 Windows/Android/Termux),worker、存储与凭据留本地,且有语义等价测试合同(conformance/differential)保护。终端 TUI 用户侧不变,仍走 ssh 扩展。这不改变本篇映射表——"远程执行"本就不在"映射不上的真差距"清单里——反而是"能力有限是默认值差异"总论断的**再印证**:能力上限又向官方侧收拢一格,而普通用户的默认体验一点没变。
-
-**v1.2.0 更新(sync-0009)**:上述两处时间性描述已过时——`packages/env` 不再是 Unreleased,其 `package.json` 版本号为 **`1.2.0`**,随 v1.2.0 release 正式发布(`build-binaries.yml` 新增 `3b. env-daemons` 阶段,`env.yml` 提供 `daemons`/`check`/`release-daemons`/`tests` **四个** job（`release-daemons` 六平台实测；`tests` 为五 OS matrix，即 v1.0.3 `env-tests` 的改名续存体）,`env-daemons.yml` 负责 8 目标交叉构建)。机制面亦有调整:原 `beforeStart` 钩子被移除,daemon 解析改为 `daemonPath()` 的内容哈希寻址,`SshState` 的验证状态字段同步改形。终端 TUI 用户侧仍不变,仍走 ssh 扩展。
+此前远程执行在 pi 侧只有社区扩展形态（`packages/coding-agent/examples/extensions/ssh.ts` 示例、替换 `BashOperations` / `ReadOperations`）。自 `v1.0.3` 引入并随主线锁定版本发布后，官方新增独立包 `@earendil-works/pi-env`（`packages/env`，由 `apps/p2` 与 `apps/p4` 消费）：Durable 宿主可通过 SSH 部署小型 Rust daemon，把 agent 工具的文件操作与命令执行整体搬到远端机器（支持多平台交叉构建），worker、存储与凭据留在本地，并由 conformance/differential 合同测试保护语义等价。终端 TUI 用户侧仍保持不变，需要远程执行时走 ssh 扩展。这再次印证了“能力有限是默认值差异”：能力上限持续收拢到官方底座，而普通用户的默认启动面仍保持极简。

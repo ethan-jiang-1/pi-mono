@@ -2,74 +2,99 @@
 
 ## 一句话结论
 
-Pi 没有像 DSH 那样在静态层把"地图"画出来（薄内核页表 + tier + 预算 + 机器检查）。Pi 的静态层是**故意少画地图**：根 `AGENTS.md` 是厚规则不是地图、没有 root `architecture.md`、没有 tier taxonomy、没有字数预算、没有链接门禁。它唯一显眼的静态选择是**把地图交给运行时**——`README.md:24` 那句 *"you can also ask the agent to explain itself"*，以及 docs 随 npm 包分发（不在 repo 根）。
-
-（这是**静态**结论：它说的是"图"本身长什么样。图在运行时怎么被组装、被走完、超预算怎么收，见 [`05_root_entry_doc_navigation`](../05_root_entry_doc_navigation/answer.md)。）
+Pi 没有像 DSH 那样在静态层把仓库地图画全（薄内核页表 + tier taxonomy + 字数预算 + 文档链接门禁）。Pi 的静态层是**故意少画地图**：根 `AGENTS.md` 是厚规则（162 行 / 15 节）而不是仓库导航页表，仓库根部没有 `docs/`、`architecture.md` 或 `CLAUDE.md`，也没有文档链接或字数门禁。它最显眼的静态设计判断是**把面向用户的文档资产放进可发布包（`packages/coding-agent/docs/`，43 篇，随 npm 包分发）**，并把"怎么找到正确文档"的导航责任整体移交给运行时（见 [`05_root_entry_doc_navigation`](../05_root_entry_doc_navigation/answer.md)）。
 
 ---
 
-## 根入口的分工（Pi 静态层）
+## 一、根入口的分工（Pi 静态层）
 
-| 文件 | 读者 | 职责 | 不做什么 |
+| 文件 / 目录 | 读者 | 职责 | 不做什么 |
 |---|---|---|---|
-| `README.md` | 人（首次用户/贡献者） | 产品、3 个关键包、权限与容器化、开发命令、供应链、OSS 分享 | 不承载 agent 规则；**没有**"README 对人 / AGENTS 对模型"的分流语句 |
-| `AGENTS.md` | coding agent（也给人） | 169 行 standing orders：Style / Code Quality / Commands / Git / Release… | **不写布局地图**、不写总模型、不写教程 |
-| `CONTRIBUTING.md` | 贡献者 | core-minimal 哲学、一条规则、贡献门 | 不承载 agent 日常工作规则 |
-| （无 root `docs/`） | — | Pi 的 docs 在 `packages/coding-agent/docs/`（30+ 篇） | 没有 root `architecture.md` |
-| （无 root `CLAUDE.md`） | — | 只有 `.claude/settings.local.json`（本地设置） | 不像 DSH 把 CLAUDE.md symlink 到 AGENTS.md |
-| `SECURITY.md` | 人 | 安全披露流程 | — |
-| package README | 用/改某包的人或 agent | **API 参考**（如 `packages/agent/README.md` 569 行：Quick Start / Event Flow / Options / Methods） | 不是"合同"，是教程式参考 |
+| `README.md`（210 行） | 人（首次用户与贡献者） | 产品定位、安装（installer / npm / Nix）、`## Packages` 核心包表、权限与容器化、开发命令、本地联调、供应链加固、OSS 会话分享 | 不承载 agent 规则；**没有**"README 对人 / AGENTS 对模型"的分流声明（`## Contributing` 直接写 `AGENTS.md` *"for both humans and agents"*） |
+| `AGENTS.md`（162 行 / 15 节） | coding agent 与人类贡献者 | 常驻规则清单：Conversational Style、Code Quality、Chord v2 Code Style、Reviews、Commands、Dependency and Install Security、Git、Issues and PRs、p2/p4 专项入口指针、Changelog、Releasing、User Override | **不写仓库总布局地图**、不写全局架构总模型、不写教程 |
+| `CONTRIBUTING.md`（102 行） | 贡献者 | Philosophy（*"pi's core is minimal"*）、The One Rule（*"You must understand your code"*）、Contribution Gate（auto-close / `lgtmi` / `lgtm`）、Issue Quality Bar、PR 检查命令 | 不承载日常 coding agent 工作细则 |
+| `SECURITY.md` | 人 | 安全漏洞披露流程 | — |
+| 无根 `docs/` | — | Pi CLI 与 SDK 文档集中在 `packages/coding-agent/docs/`（43 篇 `.md`），另有子系统自管文档（如 `packages/chord/docs/`、`apps/p2/docs/`、`apps/p4/docs/`） | 没有根级 `architecture.md` |
+| 无根 `CLAUDE.md` | — | git 树内不含根 `CLAUDE.md`，且 `.claude/` 已列入 `.gitignore`（不纳入仓库追踪） | 不像 DSH 用 `CLAUDE.md` symlink 指向 `AGENTS.md` |
+| package `README.md` | 使用或修改单包的人与 agent | 教程式 **API 参考**（例如 `packages/agent/README.md` 共 571 行：Quick Start / Core Concepts / Event Flow / Agent Options / Agent State / Methods / Steering & Follow-up / Tools / Low-Level API） | 不是短"契约卡"，而是面向嵌入方的完整用法参考 |
 
-**关键观察**：`README.md:51` 写的是 AGENTS.md *"for both humans and agents"*——Pi 把人和模型混为一谈，没有 DSH 的两入口分流。
+**局部例外值得注意**：虽然仓库根部整体不画总地图，但 `AGENTS.md` 内部已经对少数复杂子项目采用"**薄指针 + 强制阅读路径**"模式——例如 `## Working on p4` 要求先通读 `apps/p4/docs/README.md` 再按角色顺序阅读，`## Writing p2 plugin code` 指向 `apps/p2/docs/plugin-practices.md`。这说明 Pi 只在真正容易踩坑的子系统按需补局部入口，而不在根层维持全局静态地图。
 
 ---
 
-## 静态层的"缺失清单"（这是 Pi 静态设计最诚实的一面）
+## 二、静态层的"缺失清单"与直接后果
 
-Pi 静态层**没有**的东西，恰好是 DSH 静态层的核心：
+Pi 静态层刻意**不做**的，恰好是 DSH 静态文档体系的核心：
 
-| DSH 静态层有 | Pi 静态层 |
+| DSH 静态层 | Pi 静态层 |
 |---|---|
-| 根 `AGENTS.md` = 薄内核页表（总模型 + 布局 + 命令 + 链接 home） | 根 `AGENTS.md` = 169 行厚规则，无布局、无总模型（"core minimal" 在 `CONTRIBUTING.md`） |
-| root `docs/architecture.md` 统一架构地图 | 无；架构知识散在 `packages/coding-agent/docs/` 各篇 |
-| tier taxonomy（一个事实一个家） | 无显式 taxonomy |
-| 常驻层字数预算（≤1600 words，relocate→condense→raise） | 无预算，规则只会加不删（熵增风险） |
-| `verify-md-links` / `verify-doc-budgets` 机器检查 | 无（`scripts/` 里只有 build/release/lockfile/model-catalog，v0.85.1 又加了 entry-graph 与 runtime-deps 守卫，但**都不是**文档链接/字数门禁） |
-| `CLAUDE.md` symlink → `AGENTS.md` | 无 CLAUDE.md |
+| 根 `AGENTS.md` = 薄内核页表（总模型 + 仓库布局 + 命令 + 链接 home） | 根 `AGENTS.md` = 162 行 / 15 节厚规则，无仓库布局节、无核心理念总模型（core-minimal 在 `CONTRIBUTING.md`） |
+| 根 `docs/architecture.md` 统一架构地图 | 无；架构与用法文档分散在 `packages/coding-agent/docs/`（43 篇）及各子包/子应用目录 |
+| 显式 tier taxonomy（一个事实一个家） | 无全局文档层级规范 |
+| 常驻层字数预算与压缩纪律 | 无字数预算，规则按演进持续追加 |
+| `verify-md-links` / `verify-doc-budgets` 文档机器门禁 | 无。`npm run check` 的 9 步门禁覆盖格式与 lint、依赖版本锁定、运行时依赖检查、TS 相对导入、入口文件数预算（entry graphs）、install lock、双 `tsc --noEmit` 与 browser smoke，全都是**代码与打包门禁**，不含文档链接或目录完整性检查 |
+| 根 `CLAUDE.md` symlink → `AGENTS.md` | 无根 `CLAUDE.md`（由运行时 `resource-loader.ts` 在加载上下文文件时同时兼容 `AGENTS.md` 与 `CLAUDE.md`） |
 
-**一个具体后果**：`README.md` 的 "All Packages" 表只列了 6 个包（chord/telemetry/ai/agent/coding-agent/tui），漏掉 experimental 的 protocol/client/server/evals 和 infra 的 session-backends。没有机器检查，这种"地图漂移"不会被 CI 发现——这正是"静态层不保证地图不坏"的直接证据。（`chord` 是 v0.85.1 才补进表的；`git diff v0.84.4..v0.85.1 -- README.md` 恰好只有这一行插入，说明补一个包是"想起来才补"，不是有守卫驱动。）
+### 地图漂移的实证：`README.md` 的 `## Packages` 表
+
+`packages/` 目录下共有 **12 个包**（11 个公开发布 + 1 个 private），另有 **5 个 `apps/` 应用目录**（`apps/p2`、`apps/p2-mac`、`apps/p4`、`apps/p4-mac`、`apps/p4-windows`）。但根 `README.md` 的 `## Packages` 表只列了其中 **7 个包**：
+
+1. `@earendil-works/chord`（`packages/chord`）
+2. `@earendil-works/pi-telemetry`（`packages/telemetry`）
+3. `@earendil-works/pi-ai`（`packages/ai`）
+4. `@earendil-works/pi-durable`（`packages/durable`）
+5. `@earendil-works/pi-agent-core`（`packages/agent`）
+6. `@earendil-works/pi-coding-agent`（`packages/coding-agent`）
+7. `@earendil-works/pi-tui`（`packages/tui`）
+
+表中**未列出其余 5 个包**：
+- `packages/codemode`（`@earendil-works/pi-codemode`）
+- `packages/mcp`（`@earendil-works/pi-mcp`）
+- `packages/env`（`@earendil-works/pi-env`）
+- `packages/schema`（`@earendil-works/pi-schema`）
+- `packages/evals`（`@earendil-works/pi-evals`，private）
+
+同时也未列出整个 `apps/` 层。没有静态文档覆盖门禁，根 `README.md` 展示的是维护者想突出呈现的核心面，而不是与仓库目录树强制同步的全量清单——这正是"静态层不承诺完整地图"的直接证据。
 
 ---
 
-## 静态层唯一显眼的两个选择
+## 三、静态层唯一显眼的设计选择：文档随包分发
 
-1. **docs 随包分发**（`packages/coding-agent/package.json` 的 `files` 含 `docs`、`examples`）：文档不活在 repo 根的 `docs/`，而是跟着 npm 包走。这是静态层为运行时铺的路——文档的位置决定了它"运行时够得着"（见 05）。
-2. **"ask the agent to explain itself"**（`README.md:24`）：把"文档在哪"这个问题，从静态层推给运行时（agent 自述）。
+`packages/coding-agent/package.json` 的 `files` 字段显式包含：
 
-这两个选择的共同点是：**Pi 不在静态层承诺"地图"，而是把"地图"这个责任整体移交到运行时。**
+```json
+"files": ["dist", "docs", "examples", "schemas", "containerization.md", "CHANGELOG.md"]
+```
+
+这意味着 43 篇文档与 `examples/`、`schemas/` 并不活在仓库根目录，而是**打进 npm 包并跟随安装包与二进制构建分发**。这也是静态层为运行时铺的唯一一条硬路：用户通过 `npm install` 或独立安装器拿到 Pi 后，即便本地根本没有克隆 `pi-mono` 仓库，运行时系统提示词里的 `<docs>` 地图依然能指向本机随包存在的 `docs/*.md` 与 `examples/`（详见 [`05_root_entry_doc_navigation`](../05_root_entry_doc_navigation/answer.md)）。
+
+至于根 `README.md` 本身，它只通过产品导语链到核心主题文档（`extensions.md`、`skills.md`、`prompt-templates.md`、`themes.md`、`packages.md`、`usage.md`、`cli.md`、`rpc.md`、`sdk.md`、`containerization.md`），并引导用户*"Ask Pi to build what you want, or install a package that does it your way"*，而把完整的自述导航留给运行时系统提示词。
 
 ---
 
-## 独特且可迁移的静态判断
+## 四、可迁移的静态设计判断
 
-1. **如果你的 harness 是 library-first，地图不该跟着 repo 走，该跟着包走**：嵌入方拿到的不是"你的 repo"，是"你的 npm 包"；docs 必须打进包（`files`），静态层才有意义。
-2. **package README 定位成"API 参考"而非"合同"**：`agent/README.md` 517 行把事件序列、选项、方法都写全了——这是"给 SDK 使用者的参考"，不是 DSH 式的"短合同"。两种定位各有取舍。
-3. **诚实面对"不画地图"的代价**：Pi 用"少画地图"换了"少维护一份 architecture.md + taxonomy + 门禁"，但代价是地图会漂移（All Packages 漏包）且无人发现。这是可迁移的教训，不是可迁移的优点。
+1. **Library-first / CLI-first 的 harness，文档应随包走而非只留在 repo 根**：消费方安装的是发布包，不是 monorepo 源码；把 `docs/`、`examples/`、`schemas/` 纳入 `package.json` 的 `files`，才能同时服务人类用户与运行时的 agent 自述。
+2. **package README 定位为完整 API 参考而非短契约**：`packages/agent/README.md` 用 571 行覆盖事件流、生命周期钩子、状态与低层 API，面向直接使用该包的开发者；与 DSH 式的短模块契约相比，可读性高但维护成本随 API 变动增长。
+3. **不维护静态总地图的代价要看清**：少维护一份 `architecture.md` 和文档门禁确实省下了日常同步成本，但必然出现根入口包表滞后（12 个包只列 7 个、未列 `apps/`）以及根 `AGENTS.md` 只增不减的膨胀压力；子项目（如 `apps/p4/docs/README.md`）复杂度上升后仍不得不重新引入显式阅读路径。
 
 ---
 
 ## 引用
 
-- `README.md`：L11（auto-close 提示）、L24（"ask the agent to explain itself"）、L26-35（All Packages 表，只列 6 个）、L51（AGENTS.md "for both humans and agents"）
-- `AGENTS.md`（根）：169 行，无 repository layout 节、无 core-minimal 总模型
-- `CONTRIBUTING.md`：开篇 "pi's core is minimal" + "The One Rule"
-- `packages/agent/README.md`：564 行 API 参考（Quick Start / Event Flow / Options / Methods）
-- `packages/coding-agent/package.json`：`files` 含 `docs`、`examples`
-- `scripts/`（根）：无 verify-md-links / doc-budget
+- `README.md`（210 行）：产品导语、`## Packages`（7 包表）、`## Contributing`（`AGENTS.md` "for both humans and agents"）
+- `AGENTS.md`（162 行 / 15 节）：规则清单及 `apps/p2`、`apps/p4` 局部文档入口
+- `CONTRIBUTING.md`（102 行）：Philosophy、The One Rule、Contribution Gate
+- `packages/coding-agent/package.json`：`files`（`dist`、`docs`、`examples`、`schemas`、`containerization.md`、`CHANGELOG.md`）
+- `packages/coding-agent/docs/`：43 篇 `.md` 文档
+- `packages/agent/README.md`（571 行）：`@earendil-works/pi-agent-core` API 参考
+- `scripts/`：9 步 `npm run check` 代码与打包门禁（无文档链接/预算检查）
 - 运行时消费（另一半）：[`05_root_entry_doc_navigation`](../05_root_entry_doc_navigation/answer.md)
 
 ---
 
-## v1.0.0 注记（2026-10-02 同步后）
+## 版本史
 
-核心论断**存活**：根 README/CONTRIBUTING 在 v0.86.1→v1.0.0 范围零改动，AGENTS.md 仅 +1 行（config.ts 资源解析规则），根入口"厚规则不是地图"的静态设计未变。变化的是包内文档体量与组织：`packages/coding-agent/docs/` 30+ → 40 篇（新增 cli.md、codemode.md、mcp.md、virtual-models.md、rpc-commands.md、rpc-extension-ui.md、message-types.md、slash-commands.md、configuration.md、how-pi-works.md、cli-integration.md，删除 development.md，sdk/rpc/extensions/settings 等大瘦身，providers.md 更名并 Radius 置顶）——静态层依然"少画地图"，但包内地图密度显著上升；`packages/agent/README.md` 随包收缩大幅变薄（harness 移除）。
+- **v0.85.1**：根 `README.md` 曾包含 *"you can also ask the agent to explain itself"* 一句，并在 `All Packages` 表中列出 6 个包（`chord` 刚补入）；`packages/coding-agent/docs/` 约 30+ 篇。
+- **v1.0.0–v1.4.0**：`packages/coding-agent/docs/` 扩至 40+ 篇（补齐 `cli.md`、`codemode.md`、`mcp.md`、`virtual-models.md`、`how-pi-works.md` 等）；`packages/{protocol,client,server}` 删除，新增 `packages/durable`、`packages/env`、`packages/codemode`、`packages/mcp`、`packages/schema`。
+- **v1.5.0–v1.10**：根 `README.md` 重写（删除旧 *"you can also ask the agent to explain itself"* 句，`## Packages` 表更新为 7 个核心包并补入 `pi-durable`）；`AGENTS.md` 收敛至 162 行 / 15 节（引入 `Chord v2 Code Style` 与 `apps/p4/docs/README.md` 角色阅读路径）；`packages/coding-agent/docs/` 达 43 篇；`packages/agent/README.md` 随 `prepareRequest`/`finishTurn`/transcript system messages 等能力补齐至 571 行。

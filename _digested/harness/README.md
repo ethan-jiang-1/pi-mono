@@ -1,18 +1,6 @@
 # harness/ — pi 作为 harness 平台的评价层
 
-## 版本史
-
-> **sync-0016–0017（v1.6.1→v1.8.0，基线 v1.8.0 `867444aa6`）**：治理面的变化很小、但方向变了——v1.7.0 新增 **Code Quality：不要用序列化比较值**（`JSON.stringify`/规范 JSON/拼文本键；按 identity 或逐字段比较，`Map` key 的唯一文本键构建一次就留着；`6ebd63108`），并把键位常量名从 `DEFAULT_EDITOR_KEYBINDINGS`/`DEFAULT_APP_KEYBINDINGS` 改成 **`TUI_KEYBINDINGS`**（`packages/tui`）/ **`APP_KEYBINDINGS`**（`packages/coding-agent`）；v1.8.0 新增 **Working on p4** 一节，p3 节注明 guides 已随 target API 迁到 `apps/p4/docs/`。check 链仍是 9 步、脚本行号不变。**这是第一条"性能成本"型 Code Quality 规则**（不再只是边界/类型），且与 p3→p4 的大规模重写同轮落地。[3.4](03-Discipline/3.4_engineering_rules.md) 已补 0016/0017 两行规则史与第三条纵深判断；其余篇目经影响矩阵核对无受影响断言。
->
-> **sync-0012–0015（v1.5.1→v1.6.1，基线 v1.6.1 `ef4a1cfcc`）**：本目录的受影响面在 **AGENTS.md 与 check 链**（评价对象是治理面）——四轮新增三条 Code Quality 规则（禁运行时检查类型已保证值 / 修法先看 sibling / tagged union 禁 `in`）与 Reviews 节；Chord v2 Code Style 绑定范围从 `src/next/` 扩到全包（路径 `docs/next`→`docs`、`test/next/examples`→`test/examples`）；新三节为 apps 层立法（p2 插件 / p2 Web UI / p3）；`apps/p2` 划出根 check/测试，Chord/Durable 完整套件需先 `npm run build`；check 链 8→9 步（v1.5.0 加 examples tsc），v1.6.0 增链外 `check:released-changelogs`。durable 的 ToolPark/Signals/Gates 等机制变化记在 [`../architecture-next/durable-and-storage.md`](../architecture-next/durable-and-storage.md)，本目录不复述机制。[3.4](03-Discipline/3.4_engineering_rules.md) 已补"sync-0012–0015 规则变化"节；其余篇目经影响矩阵核对无受影响断言。
->
-> v1.4.0 时写的是"本区间事件面无新增（`types.ts` 逐字节未变）"——**v1.5.0 已不成立**：`core/extensions/types.ts` +27/−3（三笔提交：`#11630` keybinding hints、`#11471` blocked program status、messageId/timestamp）。本轮 harness 侧真正的变化在 **durable**：`watchEvents()`/`AgentEvent` 整套删除，改 `ConversationView` 窗口化 + `observeCommits()`；`Storage.commit()` 换形；进度写入 deferred。行号与计数按 v1.5.0 重锚。
->
-> **上一基线**：`v1.2.0`（tag `06a466935`）。此前为 `v1.0.0`（tag `a13d35a74`）。源码锚点对应 v1.4.0 tag；本区间内的实质变化见下条。本目录是 2026-08-24 新增的评价维度，与 [`agent/`](../agent/)（机制解剖）和 [`integration/`](../integration/)（外部嵌入）并列。
-> v0.84.3 变更：内置工具 7→8（`ToolName` 联合 `tools/index.ts:95`）；`ExtensionAPI` `on()` 重载 34→36（v0.84.4 新增 `ui_prompt_start`/`ui_prompt_end`；注意重载列表含 3 个多行格式——`session_before_switch`/`session_before_compact`/`before_provider_request`——单行 grep 口径会少计 3）；1.4 新增"失败 factory 状态丢弃"护栏（#8424）。v0.84.4 变更：扩展事件新增 `ui_prompt_start`/`ui_prompt_end`（#8355）、runner.ts +52 行（相关锚点已重锚）；本目录相关篇目已同步。v0.86.1 变更（[`_change_log/0006`](../_change_log/0006-v0.84.4-to-v0.86.1.md)）：`on()` 36→37（`cache_warming_decision`）且全部返回 unsubscribe（#8967）；`AgentHarness` stub 世界被 durable drive 运行时取代（2.3 与 4.1 相关评价已加警示）。v1.0.0 变更（[`_change_log/0007`](../_change_log/0007-v0.86.1-to-v1.0.0.md)）：**2.2 整篇重写**——MCP 于 v1.0.0 被采纳（独立包 + 内置扩展，"无互操作"论断失效），ACP 仍缺席；**2.3 整篇改写**——内层 harness 已移出 pi-agent-core 由 durable 事实承接；`on()` 37→41（`provider_stream_event`/`context_with_system` 等）。
-> **v1.2.0 复核（[`_change_log/0009`](../_change_log/0009-v1.0.3-to-v1.2.0.md)）**：本目录两处关键计数在 v1.2.0 **未变**——`ExtensionAPI.on()` 仍为 **41** 个重载、`ToolName` 仍为 **8** 个内置工具（`read`/`bash`/`powershell`/`edit`/`write`/`grep`/`find`/`ls`，`core/tools/index.ts:95`）。**路径无迁移**（更正）：`src/core/{tools,extensions}/` 在 v1.0.3 与 v1.2.0 **都是**该位置，`src/tools/` 从未存在；`src/extensions/`（mcp/codemode/tool-search/llama）是**另一棵**并存的树，在 v1.2.0 仍在（本区间改 13 文件）。本区间真实的结构变化是 `src/client/` 被删除。**行号锚点则普遍漂移**：`core/extensions/types.ts` 2,262 → **2,304** 行、`runner.ts` 1,560 → **1,565** 行、`agent-session.ts` 约 −155 行漂移。extensions 事件面新增 `before_agent_start` 的 union 形态、`reachesTools`、`ToolNamespace.aliases`（详见 [`../extensions/`](../extensions/)）。experimental remote runtime 全栈（`src/experimental/services/` 等）已于 v1.2.0 删除，只余 `source-resolver.ts`。
-
-> **本轮局部复核**：理念关联的 [05-Design-Causality](05-Design-Causality/README.md)正文与图示核对到 `cb18c7cbc89d5becbb4ea2e490a6e7ad0e989f04`；其它专题保留各自基线，本次不是全目录同步。
+> **当前对齐基线**：pi-mono **`v1.10.0`**（tag `23b38e60d`）。评价对象涵盖 12 个 workspace 包 + 5 个应用（`apps/{p2,p4,p2-mac,p4-mac,p4-windows}`）、**41 个 `ExtensionAPI.on()` 事件重载**、**8 个内置工具**（默认激活 4 个）+ **4 个内置扩展**、**9 步 `npm run check`**、**15 节 162 行 `AGENTS.md`**、8-job `ci.yml` 测试矩阵、MCP 客户端（含 `2026-07-28` 无状态修订版）与独立持久运行时 `@earendil-works/pi-durable`（`apps/p4`、`apps/p2`、`packages/env` 真实消费，`coding-agent` 零依赖）。历轮变更见页尾 [`## 版本史`](#版本史)。
 
 ## 这是什么
 
@@ -69,3 +57,13 @@
 | `harness/`（本目录） | 平台评价（结构优不优秀、好不好扩展、自描述够不够） | 独立维度 |
 
 当一篇评价需要大量复述机制时，说明它写偏了——应该引用 `agent/` 并只保留"这处设计为什么好/不好"。
+
+---
+
+## 版本史
+
+- **v1.9.0–v1.10.0（sync-0018–0020）**：`apps/p3` 与 `AGENTS.md` 的 `Working on p3` 删除，`AGENTS.md` 收束为 15 节 162 行（新增 `npm --prefix packages/env run build:daemon`、重写 `Working on p4` 阅读路径）；`ci.yml` 测试矩阵扩为 `os × name` 8 档并新增 `scripts/test-suite.sh`；`scripts/check-entry-graphs.mjs` 覆盖 5 包 12 个声明入口（含 `./utils/validation: 42` 覆盖与 `./images/fit: 102`）；MCP 补充 `isMcpInputSchemaDeclarable`、Windows 进程树关停、`pendingNamespaces` 与 `THIRD_PARTY_NOTICES/`；`packages/durable` 已由 `apps/p4`、`apps/p2` 与 `packages/env` 真实消费（`src/harness/` 26 文件、`docs/spec.md` 7,397 行、5 存储后端含 `./storage/store`）；`05-Design-Causality/` 7 处锚点对齐现役文档标题，保留全部 `[E001]`–`[E012]` 证据引用。
+- **v1.7.0–v1.8.0（sync-0016–0017）**：`AGENTS.md` 新增第一条"性能成本"型 Code Quality 规则（禁序列化比较值），键位常量改名为 `TUI_KEYBINDINGS` / `APP_KEYBINDINGS`，新增 `Working on p4`；MCP 接入 `2026-07-28` 无状态修订版并新增 `./config-schema` 导出。
+- **v1.5.1–v1.6.1（sync-0012–0015）**：`AGENTS.md` 补三条 Code Quality 规则（禁冗余运行时检查 / 修法先看 sibling / tagged union 禁 `in`）与 `Reviews` 节；`Chord v2 Code Style` 覆盖全包；`check` 链定型 9 步，增链外 `check:released-changelogs`。
+- **v1.0.0–v1.5.0（sync-0007–0011）**：v1.0.0 采纳 MCP 客户端（[2.2](02-Boundaries/2.2_no_interop_protocol.md) 重写）并将内层 harness 整体迁出 `pi-agent-core` 至 `packages/durable`（[2.3](02-Boundaries/2.3_agent_lane_contract_first.md) 改写）；`ExtensionAPI.on()` 增至 41 个重载；v1.2.0 删除 `coding-agent/src/experimental/` 服务栈与 `packages/{client,protocol,server}`；v1.5.0 校验底座切至 `@earendil-works/pi-schema`。
+- **v0.84.3–v0.86.1**：内置工具 7→8（增 `powershell`）；新增 `user_bash` fail-closed、`cache_warming_decision`、transcript-first `SystemMessage` sections；`05-Design-Causality/` 局部复核并建立 `[E001]`–`[E012]` 证据锚点。

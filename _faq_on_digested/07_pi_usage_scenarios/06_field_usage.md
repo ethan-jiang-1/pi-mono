@@ -1,3 +1,6 @@
+<!-- snapshot -->
+> **2026-09-02 时点快照**：本文整理 2026-09-02 前后的作者博文、HN 讨论与社区 dotfiles/仓库实证，保留当时的外部语料快照。
+
 # 篇六:社区实战——"人们到底怎么用 pi"(作者、官方、HN、dotfiles)
 
 > 证据来源(2026-09-02 深挖):Mario Zechner 2025-11-30 之后的全部博文、pi.dev 官方材料(/news.xml、/docs、/packages)、HN 三条主讨论串(lazypi / oh-my-pi / issue-534,经 hn.algolia API)、已核实的社区仓库(dotfiles / 技能包 / tmux 编排 / 运维扩展)。每条注明来源;文末列出被证伪材料。

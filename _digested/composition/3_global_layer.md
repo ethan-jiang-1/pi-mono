@@ -6,15 +6,21 @@
 
 ## 目录结构
 
-```
+```text
 ~/.pi/agent/
 ├── AGENTS.md          → 个人宪法：语言偏好、git 纪律、跨项目规则
+├── SYSTEM.md          → 可选：替换全局默认 system prompt
+├── APPEND_SYSTEM.md   → 可选：追加全局 system prompt 指令
 ├── prompts/           → 全局 prompt 模板（所有项目可用）
-├── skills/            → 全局 skill（所有项目可用）
+├── skills/            → 全局 skill（所有项目可用；另兼容 ~/.agents/skills/）
 ├── extensions/        → 全局扩展（所有项目可用）
-├── settings.json      → 默认 provider、model、UI 主题、tools 白名单
-├── trust.json         → 已信任的项目列表
-└── models.json        → 自定义模型定义
+├── themes/            → 全局自定义主题（支持热重载）
+├── settings.json      → 默认 provider、model、defaultThinkingLevel、defaultTools、theme、packages 等
+├── keybindings.json   → 自定义 TUI 与应用快捷键
+├── mcp.json           → 全局 MCP 服务器配置
+├── models.json        → 自定义模型与兼容端点定义
+├── auth.json          → provider API key 与 OAuth 凭证（另有 mcp-auth.json 存 MCP OAuth）
+└── trust.json         → 已信任的项目列表
 ```
 
 ## 放什么（建议）
@@ -36,25 +42,29 @@
 
 ### 放 `settings.json`
 
-```
+```json
 {
+  "$schema": "https://pi.dev/schemas/settings.schema.json",
   "defaultProvider": "deepseek",
-  "defaultModel": "deepseek-v4-flash",
-  "thinking": "high",
+  "defaultModel": "deepseek-v4-pro",
+  "defaultThinkingLevel": "high",
   "skills": [],
-  "theme": "catppuccin-mocha"
+  "theme": "system"
 }
 ```
 
-**`skills` 数组可以引用其他 harness 的技能目录**：`"skills": ["~/.claude/skills"]`。这是跨 harness 共享技能的标准做法（`packages/coding-agent/docs/skills.md` "Using Skills from Other Harnesses"）。
+**`skills` 数组可以引用其他 harness 的技能目录**：`"skills": ["~/.claude/skills"]`。这是跨 harness 共享技能的标准做法（`packages/coding-agent/docs/skills.md`）。
 
-### 条件性放：prompt 模板、skill、扩展
+### 条件性放：prompt 模板、skill、扩展、MCP 服务器
 
-只在"你每个项目都做这类任务"时才放。例如：
+只在“你每个项目都做这类任务”时才放。例如：
 - 你每个项目都审查 PR？→ 全局 `/pr` prompt template
-- 你每个项目都要用同一个自定义工具？→ 全局扩展
+- 你每个项目都要用同一个自定义工具或 MCP server？→ 全局扩展或 `~/.pi/agent/mcp.json`
 
-**判据**：如果一个 prompt/extension 只在这一个项目有用，放项目层 `.pi/`。如果在所有项目都有用，放全局层。如果只在一些项目有用，放全局层然后用项目 AGENTS.md 的"不使用"标记？pi 没有"全局排除"机制，需要靠 CLI 层覆盖——这是全局层的一个真实缺陷。
+**判据**：如果一个资源只在这一个项目有用，放项目层 `.pi/`。如果在所有项目都有用，放全局层。如果大多数项目都要、仅个别项目想关掉：
+- 资源列表与内置扩展可在项目 `.pi/settings.json` 中用 `-path` / `!pattern` / `-builtin:<name>` 排除；
+- 全局 `mcp.json` 中的服务器可在项目 `.pi/mcp.json` 中写 `{ "mcpServers": { "<name>": { "enabled": false } } }` 单项目禁用；
+- 但全局 `AGENTS.md` 没有机械式的单项目禁用开关（仍会进入上下文），因此只放跨项目无争议的个人规则。
 
 ## 不放什么（红线）
 
@@ -74,14 +84,14 @@
 
 ## 本机审计的教训
 
-`_faq_on_digested/07/04_local_audit.md` 的事实：
+`_faq_on_digested/07_pi_usage_scenarios/04_local_audit.md` 的事实：
 
 当前机器 `~/.pi/agent/` 的现状：
 - `AGENTS.md` — 不存在
 - `prompts/` — 不存在
 - `skills/` — 不存在
 - `extensions/` — 只有 `slim-models.ts`（与工作流无关）
-- `settings.json` — 只有 provider/model/thinking/theme，没有 `skills` 数组
+- `settings.json` — 只有 `defaultProvider`/`defaultModel`/`defaultThinkingLevel`/`theme`，没有 `skills` 数组
 
 而同机器的 `~/.claude/skills/` 有 37 个技能。
 
@@ -89,9 +99,10 @@
 
 ## 锚点
 
-- `packages/coding-agent/docs/usage.md`（context files 加载链）
-- `packages/coding-agent/docs/skills.md`（"Using Skills from Other Harnesses"）
-- `_faq_on_digested/07/04_local_audit.md`（本机实证）
+- `packages/coding-agent/docs/configuration.md`（全局 agent directory 结构）
+- `packages/coding-agent/docs/skills.md`（跨 harness 技能发现与 `skills` 数组）
+- `packages/coding-agent/docs/mcp.md`（全局与项目 `mcp.json` 覆盖规则）
+- `_faq_on_digested/07_pi_usage_scenarios/04_local_audit.md`（本机实证）
 
 ## 最小例证
 

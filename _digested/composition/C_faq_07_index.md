@@ -16,7 +16,7 @@
 | 7_skills.md | `07/03_starter_kit.md` 第一层（接线）、`07/05_package_ecosystem.md` | 技能发现和复用 |
 | 8_settings_json.md | `07/04_local_audit.md`（settings.json 审计） | 配置项全解 |
 | 9_session_and_file_ui.md | `07/02_scenario_playbook.md`（PLAN.md 流程）、`07/06_field_usage.md` C2（`.scratch/`） | 文件即 UI 的通用模式 |
-| 10 系列（七条轴） | `07/05_package_ecosystem.md`（包的 extension 能力） | 从包生态反推的轴分类 |
+| 10 系列（八条轴） | `07/05_package_ecosystem.md`（包的 extension 能力）+ `architecture-next/chord.md` | 从包生态与 Chord v2 反推的轴分类 |
 | 11 系列（决策框架） | `07/answer.md` 行动清单 + 反模式 | 行动清单的系统化 |
 | 12_security_boundaries.md | `07/06_field_usage.md` C5（YOLO + 隔离共识） | 隔离档位的系统化 |
 | 13_token_budget_audit.md | `07/06_field_usage.md` C3（5.3k 裸基准） | token 审计的系统化 |
@@ -30,7 +30,7 @@
 _digested/                           _faq_on_digested/
   composition/        ← 消化 →         07_pi_usage_scenarios/
     README.md                         question.md（问题定义）
-    1-14 篇 + 附录 A-C                answer.md（总论）
+    1-15 篇 + 附录 A-C                answer.md（总论）
                                         01-07 篇（三路深挖实证）
 ```
 

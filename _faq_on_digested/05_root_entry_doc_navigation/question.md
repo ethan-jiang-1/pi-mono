@@ -11,7 +11,7 @@
 ## 要回答的问题
 
 1. system prompt 是怎么进模型上下文的？是模型"主动读"，还是运行时"注入"？什么时候、由谁组装？
-2. 模型的"Available tools"和"Guidelines"段落是怎么来的？是手写死文本还是运行时聚合？
+2. 模型的工具列表和准则段落是怎么来的？是手写死文本还是运行时聚合？
 3. 模型怎么按需走图？用哪些工具、什么时候拉取 docs 或 skill？
 4. 项目上下文（`AGENTS.md`/`CLAUDE.md`）是怎么进上下文的？推还是拉？
 5. skills 怎么被拉取？闸门在哪？
@@ -20,6 +20,5 @@
 
 ## 证据边界
 
-- 运行时机制引用 pi-mono 源码：`packages/coding-agent/src/core/system-prompt.ts`、`agent-session.ts`、`resource-loader.ts`、`skills.ts`、`packages/agent/src/harness/compaction/`。
+- 运行时机制引用 pi-mono 源码：`packages/coding-agent/src/core/system-prompt.ts`、`packages/coding-agent/src/core/agent-session.ts`、`packages/coding-agent/src/core/resource-loader.ts`、`packages/coding-agent/src/core/skills.ts`、`packages/coding-agent/src/core/compaction/`。
 - 静态设计（docs 随包、无架构地图、AGENTS.md 厚规则）只引用 04 的结论，不重证。
-- 当前源码基线：pi-mono `v0.85.1`（upstream tag `d981de122`，已 merge 进本仓库）。

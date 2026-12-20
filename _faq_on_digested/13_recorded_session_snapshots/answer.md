@@ -1,11 +1,14 @@
 # 答案：不变量同根，机制两极，轨迹资产差三步
 
+<!-- snapshot -->
+> **研究快照归档**：本目录保留 2026-10-08 的原始探究与论证过程；该专题已升级为 [`_digested/trajectory/`](../../_digested/trajectory/README.md)（含实测 DIY 夹具原型），以下 `[E001]`–`[E013]` 证据条目已按当前仓库基线在台账中核验。
+
 ## 一分钟版
 
 **Pi 有 DSH 那个不变量，没有 DSH 那套机制。** 拆四层：
 
-1. **不变量（`model-visible ⟺ logged`）：有，而且实现得更激进。** Pi 的 transcript 本身就是 model-visible 状态的唯一事实源——[session-format.md:80](../../packages/coding-agent/docs/session-format.md) 原话："System messages carry the prompt and tool loadout … Replaying them in order yields the current prompt and tools; **there is no separate prompt state entry**"。DSH 靠每次录制冻结一份 `request/header` 再用守卫从外部盯；Pi 让请求直接从日志求值出来，从构造上不成立「装配结果与日志不一致」这个错误类，再用 round-trip 测试钉住。
-2. **测试策略：在 DSH 的 `recorded` / `authored` 词汇里，Pi 全在 authored 一侧。** faux provider 是个 711 行的确定性模型内核，DSH `replay.override.json` 的四类失败它能表达三类半；但它的脚本来自作者手写，不像 DSH llm-replay 那样从录制推导。
+1. **不变量（`model-visible ⟺ logged`）：有，而且实现得更激进。** Pi 的 transcript 本身就是 model-visible 状态的唯一事实源——[session-format.md](../../packages/coding-agent/docs/session-format.md#sessionmessageentry) 原话："System messages carry the prompt and tool loadout … Replaying them in order yields the current prompt and tools; **there is no separate prompt state entry**"。DSH 靠每次录制冻结一份 `request/header` 再用守卫从外部盯；Pi 让请求直接从日志求值出来，从构造上不成立「装配结果与日志不一致」这个错误类，再用 round-trip 测试钉住。
+2. **测试策略：在 DSH 的 `recorded` / `authored` 词汇里，Pi 全在 authored 一侧。** faux provider（`packages/ai/src/providers/faux.ts`，约 736 行）是个确定性模型内核，DSH `replay.override.json` 的四类失败它能表达三类半；但它的脚本来自作者手写，不像 DSH llm-replay 那样从录制推导。
 3. **轨迹资产：一等运行时资产，不是测试语料。** session JSONL 有完整的官方通道（open / continueRecent / forkFrom / export / import / share / bug-report），带版本号、载入时自动迁移；但仓库里没有任何录制入库的夹具，也没有无 key 的逐字节回归网。
 4. **缺口可以 DIY 补上。** Pi 缺的正是 DSH #04 说的「真实装配面的变更探测器」。三件套（录制文件 + harness 注入 + assistant 结算→faux 脚本推导）能把 DSH 的 L4「轨迹夹具」台阶零新基建地搬过来，断言点用 `before_provider_request`。
 
@@ -13,9 +16,9 @@
 
 ## 结论 1：不变量同根，Pi 的实现是「结构性」的
 
-证据链（行号见 [research.md](research.md)）：
+证据链（详细符号与台账见 [research.md](research.md)）：
 
-- 工具声明以 `toolsAdded` / `toolsRemoved` 写进 transcript 的 system message；agent-loop 的注释把设计意图说穿了："so replay always yields exactly `context.tools`"（[agent-loop.ts:323-331](../../packages/agent/src/agent-loop.ts)）。
+- 工具声明以 `toolsAdded` / `toolsRemoved` 写进 transcript 的 system message；agent-loop 中 `declareToolChanges` 的注释把设计意图说穿了："so replay always yields exactly `context.tools`"（[agent-loop.ts](../../packages/agent/src/agent-loop.ts)）。
 - 求值入口只有一套：[transcript.ts](../../packages/ai/src/utils/transcript.ts) 的 `getCurrentTools` / `getCurrentSystemMessage`——按顺序重放所有 system message 得到当前 prompt 与工具，provider 侧拿到的就是它。
 - 这个不变量被当作测试合同而不是希望：`system-prompt-updates.test.ts` 里 "keeps tool declarations stable across a session JSON round-trip"，注释原话 "Simulate a resume: the persisted JSON must replay to the same declarations"（[E001](../_evidence/render.md#e001)）。
 - 连压缩都不破坏它：compaction 入口携带完整 prompt/tool checkpoint，成为压缩后上下文的 leading system message（[session-format.md](../../packages/coding-agent/docs/session-format.md) 的 compaction 节）。
@@ -62,7 +65,7 @@ Pi 的 session JSONL 有完整的官方通道：
 2. **注入**：`createHarness({ sessionManager: SessionManager.open(path) })`。`HarnessOptions.sessionManager` 的注释原话就是 "Session to continue, for example to test a resume"（[E012](../_evidence/render.md#e012)）。
 3. **推导**：写一个 assistant 结算 → `FauxResponseStep[]` 的转换器。session JSONL 里的 assistant message 带 content blocks、stopReason、usage、toolCall id，足够重建脚本——这正是 DSH llm-replay「从持久化结算推导模型脚本」思想的 Pi 版。四类失败用结论 2 的 faux 能力表达。
 
-断言点对应：DSH 的 `request/header` pin ↔ Pi 的 [E013](../_evidence/render.md#e013)（模型可见 payload 的最后一站，可断言可替换）+ `before_provider_headers` + `context_with_system`（handler 拥有 prompt 与工具声明）。
+断言点对应：DSH 的 `request/header` pin ↔ Pi 的 `BeforeProviderRequestEvent`（[E013](../_evidence/render.md#e013)，provider 请求发出前的最后一站，可检查或替换最终 payload）+ `before_provider_headers` + `context_with_system`（handler 拥有 prompt 与工具声明）。
 
 要付的账（诚实清单）：
 

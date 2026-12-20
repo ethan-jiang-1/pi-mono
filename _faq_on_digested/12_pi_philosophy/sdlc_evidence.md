@@ -2,7 +2,7 @@
 
 ## 0. 范围、证据等级与阅读边界
 
-- **核对工作树**：`0834f00835992629a6f84d9498e7ea427049981c`。本文只使用仓库内文档、工作流、脚本、清单和测试代码；不把 `_digested/` 的二手分析当作事实来源，也不推断作者未写出的意图。
+- **核对基线**：初稿核对自 `0834f00835992629a6f84d9498e7ea427049981c`，现已全量对齐本目录统一基线（见 [`_evidence/corpus.json`](../_evidence/corpus.json) 与 [目录索引](../README.md)）。本文只使用仓库内文档、工作流、脚本、清单和测试代码；不把 `_digested/` 的二手分析当作事实来源，也不推断作者未写出的意图。
 - **证据等级**：
   - **文档宣称**：`CONTRIBUTING.md`、`AGENTS.md`、`.pi/skills/release.md` 等写出的规则。
   - **代码自动执行**：工作流、hook、脚本中可观察的条件、命令和失败行为。
@@ -37,16 +37,16 @@
 
 ### 2.1 文档合同
 
-`AGENTS.md` 要求读文件后再做宽泛改动、避免猜外部 API、只使用可擦除 TypeScript 语法、代码修改后跑 `npm run check`，并明确不得未经请求运行 `npm run build` 或 `npm test`（**文档宣称**：[E042](../_evidence/render.md#e042)、[E043](../_evidence/render.md#e043)）。依赖规则要求直接 **registry** 依赖（含内部 workspace 包）exact version、安装使用 `--ignore-scripts`，lockfile 变化需审查；新增带 lifecycle script 的依赖必须进入显式 allowlist（**文档宣称**：[E044](../_evidence/render.md#e044)）。
+`AGENTS.md` 要求读文件后再做宽泛改动、避免猜外部 API、只使用可擦除 TypeScript 语法、代码修改后跑 `npm run check`；需要构建产物（`dist/`）时运行 `npm run build`（但不得用它替代 `npm run check` 做类型检查或 lint），仅 `npm test` 须经用户请求后再运行，且源码 checkout 跑 p2 或文件补全测试前须先用 Cargo 编译 pi-env daemon（**文档宣称**：[E042](../_evidence/render.md#e042)、[E043](../_evidence/render.md#e043)）。依赖规则要求直接 **registry** 依赖（含内部 workspace 包）exact version、安装使用 `--ignore-scripts`，lockfile 变化需审查；新增带 lifecycle script 的依赖必须进入显式 allowlist（**文档宣称**：[E044](../_evidence/render.md#e044)）。
 
 ### 2.2 `npm run check` 的真实组成
 
-根 `package.json` 把 `check` 定义为：Biome 自动写格式并在 warning 时失败；随后 pinned dependency、runtime dependency、TS 相对导入、entry graph、coding-agent install-lock 检查、`tsc --noEmit` 和 browser smoke（[E045](../_evidence/render.md#e045)）。这不是“所有测试”或“构建产物验证”。
+根 `package.json` 把 `check` 定义为连续 **9 步**：(1) Biome 格式化/lint（`node scripts/biome-check.mjs --write`）、(2) `check:pinned-deps`、(3) `check:runtime-deps`、(4) `check:ts-imports`、(5) `check:entry-graphs`、(6) `check:install-lock:coding-agent`、(7) `tsc --noEmit`、(8) `tsc --noEmit -p packages/coding-agent/examples/tsconfig.json`（按扩展运行视图检查样例扩展）、(9) `check:browser-smoke`（[E045](../_evidence/render.md#e045)）。这不是“所有测试”或“构建产物验证”。
 
 - `check-pinned-deps.mjs` 递归读取 package.json，忽略 `.git/dist/node_modules`，对 dependencies/devDependencies/optionalDependencies 中的**直接 registry** spec 要求 exact semver——**自 v1.3.0 起含内部 Pi 包**（v1.2.0 及更早会跳过内部包名）；非 registry specifier（`workspace:`/`file:`/`link:`/`portal:`/`git+`/`https:` 等）跳过，`npm:` alias 取别名目标校验（[E046](../_evidence/render.md#e046)、[E047](../_evidence/render.md#e047)、[E048](../_evidence/render.md#e048)）。
 - `check-runtime-deps.mjs` 只检查 public workspace packages 的 `src`，解析静态 import/export/require/import()，验证运行时包依赖声明，并拒绝被 build config 排除却被导入的源码（[E049](../_evidence/render.md#e049)、[E050](../_evidence/render.md#e050)、[E051](../_evidence/render.md#e051)）。它不证明动态字符串、外部服务、运行时行为或依赖安全。
 - install-lock check 重新生成并逐字比较 `packages/coding-agent/install-lock`；生成器要求 lockfile v3、内部包版本一致、无 local/link/dev/extraneous entries，且 install scripts 只能来自 allowlist；还要求存在 platform-specific optional deps（[E052](../_evidence/render.md#e052)、[E053](../_evidence/render.md#e053)）。
-- pre-commit 在任何 commit 先跑 lockfile gate 和 `npm run check`；只有 staged 文件包含 `packages/ai/*`、`packages/web-ui/*`、`package.json` 或 `package-lock.json` 时才额外跑 browser smoke（[E054](../_evidence/render.md#e054)、[E055](../_evidence/render.md#e055)）。这里的“自动执行”仅适用于启用该 hook 的本地 commit；CI workflow 不调用 `.husky/pre-commit`。
+- pre-commit 在任何 commit 先跑 lockfile gate 和 `npm run check`；若工作树存在 `apps/p2` 且 staged 文件涉及 `apps/p2/*`、`packages/*`、`package.json`、`package-lock.json`、`tsconfig.json` 或 `tsconfig.base.json`，还会额外运行 `npm --prefix apps/p2 run check`；当 staged 文件包含 `packages/ai/*`、`packages/web-ui/*`、`package.json` 或 `package-lock.json` 时再跑 `check:browser-smoke`（[E054](../_evidence/render.md#e054)、[E055](../_evidence/render.md#e055)）。这里的“自动执行”仅适用于启用该 hook 的本地 commit；CI workflow 不调用 `.husky/pre-commit`。
 
 ### 2.3 lockfile gate 的质量边界
 
@@ -59,11 +59,13 @@
 
 ### 3.1 普通 CI 的实际检查
 
-主 CI 在 push `main` 或面向 `main` 的 PR 触发（[E060](../_evidence/render.md#e060)）。单个 Linux job 依次执行：Node 22、系统依赖安装、`npm ci --ignore-scripts`、`npm run build`、`npm run check`、env daemon 构建、`npm test`（[E061](../_evidence/render.md#e061)）。根 `test` 运行 `scripts/*.test.mjs`/`*.test.ts`，再运行所有 workspace 的 `test` 脚本（[E062](../_evidence/render.md#e062)）。多数 workspace 的 `test` 是 `vitest --run`；TUI 是限定 glob 的 Node test（例如 [E063](../_evidence/render.md#e063)、[E064](../_evidence/render.md#e064)、[E065](../_evidence/render.md#e065)）。
+主 CI 在 push `main`、push `v*.*.*` tag 或面向 `main` 的 PR 触发（[E060](../_evidence/render.md#e060)），拆分为三个 job：
 
-另一个 CI job 单独运行 MCP conformance，且 workflow 中说明它对 pinned official suite 和仓库 baseline 做回归检查（[E066](../_evidence/render.md#e066)）。这说明协议兼容是独立质量边界，不应被“npm test 已覆盖”概括。
+1. `build-check`（`ubuntu-latest`）：Node 22、`npm ci --ignore-scripts`、`npm run build`、打包并上传 preview packages、`npm run check`、拉取最新 release tag 并运行 `npm run check:released-changelogs`（[E059](../_evidence/render.md#e059)）。
+2. `test`（**8-job `os × name` 矩阵**：`ubuntu-latest` / `macos-latest` × `[coding-agent, durable, chord, other]`）：按需安装 `fd`/`ripgrep`、`npm ci --ignore-scripts`、`npm run build`、`other` 分片额外编译 `packages/env` daemon；Linux 直接调用 `scripts/test-suite.sh "${{ matrix.name }}"`，macOS 则经 `./test.sh scripts/test-suite.sh "${{ matrix.name }}"` 在隔离 home 与深层 `TMPDIR` 中执行，以覆盖 FSEvents、socket 路径上限与时序差异（[E061](../_evidence/render.md#e061)）。`scripts/test-suite.sh` 把 `coding-agent`/`durable`/`chord` 路由到各自 workspace，把 `other` 路由到 `npm run test:scripts` 与其余所有 `packages/*`；根 `test` 同样顺序运行 `scripts/*.test.mjs`/`*.test.ts` 与所有 workspace 的 `test`（[E062](../_evidence/render.md#e062)）。多数 workspace 的 `test` 是 `vitest --run`；TUI 是限定 glob 的 Node test（例如 [E063](../_evidence/render.md#e063)、[E064](../_evidence/render.md#e064)、[E065](../_evidence/render.md#e065)）。
+3. `mcp-conformance`（`ubuntu-latest`）：单独运行 MCP conformance，对 pinned official suite 和仓库 baseline 做回归检查（[E066](../_evidence/render.md#e066)）。这说明协议兼容是独立质量边界，不应被“npm test 已覆盖”概括。
 
-`test.sh` 在执行根 `npm test` 前构造临时隔离 home/cache/config，清空环境，只保留必要平台变量和 CI 标记，禁止 API key 场景，并在退出时只删除带 ownership marker 的临时目录（[E067](../_evidence/render.md#e067)、[E068](../_evidence/render.md#e068)）。这是**测试脚本的隔离机制**，不是产品运行时的 OS sandbox。
+`test.sh` 在执行目标命令（默认为根 `npm test`，也支持传入任意子命令如 `scripts/test-suite.sh`）前构造临时隔离 home/cache/config，清空环境，只保留必要平台变量和 CI 标记，禁止 API key 场景，并在退出时只删除带 ownership marker 的临时目录（[E067](../_evidence/render.md#e067)、[E068](../_evidence/render.md#e068)）。这是**测试脚本的隔离机制**，不是产品运行时的 OS sandbox。
 
 ### 3.2 专门工作流的实际检查
 
@@ -83,13 +85,13 @@
 
 ### 4.1 直接依赖与 lockfile
 
-AGENTS 明确要求 direct external deps exact pin（[E044](../_evidence/render.md#e044)）。代码检查器跳过内部 workspace 包和非 registry specifier，因此“所有直接依赖 exact”实际含有明确例外（[E082](../_evidence/render.md#e082)、[E083](../_evidence/render.md#e083)）。例如 `packages/coding-agent` 的内部 `@earendil-works/pi-*` 依赖使用 `^1.0.3`，而外部 `undici` 等使用 exact（[E084](../_evidence/render.md#e084)）；这不是违规，而是检查器设计出的 workspace 版本策略。
+AGENTS 明确要求所有直接 **registry** 依赖（**含内部 workspace 依赖**）均 exact pin（[E044](../_evidence/render.md#e044)）。代码检查器仅跳过非 registry specifier（`workspace:`/`file:`/`link:`/`portal:`/`git+`/`https:` 等），对含内部包在内的全部 registry 依赖均强制精确 semver，不再豁免内部包（[E082](../_evidence/render.md#e082)、[E083](../_evidence/render.md#e083)）。例如 `packages/coding-agent/package.json` 中的内部 `@earendil-works/pi-*` 与外部 `undici` 等依赖现均精确钉住、无 `^` 范围（[E084](../_evidence/render.md#e084)）；根 `README.md` 的 Supply-chain hardening 小节仍残留“Internal workspace packages remain version-ranged”的旧文，实际以 `AGENTS.md` 与 `check-pinned-deps.mjs` 为准。
 
 `package-lock.json` 为 lockfile v3，registry entries 带 `resolved` 和 `integrity`（[E085](../_evidence/render.md#e085)、[E086](../_evidence/render.md#e086)）。所核查的 CI 及 packed consumer 安装路径都带 `--ignore-scripts`，降低安装时执行第三方 lifecycle 的范围（例如 [E087](../_evidence/render.md#e087)、[`scripts/local-package-install.mjs`](../../scripts/local-package-install.mjs)）。但这不等于源码静态安全或 npm registry 永久不可变。
 
 ### 4.2 install-lock 与脚本 allowlist
 
-coding-agent 安装锁从根 lockfile 提取生产依赖，删除 dev/devOptional/extraneous/link 元数据，并验证依赖可解析、exact spec 一致、platform optional entry 存在；带 install script 的包必须在 `allowedInstallScriptPackages` 中（[E088](../_evidence/render.md#e088)、[E052](../_evidence/render.md#e052)）。当前 allowlist 只列 `@google/genai@2.21.0`、`esbuild@0.28.2`、`protobufjs@7.6.6`，并且每个有原因；未知 install script 会使生成校验失败（[E089](../_evidence/render.md#e089)、[E090](../_evidence/render.md#e090)）。
+coding-agent 安装锁从根 lockfile 提取生产依赖，删除 dev/devOptional/extraneous/link 元数据，并验证依赖可解析、exact spec 一致、platform optional entry 存在；带 install script 的包必须在 `allowedInstallScriptPackages` 中（[E088](../_evidence/render.md#e088)、[E052](../_evidence/render.md#e052)）。当前 allowlist 仅保留 **`protobufjs@7.6.6`** 一项（理由：其 postinstall 仅对版本方案不匹配输出告警；早期的 `@google/genai` 与 `esbuild` 条目已移除）；未知 install script 会使生成校验失败（[E089](../_evidence/render.md#e089)、[E090](../_evidence/render.md#e090)）。
 
 ### 4.3 发布包的消费端验证
 
@@ -103,9 +105,9 @@ coding-agent 安装锁从根 lockfile 提取生产依赖，删除 dev/devOptiona
 
 ### 5.1 发布前合同和实际脚本
 
-发布技能文档宣称 lockstep versioning：所有 package 同版本，patch 用于 fixes/additions，minor 用于 breaking changes，不做 major；先问 changelog `/cl` 审计，再做 repo 外 local smoke、release script、tag CI（**文档宣称**：[E094](../_evidence/render.md#e094)）。local smoke 的目标是 Node/Bun 包和 binary 在 repo 外启动、列模型、interactive 启动并完成真实 prompt（**文档宣称**：[E095](../_evidence/render.md#e095)）。
+发布技能文档宣称 lockstep versioning：所有 package 同版本，patch 用于 fixes/additions，minor 用于 breaking changes，不做 major（注：历史实证如 `packages/chord` 在 v1.9.1 patch 版本仍出现过 Breaking，版本号不能作为“无 Breaking”的强担保）；先问 changelog `/cl` 审计，再做 repo 外 local smoke、release script、tag CI，并在 `@earendil-works/pi-env` 发布到 npm 后同步更新 `apps/p4-mac` 的 daemon pin（**文档宣称**：[E094](../_evidence/render.md#e094)）。local smoke 的目标是 Node/Bun 包和 binary 在 repo 外启动、列模型、interactive 启动并完成真实 prompt（**文档宣称**：[E095](../_evidence/render.md#e095)）。
 
-`release.mjs` 自动拒绝 dirty worktree，逐个查询公开 workspace 包是否已在 npm 注册，刷新 Nix catalog pin，bump/sync 版本，刷新 lockfile 并 `npm ci --ignore-scripts`，更新 changelog，生成模型/安装锁，然后执行 check、offline build、`./test.sh` 和 packed consumer check（[E096](../_evidence/render.md#e096)）。随后它 stage/commit/tag，添加下一周期 `[Unreleased]`，再 push main 和 tag（[E097](../_evidence/render.md#e097)）。
+`release.mjs` 先校验 npm >= 11（避免 npm 10 丢失原生包 `libc` 字段）并自动拒绝 dirty worktree，逐个查询公开 workspace 包是否已在 npm 注册，刷新 Nix catalog pin，bump/sync 版本，刷新 lockfile 并 `npm ci --ignore-scripts`，更新 changelog，生成模型/安装锁，然后执行 check、offline build、`./test.sh`（支持 `PI_RELEASE_SKIP_TESTS=1` 在用户批准下跳过，但 check 与安装校验仍强制执行）和 packed consumer check（[E096](../_evidence/render.md#e096)）。随后它 stage/commit/tag，添加下一周期 `[Unreleased]`，再 push main 和 tag（[E097](../_evidence/render.md#e097)）。
 
 这里有一个重要质量边界：release script 的注释和技能文档写“跑 checks and tests”，但实际还依赖可用的 npm、模型数据、构建工具、凭据/网络和 git push；代码没有在 tag 前验证 GitHub Actions 全部成功，此流程不通过改写 tag 修复 Nix pin，按规则应发下一版本（Nix 文档明确说 tag pin 固定：[E098](../_evidence/render.md#e098)、[E099](../_evidence/render.md#e099)）。
 
@@ -139,9 +141,9 @@ coding-agent 安装锁从根 lockfile 提取生产依赖，删除 dev/devOptiona
 以下是由上面一手证据支持的、可操作的遗漏，不是对作者意图的推断：
 
 1. **需求准入机制**：已有专题谈人的理解责任，但没有记录 issue/PR 默认 auto-close、`lgtmi/lgtm` capability、批准文件和 gate 的事件触发边界（[E027](../_evidence/render.md#e027)、[E030](../_evidence/render.md#e030)、[E034](../_evidence/render.md#e034)）。
-2. **实施规则可执行化**：已有专题谈 core minimal，却没有把 `check` 拆为格式/warning、直接依赖 pin、runtime import、entry graph、install lock、TS 和 browser smoke，也没有记录 lockfile gate 的人工豁免（[E045](../_evidence/render.md#e045)、[E121](../_evidence/render.md#e121)）。
-3. **CI 覆盖矩阵**：不能用“CI 通过”替代“所有质量面通过”。普通 CI 跑 Linux build/check/test；MCP、env 多平台、Nix、npm audit、binary/consumer smoke、真实模型行为 eval 由不同触发器分流。没有看到普通 CI 调用 `npm run eval`、`eval:host` 或 `eval:docs`；但 `packages/evals` 自身的普通 `test` 脚本仍会随 workspace test 运行（[E122](../_evidence/render.md#e122)、[E062](../_evidence/render.md#e062)、[E080](../_evidence/render.md#e080)、[E079](../_evidence/render.md#e079)）。
-4. **供应链质量边界**：exact direct pin、lockfile integrity、ignore-scripts、install-script allowlist 和 production consumer install 是不同控制，任一不能代替其他；内部 workspace `^` 依赖和 `PI_ALLOW_LOCKFILE_CHANGE` 是明确反例（[E123](../_evidence/render.md#e123)、[E090](../_evidence/render.md#e090)、[E084](../_evidence/render.md#e084)）。
+2. **实施规则可执行化**：已有专题谈 core minimal，却没有把 `check` 拆为 9 步（Biome、直接依赖 pin、runtime import、TS 相对导入、entry graph、install lock、根 TS、扩展样例 `examples/tsconfig.json`、browser smoke），也没有记录 pre-commit 的 `apps/p2` 联动与 lockfile gate 的人工豁免（[E045](../_evidence/render.md#e045)、[E055](../_evidence/render.md#e055)、[E121](../_evidence/render.md#e121)）。
+3. **CI 覆盖矩阵**：不能用“CI 通过”替代“所有质量面通过”。主 CI 现拆为 `ubuntu-latest` 的 `build-check`、8-job `os × name`（`ubuntu-latest`/`macos-latest` × 4 套件）`test` 矩阵以及独立 `mcp-conformance`；env 多平台、Nix、npm audit、binary/consumer smoke、真实模型行为 eval 由不同触发器分流。没有看到普通 CI 调用 `npm run eval`、`eval:host` 或 `eval:docs`；但 `packages/evals` 自身的普通 `test` 脚本仍会随 `other` 分片运行（[E122](../_evidence/render.md#e122)、[E062](../_evidence/render.md#e062)、[E080](../_evidence/render.md#e080)、[E079](../_evidence/render.md#e079)）。
+4. **供应链质量边界**：含内部 workspace 包在内的直接 registry 依赖 exact pin、lockfile integrity、ignore-scripts、`install-script` allowlist（当前仅 `protobufjs@7.6.6`）和 production consumer install 是不同控制，任一不能代替其他；`PI_ALLOW_LOCKFILE_CHANGE` 是明确的人工豁免面（[E123](../_evidence/render.md#e123)、[E089](../_evidence/render.md#e089)、[E090](../_evidence/render.md#e090)、[E084](../_evidence/render.md#e084)）。
 5. **发布后闭环**：现有专题若只写 release 是 tag→CI，会漏 npm 精确可用性重试、R2 latest 条件更新、GitHub draft publication、Nix stable fast-forward、draft cleanup 及“不可完整 rollback”的反例（[E103](../_evidence/render.md#e103)、[E124](../_evidence/render.md#e124)、[E125](../_evidence/render.md#e125)）。
 6. **代码之外的数据交付**：模型目录有独立 revision、schema/minimum client/provider/count 校验和发布窗口，不应被代码版本发布的叙述吞并（[E119](../_evidence/render.md#e119)、[E126](../_evidence/render.md#e126)）。
 
@@ -149,7 +151,7 @@ coding-agent 安装锁从根 lockfile 提取生产依赖，删除 dev/devOptiona
 
 - **需求/贡献准入**：文档定义质量和维护者批准门槛，GitHub Actions 在 issue opened / PR opened / maintainer comment 等事件上自动关闭、放行或写入批准名单；这不是技术需求验收器。
 - **实施**：核心最小是文档层范围纪律；可机器验证的实现合同集中在 `npm run check`、lock/install 检查、TypeScript 和图约束，仍有人工解释责任和显式豁免。
-- **测试/CI**：主链是 Linux build/check/test；协议、Rust/env、多平台 Nix、audit、发布消费端、binary 和 evals 各自有独立触发条件。必须报告“实际跑了什么”和“未从配置看到什么”，不能把所有 workflow 的能力合并成每次 PR 都执行。
+- **测试/CI**：主链是 `ubuntu-latest` 的 `build-check` + 8-job `os × name`（Linux/macOS × 4 套件）`test` 矩阵 + 独立 `mcp-conformance`；Rust/env、多平台 Nix、audit、发布消费端、binary 和 evals 各自有独立触发条件。必须报告“实际跑了什么”和“未从配置看到什么”，不能把所有 workflow 的能力合并成每次 PR 都执行。
 - **供应链**：registry lockfile integrity、exact direct pin、无脚本安装、install-script allowlist、production consumer install、npm audit/signature 是互补控制；它们都保留人工/时序/registry 风险边界。
 - **发布/恢复**：发布技能要求先做 repo 外 local smoke；release 脚本自动执行 check、offline build、test 和 packed consumer。tag 后 CI 分阶段生成资产、跨平台 smoke、npm OIDC publish、npm availability verification、R2 announcement、GitHub release publication；失败恢复依靠重跑幂等 job、条件写指针、保留旧 stable 和删除 draft，不是全局回滚。
 - **对理念的补充**：Pi 的“可控、可观察、可扩展”在研发流程中还意味着准入资格、可执行门禁、分流触发器、供应链证据和发布后状态指针；这些是当前仓库可见的机制事实，不能简化为没有证据的作者动机。

@@ -510,3 +510,23 @@ re-pin 的**机械替换部分**只改了 362 条外链的 tag 段，并修掉�
 - `01-agent-era-engineering/figures/README.md` 升级为「按图速通路线 + 全部 24 张图示一句话看点」，便于优先通过图示快速把握全卷主干。
 - `01-agent-era-engineering/06-limits-and-counter-evidence.md` 新增「外部实证与社区反例」跳转节；`01-agent-era-engineering/07-adoption-path.md` 新增「落地前先看五条社区避坑红线」；`01-agent-era-engineering/08-runtime-design-principles.md` 补齐指向 `09` 页的相关入口。
 - 四张新图均已用 `rsvg-convert` 渲染为 PNG 并目检（修正 `community-adopt-vs-avoid.svg` 1 处错别字与 `harness-evolution-and-cost-trap.svg` 右下曲线标签重排），确认无文字溢出、重叠或截断。
+
+## 0025 轮：三语料全仓深度对齐、门禁加固与全量 SVG 重绘（G0–G7）
+
+**基线不变**：仍钉 `v1.10.0`（`23b38e60d`）。本轮针对前 24 轮增量同步累积的结构性盲区（台账低覆盖、空绿退化 locator、补丁叠层、SVG 滞后、全仓重心缺位）做系统性清账，实现本语料与主仓及另外两套语料（`_digested`、`_faq_on_digested`）的完整对齐。
+
+### 一、门禁与机器真相源（G0）
+
+- 共享工具链新增 `_digested/_evidence/tools/extract-repo-facts.mjs` → 生成 `repo-facts.v1.10.0.json`（从 `git show v1.10.0:` 机器提取 12 包 / 5 app / 16 workflows / 7 prompts / 5 skills / 4 extensions / 9 步 check / 5 包 12 声明入口 / 15 份 Vitest 配置 / 41 个 `ExtensionAPI.on()` 事件 / 24 份 `apps/p4` `mutations.ts` / `things-decisions.md` 实际 260 条编号决策等硬事实）与统一门禁 `verify-all-corpora.mjs`。
+- `verify-evidence.mjs` 新增防空绿退化 locator 守卫（拦截 `on:`、`push:`、`build:`、`build-check:`、`test:`、`return;`、`|---|---|` 等无语义定位）。
+- 本语料 `verify.mjs` 与 `verify.test.mjs` 升级至 17 组正负例：新增拆表裸 `[E###]` 检测、空 `依据` 单元格检测、扩充空引用模式、中文 `八项 check` 计数变体检测、正文泄露 `:NNN` 行号检测、`figures/README.md` 完整清单检测，以及 SVG 内部旧基线版本戳（`tag v1.8.0` 等）拦截。
+
+### 二、本语料正文、台账与 48 张 SVG 全清零（G1）
+
+- **根索引与四卷正文**：根 `00-index.md` 修正为 `8-job CI 矩阵` 与 `AGENTS.md 15 节`；卷一补齐 `00-index` 10 维对照表、修正 `02` 图注与 `testing.md` 12 条规则编号 + `24` 份 `mutations.ts`、`03` 注明 `things-decisions.md` 头注 1–247 实际记至第 260 条、`04` 补齐 `AGENTS.md` 引文漏词 `for it`、重写 `07-adoption-path.md` 消除与 `01`–`05` 的流程矛盾；卷二补全 `03:84` 与 `04:11–17` 空引用/空表项、修正 `pi-mcp` 依赖 `pi-schema`、`pi-schema` 被 **6** 个仓内包依赖（不含 `codemode`）并补入四类角色表、澄清 `model-only` 与 `pi-schema` 非 host `VIRTUAL_MODULES`；卷三补全 `03/figures/README.md` 缺失 5 张 SVG、修正 `05` 为 **5 包 12 声明入口**（13 条预算规则）且 `./images/fit` `100→102` 为两文件增量（`namespaces.ts` + `names.ts`）、补 `release` skill `p4-mac` pin 步骤；卷四重写 `01` 移出已删 `issue-triage-labels.yml` `last-read`/`not_planned` 逻辑与泄露行号、修复全部空引用与拆表、`02` 改 `apps/p3`→`apps/p4`、`03` 如实说明 `.husky/pre-commit` browser-smoke 历史双跑、`04` 补全 16 workflow（含 `ci.yml` tag 触发与 `check:released-changelogs`、`p2-mac-nightly.yml`、`p4-mac.yml` 手动触发）、`07` 1:1 对齐 `scripts/release.mjs` 10 步并补 `release:p4:local` / `PI_RELEASE_SKIP_TESTS`、`08` 修正 8-job 矩阵与九步 check。
+- **全部 42 张过期 SVG 对齐与目检**：42 张标 `v1.8.0` 的 SVG（含 30+ 张实质事实重绘，覆盖卷一 16 张、卷二 3 张、卷三 5 张、卷四 7 张，清偿 0023 轮全部 carry-over 与未登记滞后图）全部升级至 `v1.10.0`，每张均经 `rsvg-convert` 转 PNG 目检修复排版并确认零溢出/重叠/截断。
+- **台账**：修复全部 17 处退化 locator 及 29 条语义核验条目（含 `E135` 补入第 260 条决策实证），145 条 / 459 源 0 stale。
+
+### 三、跨语料一致性与独立对抗审计闭环（G2–G7）
+
+- 同步完成 `_faq_on_digested/`（台账 213 条清污 + Live 指南重写 + 快照分治 + 4 张 SVG 修复）与 `_digested/`（核心三区与五专题重写、39 张 SVG 对齐、补齐 `apps-p4` / `apps-p2-legacy` / `schema` / `env-daemon` / `5.4_TUI_and_Modern_CLI_Surfaces` 五篇新专章，`check-prose --include-digested` 降至 0 违规），并经三路零上下文对抗审计验证清零。

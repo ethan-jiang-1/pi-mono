@@ -1,3 +1,6 @@
+<!-- snapshot -->
+> **外部扩展快照（`v1.0.0` 时期）**：本文解剖外部 npm 包 `@plannotator/pi-extension` 的工程架构、Web 协同链路与测试实践，保留当时版本的外部配置与模块路径（如 `.pi/plannotator.json`）。
+
 # 深度案例 07: @plannotator/pi-extension —— 人机协同评审与富视觉交互范式 (Visual Human-in-the-Loop & Annotation UI)
 
 > **定位**: 生态最高星/最具代表性的交互式人机协同扩展 (Monthly Installs: 58K+)  

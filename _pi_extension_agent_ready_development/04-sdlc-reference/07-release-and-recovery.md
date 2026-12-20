@@ -16,14 +16,15 @@ pi-mono 的发布不是「一条命令把包推到 npm」，而是一条跨本�
 
 [E023](../_evidence/render.md#e023)
 
-需要区分两个发布入口（**主仓要求**）：
+需要区分两类共三个发布入口（**主仓要求**）：
 
 | 入口 | 命令 | 是否对外发布 |
 |---|---|---|
-| 本地预演 | `npm run release:local -- --out <dir> --force` | 否，只在仓外目录安装 tarball 做 smoke |
+| 本地预演（coding-agent） | `npm run release:local -- --out <dir> --force` | 否，只在仓外目录安装 workspace tarball 做 Node/Bun smoke |
+| 本地预演（p4） | `npm run release:p4:local -- --out <dir> [--force] [--skip-test] [--bench]` | 否，在仓外隔离目录安装 p4 与依赖 workspace tarball，校验 `packages/env/bin/` 全平台 daemon 并跑 release 测试（可选 `--bench`） |
 | 真实发布 | `PI_ALLOW_LOCKFILE_CHANGE=1 npm_config_min_release_age=0 npm run release:patch`（或 `release:minor`） | 是，推 `main` 与 tag 触发 CI 发布 |
 
-`release:local` 由 `scripts/local-release.mjs` 实现，把可发布包逐个 pack 后在仓库外的隔离目录安装，用于验证「用户实际安装的形态」。两个环境变量各有明确理由：`PI_ALLOW_LOCKFILE_CHANGE=1` 是绕过本地 lockfile commit gate 的人工豁免（见 [03 页](03-check-pipeline.md)）；`npm_config_min_release_age=0` 只用于该命令，避免 npm age gate 挡住刚发布不久的 workspace 版本刷新。
+`release:local` 由 `scripts/local-release.mjs` 实现，把可发布包逐个 pack 后在仓库外的隔离目录安装，用于验证「用户实际安装的形态」；根 `package.json` 另提供 `"release:p4:local"`（指向 `apps/p4/scripts/release-local.ts`），用同样思路在仓外隔离目录以 lockfile 覆写安装 p4 及其 workspace 依赖，并验证打包的 `pi-env` 全平台 daemon 与 release 测试。真实发布命令中的两个环境变量各有明确理由：`PI_ALLOW_LOCKFILE_CHANGE=1` 是绕过本地 lockfile commit gate 的人工豁免（见 [03 页](03-check-pipeline.md)）；`npm_config_min_release_age=0` 只用于该命令，避免 npm age gate 挡住刚发布不久的 workspace 版本刷新。此外，`scripts/release.mjs` 另提供 `PI_RELEASE_SKIP_TESTS=1` 逃生阀——仅在 `npm run release:local` 已通过测试、机器高负载导致时序测试抖动且经用户明确同意时跳过 `./test.sh`（`npm run check` 与 `check:package-install` 仍无条件执行）。
 
 [E024](../_evidence/render.md#e024)
 
@@ -41,22 +42,22 @@ pi-mono 的发布不是「一条命令把包推到 npm」，而是一条跨本�
 
 ## 发布中：release.mjs 的十个步骤
 
-`scripts/release.mjs` 的文件头把流程列为十步，实际执行顺序与之对应：
+`scripts/release.mjs` 的文件头与主流程严格一一对应为十步：
 
-1. 检查 npm 版本（需 npm 11+，v1.6.1 起：旧 npm 写 lockfile 会丢 `libc` 字段）与工作树干净，有未提交改动即退出。
-2. **先验证所有公开 workspace 包已在 npm 注册**，再动工作树；缺注册的包直接列出并失败（见 `release.mjs` 的调用点）。
-3. **pin 最新已发布的模型目录并用它构建**（v1.3.0 起，不再是 `--if-stale` 的「顺手刷新」）：`pinAndBuildWithNewestModelCatalog()` 无条件 pin → `hydrateModelCatalogBytes` → `npm run build:offline`；失败会恢复已提交的 pin，并提示「先发布一版目录」（实现见 `release.mjs`）。理由：Nix 构建必须用 release 时代最新的模型数据，而 pin 一旦随 tag 落地就不可改。
-4. bump 或设置显式版本，并清理 npm version 留下的陈旧 workspace lock 条目、刷新 lockfile、`npm ci --ignore-scripts` 重新水合。
-5. 把各包 `[Unreleased]` 替换为 `## [version] - date`。
-6. 重生成发布产物：`generate:models`、`check:model-data`、`install-lock:coding-agent`。
-7. 跑 `npm run check`、`npm run build:offline`、`./test.sh`、`npm run check:package-install`——即发布前把 CI 的主要检查在本地再走一遍，并额外验证 packed consumer 安装。
-8. 暂存改动（含未跟踪文件，用 `git ls-files -m -o -d --exclude-standard`）、提交 `Release vX.Y.Z`、打 tag `vX.Y.Z`。
-9. 在每个 changelog 顶部插入新的 `[Unreleased]` 段并单独提交 `Add [Unreleased] section for next cycle`。
-10. `git push origin main` 与 `git push origin vX.Y.Z`。
+1. **检查 npm 版本与工作树**：校验 npm 11+（v1.6.1 起：旧 npm 写 `package-lock.json` 会丢 `libc` 字段）与工作树干净，有未提交改动即退出。
+2. **验证 npm 包注册并 pin 最新模型目录完成离线构建**：在动工作树前先调 `assertPackagesAreRegisteredWithNpm()` 校验所有公开 workspace 包已在 npm 注册（缺注册直接列出并失败）；随后 `pinAndBuildWithNewestModelCatalog()` 无条件将 `nix/model-catalog.json` pin 到最新已发布模型目录（v1.3.0 起不再是 `--if-stale` 顺手刷新）→ `hydrateModelCatalogBytes` → `npm run build:offline`（失败会恢复已提交的 pin 并提示先发布模型目录；因 tag 一旦落地，Nix pin 不可改）。
+3. **bump 或设置显式版本**：调用 `npm run version:<target>`（或显式 `npm version` + `sync-versions.js` + lockfile 刷新），清理 `npm version` 留下的陈旧 workspace lock 条目、刷新 `package-lock.json`、`npm ci --ignore-scripts` 重新水合。
+4. **更新各包 changelog**：把公开 workspace 包 `CHANGELOG.md` 中的 `## [Unreleased]` 替换为 `## [version] - date`。
+5. **重生成发布产物**：依次执行 `npm run generate:models`、`npm run check:model-data`、`npm run install-lock:coding-agent`。
+6. **运行检查与测试**：依次执行 `npm run check`、`npm run build:offline`、`./test.sh`（若设置 `PI_RELEASE_SKIP_TESTS=1` 则跳过 `./test.sh`）、`npm run check:package-install`——把 CI 主要检查在本地再走一遍并验证 packed consumer 安装。
+7. **提交并打 tag**：用 `git ls-files -m -o -d --exclude-standard` 暂存改动（含未跟踪文件），提交 `Release vX.Y.Z` 并打 tag `vX.Y.Z`。
+8. **插入下周期 `[Unreleased]` 段**：在每个公开包 `CHANGELOG.md` 顶部写入新的 `## [Unreleased]` 段。
+9. **提交下周期 changelog 更新**：暂存并单独提交 `Add [Unreleased] section for next cycle`。
+10. **推送远端**：依次执行 `git push origin main` 与 `git push origin vX.Y.Z`，触发 CI 发布与 `pi.dev` 公告。
 
 [E026](../_evidence/render.md#e026)
 
-注意第 8–9 步合起来是「两次提交 + 一个 tag」的形状：release commit 携带版本与产物，第二个提交只加下个周期的 `[Unreleased]` 段。release skill 同时给出禁令：**tag 推出去后不要重跑 release 脚本**。
+注意第 7–9 步合起来是「两次提交 + 一个 tag」的形状：第 7 步的 release commit 携带版本与产物并打 tag，第 8–9 步只加下个周期的 `[Unreleased]` 段并单独提交。release skill 同时给出禁令：**tag 推出去后不要重跑 release 脚本**。
 
 [E027](../_evidence/render.md#e027)
 

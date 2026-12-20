@@ -15,7 +15,7 @@ node _digested/_evidence/tools/render-evidence.mjs --corpus <语料目录>
 
 round-trip 测试断言持久化的 JSON 重放出相同的工具声明
 
-- [`packages/coding-agent/test/system-prompt-updates.test.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/test/system-prompt-updates.test.ts) — text: `// Simulate a resume: the persisted JSON must replay to the same declarations.`，提示行 295
+- [`packages/coding-agent/test/system-prompt-updates.test.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/test/system-prompt-updates.test.ts) — text: `// Simulate a resume: the persisted JSON must replay to the same declarations.`，提示行 391
 
   ```text
   // Simulate a resume: the persisted JSON must replay to the same declarations.
@@ -25,72 +25,72 @@ round-trip 测试断言持久化的 JSON 重放出相同的工具声明
 
 ### E002
 
-faux 的 deferred 状态记录请求模型、待取次数与取消标记
+pre-2xx 抛：工厂函数抛出在 queueMicrotask 中被捕获并转为 stopReason: "error" 结算
 
-- [`packages/ai/src/providers/faux.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/providers/faux.ts) — text: `model: requestModel, pendingFetches: Math.max(0, Math.floor(options.deferred?.pendingFetches ?? 0)), cancelled: false, }`，提示行 556
+- [`packages/ai/src/providers/faux.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/providers/faux.ts) — text: `const message = await resolveResponse(step, context, streamOptions, requestModel); 				await streamWithDeltas(outer, message, minTokenSize, maxTokenSize, tokensPerSecond, streamOptions?.signal); 			} catch (error) { 				const message = createErrorMessage(error, api, provider, requestModel.id); 				outer.push({ type: "error", reason: "error", error: message }); 				outer.end(message); 			}`，提示行 580
 
   ```text
-  model: requestModel, pendingFetches: Math.max(0, Math.floor(options.deferred?.pendingFetches ?? 0)), cancelled: false, }); await streamWithDeltas(
+  const message = await resolveResponse(step, context, streamOptions, requestModel); 				await streamWithDeltas(outer, message, minTokenSize, maxTokenSize, tokensPerSecond, streamOptions?.signal); 			} catch (error) { 				const message = createErrorMessage(error, api, provider, requestModel.id); 				outer.push({ type: "error", reason: "error", error: message }); 				outer.end(message); 			}
   ```
 
 核验：`v1.10.0`
 
 ### E003
 
-faux 把工具调用参数按 token 尺寸分块流式推送
+post-2xx 抛 / 中止结算：stopReason 为 "error" 或 "aborted" 时先推送部分流再推 error 事件并结束流
 
-- [`packages/ai/src/providers/faux.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/providers/faux.ts) — text: `for (const chunk of splitStringByTokenSize(JSON.stringify(block.arguments), minTokenSize, maxTokenSize)) { await schedul`，提示行 427
+- [`packages/ai/src/providers/faux.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/providers/faux.ts) — text: `if (message.stopReason === "error" || message.stopReason === "aborted") { 		stream.push({ type: "error", reason: message.stopReason, error: message }); 		stream.end(message); 		return; 	}`，提示行 451
 
   ```text
-  for (const chunk of splitStringByTokenSize(JSON.stringify(block.arguments), minTokenSize, maxTokenSize)) { await scheduleChunk(chunk, tokensPerSecond); if (signal?.aborted) { const aborted = createAbortedMessage(partial); stream.push({ type: "error", reason: "aborted", error: aborted });
+  if (message.stopReason === "error" || message.stopReason === "aborted") { 		stream.push({ type: "error", reason: message.stopReason, error: message }); 		stream.end(message); 		return; 	}
   ```
 
 核验：`v1.10.0`
 
 ### E004
 
-faux 的流最终以完整的 assistant message 结算
+取消信号检查：流式输出前逐块检查 signal?.aborted，中止时生成 createAbortedMessage 并推 error 事件终止
 
-- [`packages/ai/src/providers/faux.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/providers/faux.ts) — text: `message: AssistantMessage,`，提示行 358
+- [`packages/ai/src/providers/faux.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/providers/faux.ts) — text: `if (signal?.aborted) { 			const aborted = createAbortedMessage(partial); 			stream.push({ type: "error", reason: "aborted", error: aborted }); 			stream.end(aborted); 			return; 		}`，提示行 379
 
   ```text
-  message: AssistantMessage,
+  if (signal?.aborted) { 			const aborted = createAbortedMessage(partial); 			stream.push({ type: "error", reason: "aborted", error: aborted }); 			stream.end(aborted); 			return; 		}
   ```
 
 核验：`v1.10.0`
 
 ### E005
 
-faux 在开始流之前通过 onResponse 回调报告状态与响应头
+挂起 / 轮询：streamOptions.deferred 注册 DeferredHandle、pollAfterMs 与 pendingFetches 计数
 
-- [`packages/ai/src/providers/faux.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/providers/faux.ts) — text: `queueMicrotask(async () => { try { await streamOptions?.onResponse?.({ status: 200, headers: {} }, requestModel); if (!s`，提示行 526
+- [`packages/ai/src/providers/faux.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/providers/faux.ts) — text: `if (streamOptions?.deferred) { 					const handle: DeferredHandle = { 						provider: requestModel.provider, 						modelId: requestModel.id, 						api: requestModel.api, 						id: randomId("deferred"), 						...(options.deferred?.pollAfterMs !== undefined ? { pollAfterMs: options.deferred.pollAfterMs } : {}), 					}; 					deferredResponses.set(handle.id, { 						handle, 						step, 						context, 						options: streamOptions, 						model: requestModel, 						pendingFetches: Math.max(0, Math.floor(options.deferred?.pendingFetches ?? 0)), 						cancelled: false, 					});`，提示行 552
 
   ```text
-  queueMicrotask(async () => { try { await streamOptions?.onResponse?.({ status: 200, headers: {} }, requestModel); if (!step) { let message = createErrorMessage( new Error("No more faux responses queued"), api, provider, requestModel.id, ); message = withUsageEstimate(message, context, streamOptions, promptCache); outer.push({ type: "error", reason: "error", error: message }); outer.end(message); return; } if (streamOptions?.deferred) { const handle: DeferredHandle = { provider: requestModel.provider, modelId: requestModel.id, api: requestModel.api, id: randomId("deferred"), ...(options.deferred?.pollAfterMs !== undefined ? { pollAfterMs: options.deferred.pollAfterMs } : {}), }; deferredResponses.set(handle.id, {
+  if (streamOptions?.deferred) { 					const handle: DeferredHandle = { 						provider: requestModel.provider, 						modelId: requestModel.id, 						api: requestModel.api, 						id: randomId("deferred"), 						...(options.deferred?.pollAfterMs !== undefined ? { pollAfterMs: options.deferred.pollAfterMs } : {}), 					}; 					deferredResponses.set(handle.id, { 						handle, 						step, 						context, 						options: streamOptions, 						model: requestModel, 						pendingFetches: Math.max(0, Math.floor(options.deferred?.pendingFetches ?? 0)), 						cancelled: false, 					});
   ```
 
 核验：`v1.10.0`
 
 ### E006
 
-faux 在 error/aborted 结算时推 error 事件并结束流，不再推 done
+注入重试替代件：FauxProviderState 维护 state.callCount，每次 stream 调用自增，响应工厂可按调用次数编排失败与成功
 
-- [`packages/ai/src/providers/faux.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/providers/faux.ts) — text: `return;`，提示行 447
+- [`packages/ai/src/providers/faux.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/providers/faux.ts) — text: `const stream: StreamFunction<string, SimpleStreamOptions> = (requestModel, context, streamOptions) => { 		const outer = createAssistantMessageEventStream(); 		const step = pendingResponses.shift(); 		state.callCount++;`，提示行 531
 
   ```text
-  return;
+  const stream: StreamFunction<string, SimpleStreamOptions> = (requestModel, context, streamOptions) => { 		const outer = createAssistantMessageEventStream(); 		const step = pendingResponses.shift(); 		state.callCount++;
   ```
 
 核验：`v1.10.0`
 
 ### E007
 
-faux 的模型定义带 maxTokens 上限（示例为 16384）
+FauxResponseFactory / resolveResponse 把宿主刚传来的真实 TranscriptContext、streamOptions、state、requestModel 传入响应工厂
 
-- [`packages/ai/src/providers/faux.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/providers/faux.ts) — text: `maxTokens: 16384, }, ］; const models = modelDefinitions.map((definition) => ({ id: definition.id, name: definition.name `，提示行 490
+- [`packages/ai/src/providers/faux.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/providers/faux.ts) — text: `const resolveResponse = async ( 		step: FauxResponseStep, 		context: TranscriptContext, 		streamOptions: SimpleStreamOptions | undefined, 		requestModel: Model<string>, 	): Promise<AssistantMessage> => { 		const resolved = typeof step === "function" ? await step(context, streamOptions, state, requestModel) : step;`，提示行 516
 
   ```text
-  maxTokens: 16384, }, ]; const models = modelDefinitions.map((definition) => ({ id: definition.id, name: definition.name ?? definition.id, api, provider, baseUrl: DEFAULT_BASE_URL, reasoning: definition.reasoning ?? false, input: definition.input ?? ["text", "image"], inputLimits: definition.inputLimits, cost: definition.cost ?? { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, contextWindow: definition.contextWindow ?? 128000,
+  const resolveResponse = async ( 		step: FauxResponseStep, 		context: TranscriptContext, 		streamOptions: SimpleStreamOptions | undefined, 		requestModel: Model<string>, 	): Promise<AssistantMessage> => { 		const resolved = typeof step === "function" ? await step(context, streamOptions, state, requestModel) : step;
   ```
 
 核验：`v1.10.0`
@@ -99,7 +99,7 @@ faux 的模型定义带 maxTokens 上限（示例为 16384）
 
 SessionManager.open(path, sessionDir?, cwdOverride?) 打开既有会话
 
-- [`packages/coding-agent/src/core/session-manager.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/session-manager.ts) — text: `static open(path: string, sessionDir?: string, cwdOverride?: string): SessionManager {`，提示行 1766
+- [`packages/coding-agent/src/core/session-manager.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/session-manager.ts) — text: `static open(path: string, sessionDir?: string, cwdOverride?: string): SessionManager {`，提示行 1805
 
   ```text
   static open(path: string, sessionDir?: string, cwdOverride?: string): SessionManager {
@@ -121,7 +121,7 @@ SessionManager.open(path, sessionDir?, cwdOverride?) 打开既有会话
 
 ### E010
 
-分享会话时把 session.jsonl 以 application/x-ndjson 上传
+bug-report 诊断包把 session.jsonl 以 application/x-ndjson 打包上传
 
 - [`packages/coding-agent/src/core/bug-report.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/bug-report.ts) — text: `files.push({ name: "session.jsonl", contentType: "application/x-ndjson", data: bundle.sessionJsonl });`，提示行 262
 
@@ -157,12 +157,12 @@ migrateV1ToV2 就地补出 id/parentId 树结构
 
 ### E013
 
-before_provider_request 钩子可以修改消息后交给模型
+BeforeProviderRequestEvent：provider 请求发出前触发，可检查或替换最终 payload
 
-- [`packages/coding-agent/src/core/extensions/types.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/extensions/types.ts) — text: `* Fired before each LLM call. Can modify messages. * * `messages` holds the conversation without system messages. The pr`，提示行 879
+- [`packages/coding-agent/src/core/extensions/types.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/extensions/types.ts) — text: `/** Fired before a provider request is sent. Can replace the payload. */ export interface BeforeProviderRequestEvent { 	type: "before_provider_request"; 	payload: unknown; }`，提示行 946
 
   ```text
-  * Fired before each LLM call. Can modify messages. * * `messages` holds the conversation without system messages. The prompt and tool state * belong to Pi: it restores them after the handler returns, so a handler cannot drop * them and does not need to preserve them.
+  /** Fired before a provider request is sent. Can replace the payload. */ export interface BeforeProviderRequestEvent { 	type: "before_provider_request"; 	payload: unknown; }
   ```
 
 核验：`v1.10.0`
@@ -173,10 +173,10 @@ before_provider_request 钩子可以修改消息后交给模型
 
 round-trip 测试断言工具声明在 JSON 往返后不变
 
-- [`packages/coding-agent/test/system-prompt-updates.test.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/test/system-prompt-updates.test.ts) — text: `test("keeps tool declarations stable across a session JSON round-trip", async () => { const executableTool: AgentTool = `，提示行 276
+- [`packages/coding-agent/test/system-prompt-updates.test.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/test/system-prompt-updates.test.ts) — text: `test("keeps tool declarations stable across a session JSON round-trip", async () => { 		const executableTool: AgentTool = { 			name: "plain", 			label: "Plain", 			description: "Plain tool",`，提示行 372
 
   ```text
-  test("keeps tool declarations stable across a session JSON round-trip", async () => { const executableTool: AgentTool = { name: "plain", label: "Plain", description: "Plain tool", parameters: Type.Object({}), execute: async () => ({ content: [], details: {} }), }; const harness = await createHarness({ tools: [executableTool], initialActiveToolNames: ["plain"] }); try { harness.setResponses([fauxAssistantMessage("first"), fauxAssistantMessage("second")]); await harness.session.prompt("one"); const head = harness.session.messages[0]; if (head?.role !== "system") throw new Error("expected system message"); const declaration = head.toolsAdded?.[0]; if (!declaration) throw new Error("expected tool declaration"); expect(Object.hasOwn(declaration, "constrainedSampling")).toBe(false); expect(Object.hasOwn(declaration, "execute")).toBe(false); // Simulate a resume: the persisted JSON must replay to the same declarations. harness.session.agent.state.messages = JSON.parse(JSON.stringify(harness.session.messages)); await harness.session.prompt("two"); expect(harness.session.messages.filter((message) => message.role === "system")).toHaveLength(1); } finally { harness.cleanup(); } });
+  test("keeps tool declarations stable across a session JSON round-trip", async () => { 		const executableTool: AgentTool = { 			name: "plain", 			label: "Plain", 			description: "Plain tool", 			parameters: Type.Object({}), 			execute: async () => ({ content: [], details: {} }), 		}; 		const harness = await createHarness({ tools: [executableTool], initialActiveToolNames: ["plain"] });
   ```
 
 核验：`v1.10.0`
@@ -209,7 +209,7 @@ compaction entry 携带被压缩 system message 的重放状态
 
 SessionManager.open 用路径打开会话，可覆盖 sessionDir 与 cwd
 
-- [`packages/coding-agent/src/core/session-manager.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/session-manager.ts) — text: `static open(path: string, sessionDir?: string, cwdOverride?: string): SessionManager {`，提示行 1766
+- [`packages/coding-agent/src/core/session-manager.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/session-manager.ts) — text: `static open(path: string, sessionDir?: string, cwdOverride?: string): SessionManager {`，提示行 1805
 
   ```text
   static open(path: string, sessionDir?: string, cwdOverride?: string): SessionManager {
@@ -219,12 +219,12 @@ SessionManager.open 用路径打开会话，可覆盖 sessionDir 与 cwd
 
 ### E018
 
-每次 LLM 调用前的钩子可以改写 transcript 消息
+BeforeProviderRequestEvent：provider 请求发出前触发，可检查或替换最终 payload
 
-- [`packages/coding-agent/src/core/extensions/types.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/extensions/types.ts) — text: `* Fired before each LLM call. Can modify messages. * * `messages` holds the conversation without system messages. The pr`，提示行 879
+- [`packages/coding-agent/src/core/extensions/types.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/extensions/types.ts) — text: `/** Fired before a provider request is sent. Can replace the payload. */ export interface BeforeProviderRequestEvent { 	type: "before_provider_request"; 	payload: unknown; }`，提示行 946
 
   ```text
-  * Fired before each LLM call. Can modify messages. * * `messages` holds the conversation without system messages. The prompt and tool state * belong to Pi: it restores them after the handler returns, so a handler cannot drop * them and does not need to preserve them.
+  /** Fired before a provider request is sent. Can replace the payload. */ export interface BeforeProviderRequestEvent { 	type: "before_provider_request"; 	payload: unknown; }
   ```
 
 核验：`v1.10.0`
@@ -233,7 +233,7 @@ SessionManager.open 用路径打开会话，可覆盖 sessionDir 与 cwd
 
 emitBeforeProviderRequest 允许扩展替换或保留请求 payload
 
-- [`packages/coding-agent/src/core/extensions/runner.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/extensions/runner.ts) — text: `return currentMessages; } async emitBeforeProviderRequest(payload: unknown): Promise<unknown> { const ctx = this.createC`，提示行 1365
+- [`packages/coding-agent/src/core/extensions/runner.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/extensions/runner.ts) — text: `return currentMessages; } async emitBeforeProviderRequest(payload: unknown): Promise<unknown> { const ctx = this.createC`，提示行 1378
 
   ```text
   return currentMessages; } async emitBeforeProviderRequest(payload: unknown): Promise<unknown> { const ctx = this.createContext(); let currentPayload = payload; for (const { ext, handlers } of snapshotEventHandlers(this.extensions, "before_provider_request")) { for (const handler of handlers) { try { const event: BeforeProviderRequestEvent = { type: "before_provider_request", payload: currentPayload, }; const handlerResult = await handler(event, ctx); if (handlerResult !== undefined) { currentPayload = handlerResult;
@@ -267,21 +267,21 @@ SessionHeader 的 version 可缺省，缺省即 v1 旧会话
 
 ### E022
 
-斜杠命令参数解析按首个空白切分
+/import 斜杠命令处理器 handleImportCommand 校验路径并触发会话导入
 
-- [`packages/coding-agent/src/modes/interactive/interactive-mode.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/modes/interactive/interactive-mode.ts) — text: `const firstWhitespaceIndex = argsString.search(/\s/);`，提示行 6533
+- [`packages/coding-agent/src/modes/interactive/interactive-mode.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/modes/interactive/interactive-mode.ts) — text: `private async handleImportCommand(text: string): Promise<void> { 		const inputPath = this.getPathCommandArgument(text, "/import"); 		if (!inputPath) { 			this.showError("Usage: /import <path.jsonl>"); 			return; 		}`，提示行 6931
 
   ```text
-  const firstWhitespaceIndex = argsString.search(/\s/);
+  private async handleImportCommand(text: string): Promise<void> { 		const inputPath = this.getPathCommandArgument(text, "/import"); 		if (!inputPath) { 			this.showError("Usage: /import <path.jsonl>"); 			return; 		}
   ```
 
 核验：`v1.10.0`
 
 ### E023
 
-bug-report 把临时目录里的 session.jsonl 打进诊断包
+会话分享（session-share）将临时目录里的 session.jsonl 写入分享载荷
 
-- [`packages/coding-agent/src/modes/interactive/session-share.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/modes/interactive/session-share.ts) — text: `const jsonlFile = path.join(tempDir, "session.jsonl");`，提示行 59
+- [`packages/coding-agent/src/modes/interactive/session-share.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/modes/interactive/session-share.ts) — text: `const jsonlFile = path.join(tempDir, "session.jsonl");`，提示行 66
 
   ```text
   const jsonlFile = path.join(tempDir, "session.jsonl");
@@ -291,7 +291,7 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E024
 
-分享包把 session.jsonl 作为 application/x-ndjson 上传
+bug-report 把 session.jsonl 作为 application/x-ndjson 打进诊断包
 
 - [`packages/coding-agent/src/core/bug-report.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/bug-report.ts) — text: `files.push({ name: "session.jsonl", contentType: "application/x-ndjson", data: bundle.sessionJsonl });`，提示行 262
 
@@ -401,7 +401,7 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E033
 
-证据：`issue-gate.yml#L127-L158`
+.github/workflows/issue-gate.yml 对未批准新贡献者 issue 评论说明 auto-close 与 lgtmi/lgtm 规则，并以 state_reason: 'not_planned' 关闭
 
 - [`.github/workflows/issue-gate.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/issue-gate.yml) — text: `'This issue was auto-closed. All issues from new contributors are auto-closed by default.', '', `Maintainers review auto-closed issues daily and reope`，提示行 127
 
@@ -425,7 +425,7 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E035
 
-证据：`pr-gate.yml#L19-L29`
+.github/workflows/pr-gate.yml 跳过受信 bot 并读取 .github/APPROVED_CONTRIBUTORS 与协作者权限
 
 - [`.github/workflows/pr-gate.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/pr-gate.yml) — text: `const APPROVED_FILE = '.github/APPROVED_CONTRIBUTORS';`，提示行 19
 
@@ -485,9 +485,9 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E040
 
-证据：`issue-gate.yml#L43-L55`
+.github/workflows/issue-gate.yml 的 getTextFile(path) 仅从默认分支读取批准名单等文本文件（不读取 issue 模板，也不运行 npm run check）
 
-- [`.github/workflows/issue-gate.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/issue-gate.yml) — text: `async function getTextFile(path) { const { data: fileContent } = await github.rest.repos.getContent({ owner: context.rep`，提示行 43
+- [`.github/workflows/issue-gate.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/issue-gate.yml) — text: `async function getTextFile(path) { const { data: fileContent } = await github.rest.repos.getContent({ owner: context.rep`，提示行 61
 
   ```text
   async function getTextFile(path) { const { data: fileContent } = await github.rest.repos.getContent({ owner: context.repo.owner, repo: context.repo.repo, path, ref: defaultBranch, }); if (!('content' in fileContent) || typeof fileContent.content !== 'string') { throw new Error(`Expected file content for ${path}`); } return Buffer.from(fileContent.content, 'base64').toString('utf8');
@@ -509,7 +509,7 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E042
 
-证据：`AGENTS.md#L15-L31`
+AGENTS.md 的 Code Quality 节规定读全文件再改动、参照 sibling 实现、tagged union 禁 in、无冗余运行时检查、禁序列化比较与仅用可擦除 TypeScript 语法
 
 - [`AGENTS.md`](https://github.com/earendil-works/pi/blob/v1.10.0/AGENTS.md) — text: `## Code Quality - Read files in full before wide-ranging changes, before editing files you have not fully inspected, and when asked to investigate or `，提示行 15
 
@@ -521,21 +521,21 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E043
 
-证据：`AGENTS.md#L51-L66`
+AGENTS.md Commands：改代码后跑 npm run check，需要 dist 时跑 npm run build，未获请求不跑 npm test
 
-- [`AGENTS.md`](https://github.com/earendil-works/pi/blob/v1.10.0/AGENTS.md) — text: `## Commands - After code changes (not docs): `npm run check` (full output, no tail). Fix all errors, warnings, and infos`，提示行 52
+- [`AGENTS.md`](https://github.com/earendil-works/pi/blob/v1.10.0/AGENTS.md) — text: `## Commands  - After code changes (not docs): `npm run check` (full output, no tail). Fix all errors, warnings, and infos before committing. Does not run tests. - `apps/p2` is outside the root check and the root tests. After p2 changes also run `cd apps/p2 && npm run check`; p2's suite is `cd apps/p2 && npm test` (TUI tests need Node 26, browser tests need `CHROMIUM_BIN`). - A source checkout has no pi-env daemon binary: build it with `npm --prefix packages/env run build:daemon` (Cargo) before running p2 or its file completion tests, and again after changes to `packages/env/daemon`. Without it local sessions have no `@` file completion. - Run `npm run build` whenever something needs built output (`dist/`): tests or benchmarks that import built packages, Durable's workerd suite. The full suites of Chord and Durable need it: Chord's tests that start Node processes or bundle with esbuild load workspace packages from `dist/` (the rest run from source by its vitest config), and Durable imports pi-ai's `utils/*`, which have no source export. Never use it to type check or lint: that is `npm run check`, the preferred check. - Never run `npm test` unless requested by the user. - Never run the full vitest suite directly: it includes e2e tests that activate when endpoint/auth env vars are present. For all non-e2e tests, run `./test.sh` from the repo root. It runs `packages/*` only. Otherwise run specific tests from the package root:`，提示行 52
 
   ```text
-  ## Commands  - After code changes (not docs): `npm run check` (full output, no tail). Fix all errors, warnings, and infos before committing. Does not run tests. - `apps/p2` is outside the root check and the root tests. After p2 changes also run `cd apps/p2 && npm run check`; p2's suite is `cd apps/p2 && npm test` (TUI tests need Node 26, browser tests need `CHROMIUM_BIN`). - A source checkout has no pi-env daemon binary: build it with `npm --prefix packages/env run build:daemon` (Cargo) before running p2 or its file completion tests, and again after changes to `packages/env/daemon`. Without it local sessions have no `@` file completion. - Run `npm run build` whenever something needs built output (`dist/`): tests or benchmarks that import built packages, Durable's workerd suite. The full suites of Chord and Durable need it: Chord's tests that start Node processes or bundle with esbuild load workspace packages from `dist/` (the rest run from source by its vitest config), and Durable imports pi-ai's `utils/*`, which have no source export. Never use it to type check or lint: that is `npm run check`, the preferred check. - Never run `npm test` unless requested by the user. - Never run the full vitest suite directly: it includes e2e tests that activate when endpoint/auth env vars are present. For all non-e2e tests, run `./test.sh` from the repo root. It runs `packages/*` only. Otherwise run specific tests from the package root:   - Vitest: `node "$(git rev-parse --show-toplevel)/node_modules/vitest/dist/cli.js" --run test/specific.test.ts`   - `packages/tui` (`node:test`): `node --test test/specific.test.ts` - If you create or modify a test file, run it and iterate on test or implementation until it passes. - For `packages/coding-agent/test/suite/`, use `test/suite/harness.ts` + the faux provider. No real provider APIs, keys, or paid tokens. - When regressions tests for fixing a github issue, add a comment with the github issue number next to the test. - For ad-hoc scripts, `write` them to a temp file (e.g. `/tmp`), run, edit if needed, remove when done. Don't embed multi-line scripts in `bash` commands. - Never commit unless the user asks.  ## Dependency and Install Security
+  ## Commands  - After code changes (not docs): `npm run check` (full output, no tail). Fix all errors, warnings, and infos before committing. Does not run tests. - `apps/p2` is outside the root check and the root tests. After p2 changes also run `cd apps/p2 && npm run check`; p2's suite is `cd apps/p2 && npm test` (TUI tests need Node 26, browser tests need `CHROMIUM_BIN`). - A source checkout has no pi-env daemon binary: build it with `npm --prefix packages/env run build:daemon` (Cargo) before running p2 or its file completion tests, and again after changes to `packages/env/daemon`. Without it local sessions have no `@` file completion. - Run `npm run build` whenever something needs built output (`dist/`): tests or benchmarks that import built packages, Durable's workerd suite. The full suites of Chord and Durable need it: Chord's tests that start Node processes or bundle with esbuild load workspace packages from `dist/` (the rest run from source by its vitest config), and Durable imports pi-ai's `utils/*`, which have no source export. Never use it to type check or lint: that is `npm run check`, the preferred check. - Never run `npm test` unless requested by the user. - Never run the full vitest suite directly: it includes e2e tests that activate when endpoint/auth env vars are present. For all non-e2e tests, run `./test.sh` from the repo root. It runs `packages/*` only. Otherwise run specific tests from the package root:
   ```
 
 核验：`v1.10.0`
 
 ### E044
 
-证据：`AGENTS.md#L43-L50`
+AGENTS.md 的 Dependency and Install Security 节要求直接 registry 依赖（含内部 workspace 依赖）精确锁定、--ignore-scripts 安装、审查 lockfile 变更与 install-lock 允许列表
 
-- [`AGENTS.md`](https://github.com/earendil-works/pi/blob/v1.10.0/AGENTS.md) — text: `## Dependency and Install Security - Treat npm dep and lockfile changes as reviewed code. Direct registry deps, includin`，提示行 43
+- [`AGENTS.md`](https://github.com/earendil-works/pi/blob/v1.10.0/AGENTS.md) — text: `## Dependency and Install Security - Treat npm dep and lockfile changes as reviewed code. Direct registry deps, includin`，提示行 68
 
   ```text
   ## Dependency and Install Security - Treat npm dep and lockfile changes as reviewed code. Direct registry deps, including internal workspace deps, stay pinned to exact versions. - When updating `undici`, you MUST read its changelog/release notes for the target version and evaluate whether any changes may affect functionality before applying the update. - Hydrate/update locally with `npm install --ignore-scripts`; clean/CI-style with `npm ci --ignore-scripts`. Don't run lifecycle scripts unless the user asks. - If dep metadata changes, refresh `package-lock.json` with `npm install --package-lock-only --ignore-scripts`. - If `packages/coding-agent/install-lock/` needs regen, run `node scripts/generate-coding-agent-install-lock.mjs` (verify with `--check` or `npm run check`). New deps with lifecycle scripts require review and an explicit allowlist entry in that script; never add one silently. - Pre-commit blocks lockfile commits unless `PI_ALLOW_LOCKFILE_CHANGE=1`. Don't bypass unless the user wants the lockfile change committed.
@@ -545,7 +545,7 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E045
 
-证据：`package.json#L20-L27`
+根 package.json 的 check 脚本串联 9 步门禁（Biome、check:pinned-deps、check:runtime-deps、check:ts-imports、check:entry-graphs、check:install-lock:coding-agent、双 tsc --noEmit 与 check:browser-smoke）
 
 - [`package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/package.json) — text: `"check": "node scripts/biome-check.mjs --write && npm run check:pinned-deps && npm run check:runtime-deps && n`，提示行 20
 
@@ -629,9 +629,9 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E052
 
-证据：`scripts/generate-coding-agent-install-lock.mjs#L278-L375`
+scripts/generate-coding-agent-install-lock.mjs 校验 install-lock 为 lockfileVersion 3、内部包版本一致、无 dev/extraneous 条目且仅允许白名单 install scripts
 
-- [`scripts/generate-coding-agent-install-lock.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/generate-coding-agent-install-lock.mjs) — text: `const errors = ［］; const rootEntry = installLock.packages［""］; const includedPackageNames = new Set(); const seenAllowed`，提示行 278
+- [`scripts/generate-coding-agent-install-lock.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/generate-coding-agent-install-lock.mjs) — text: `const errors = ［］; const rootEntry = installLock.packages［""］; const includedPackageNames = new Set(); const seenAllowed`，提示行 277
 
   ```text
   const errors = []; const rootEntry = installLock.packages[""]; const includedPackageNames = new Set(); const seenAllowedInstallScriptPackages = new Set(); if (installLock.lockfileVersion !== 3) { errors.push("package-lock.json must use lockfileVersion 3"); } if (installLock.name !== installerPackageJson.name) { errors.push(`lockfile name ${installLock.name} does not match package.json name ${installerPackageJson.name}`); } if (installLock.version !== installerPackageJson.version) { errors.push( `lockfile version ${installLock.version} does not match package.json version ${installerPackageJson.version}`, ); } if (JSON.stringify(rootEntry?.dependencies ?? {}) !== JSON.stringify(installerPackageJson.dependencies)) { errors.push("lockfile root dependencies do not match package.json dependencies"); } for (const [lockPath, entry] of Object.entries(installLock.packages)) { const packageName = packageNameFromLockPath(lockPath); if (packageName) { includedPackageNames.add(packageName); } if (entry.link) { errors.push(`${lockPath} is a link entry`); } if (typeof entry.resolved === "string" && /^(file:|link:|workspace:|\.\.?\/|\/)/.test(entry.resolved)) { errors.push(`${lockPath} has a local resolved value: ${entry.resolved}`); } if (entry.dev || entry.devOptional || entry.extraneous) { errors.push(`${lockPath || "root"} contains dev/extraneous metadata`); } if ( packageName !== undefined && (packageName.startsWith(internalPackagePrefix) || internalPackageNames.has(packageName)) && entry.version !== installerPackageJson.version ) { errors.push(`${lockPath} internal package version ${entry.version} does not match ${installerPackageJson.version}`); } if (entry.hasInstallScript) { if (!packageName || !entry.version) { errors.push(`${lockPath || "root"} has install scripts but no package name/version`); } else { const packageId = `${packageName}@${entry.version}`; if (allowedInstallScriptPackages.has(packageId)) { seenAllowedInstallScriptPackages.add(packageId); } else { errors.push( `${lockPath} has install scripts (${packageId}). Review it and add it to allowedInstallScriptPackages if intentional.`, ); } } } } for (const packageId of allowedInstallScriptPackages.keys()) { if (!seenAllowedInstallScriptPackages.has(packageId)) { errors.push(`allowed install-script package ${packageId} is no longer present; remove it from the allowlist`); } } for (const name of internalNames) { if (!includedPackageNames.has(name)) { errors.push(`internal dependency ${name} is missing`); } } for (const [lockPath, entry] of Object.entries(installLock.packages)) { for (const [dependencyName, dependencySpec] of Object.entries(packageDependencies(entry))) { let dependencyLockPath; try { dependencyLockPath = resolveExternalDependency(installLock.packages, dependencyName, lockPath); } catch { errors.push(`${lockPath || "root"} dependency ${dependencyName} is missing`); continue; } const dependencyEntry = installLock.packages[dependencyLockPath]; if (isExactVersionSpec(dependencySpec) && dependencyEntry.version !== dependencySpec) { errors.push( `${lockPath || "root"} dependency ${dependencyName}@${dependencySpec} resolves to ${dependencyEntry.version}`, ); } } } if (errors.length > 0) { throw new Error(`Generated installer lock failed validation:\n${errors.map((error) => ` - ${error}`).join("\n")}`); } } function generateInstallLock() { const rootLock = readJson(rootLockfilePath); if (rootLock.lockfileVersion !== 3 || !rootLock.packages) { throw new Error("package-lock.json must be lockfileVersion 3 and contain a packages map"); }
@@ -641,9 +641,9 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E053
 
-证据：`scripts/generate-coding-agent-install-lock.mjs#L429-L447`
+scripts/generate-coding-agent-install-lock.mjs --check 校验 packages/coding-agent/install-lock 生成文件存在且与重算结果逐字一致
 
-- [`scripts/generate-coding-agent-install-lock.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/generate-coding-agent-install-lock.mjs) — text: `console.error("packages/coding-agent/install-lock is missing generated files."); console.error("Run: npm run install-loc`，提示行 429
+- [`scripts/generate-coding-agent-install-lock.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/generate-coding-agent-install-lock.mjs) — text: `console.error("packages/coding-agent/install-lock is missing generated files."); console.error("Run: npm run install-loc`，提示行 428
 
   ```text
   console.error("packages/coding-agent/install-lock is missing generated files."); console.error("Run: npm run install-lock:coding-agent"); process.exit(1); } const currentPackageJson = readFileSync(outputPackageJsonPath, "utf8"); const currentLockfile = readFileSync(outputLockfilePath, "utf8"); if (currentPackageJson !== packageJsonContent || currentLockfile !== lockfileContent) { console.error("packages/coding-agent/install-lock is out of date."); console.error("Run: npm run install-lock:coding-agent"); process.exit(1); } console.log("packages/coding-agent/install-lock is up to date."); } else { mkdirSync(outputDir, { recursive: true }); writeFileSync(outputPackageJsonPath, packageJsonContent); writeFileSync(outputLockfilePath, lockfileContent); const packageCount = Object.keys(installLock.packages).length - 1; const platformPackageCount = Object.values(installLock.packages).filter((entry) => entry.os || entry.cpu || entry.libc) .length;
@@ -713,12 +713,12 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E059
 
-证据：`ci.yml#L30-L43`
+ci.yml build-check 步执行 npm ci --ignore-scripts、npm run build、npm run check 与 check:released-changelogs
 
-- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `run: npm ci --ignore-scripts - name: Build run: npm run build # Previews are published for main, release tags and PRs from branches of this repo only `，提示行 30
+- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `- name: Install dependencies         run: npm ci --ignore-scripts        - name: Build         run: npm run build`，提示行 29
 
   ```text
-  run: npm ci --ignore-scripts - name: Build run: npm run build # Previews are published for main, release tags and PRs from branches of this repo only (see preview-packages.yml). - name: Pack preview packages if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository env: # Pull request runs check out a merge commit; tarballs are keyed by the PR head commit. SHA: ${{ github.event.pull_request.head.sha || github.sha }} run: node scripts/preview-packages.mjs pack --sha "$SHA" --out "$RUNNER_TEMP/preview-packages" - name: Upload preview packages
+  - name: Install dependencies         run: npm ci --ignore-scripts        - name: Build         run: npm run build        # Previews are published for main, release tags and PRs from branches of this repo only (see preview-packages.yml).       - name: Pack preview packages         if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository         env:           # Pull request runs check out a merge commit; tarballs are keyed by the PR head commit.           SHA: ${{ github.event.pull_request.head.sha || github.sha }}         run: node scripts/preview-packages.mjs pack --sha "$SHA" --out "$RUNNER_TEMP/preview-packages"        - name: Upload preview packages         if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2         with:           name: preview-packages           path: ${{ runner.temp }}/preview-packages           retention-days: 3           if-no-files-found: error        - name: Check         run: npm run check        # The checkout has no tags; the released changelog sections are compared with the newest release tag.       - name: Fetch the newest release tag         run: |           tag=$(git ls-remote --tags --sort=-v:refname origin 'v*.*.*' | grep -v '\^{}' | head -1 | sed 's#.*refs/tags/##')           git fetch --depth=1 origin "refs/tags/$tag:refs/tags/$tag"        - name: Check released changelog sections         run: npm run check:released-changelogs
   ```
 
 核验：`v1.10.0`
@@ -737,12 +737,12 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E061
 
-证据：`ci.yml#L14-L45`
+ci.yml 拆分 build-check（ubuntu-latest）与 8-job os × name test 矩阵（ubuntu-latest/macos-latest × coding-agent/durable/chord/other；Linux 跑 scripts/test-suite.sh，macOS 经 ./test.sh 跑）
 
-- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `  build-check:`，提示行 14
+- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `test:     name: test (${{ matrix.name }}${{ matrix.os == 'macos-latest' && ', macos' || '' }})     runs-on: ${{ matrix.os }}     strategy:       fail-fast: false       matrix:         os: ［ubuntu-latest, macos-latest］         name: ［coding-agent, durable, chord, other］`，提示行 67
 
   ```text
-    build-check:
+  # Tests are split across parallel jobs so the slowest suites do not run back to back. macOS runs the same suites   # through test.sh, as a local run there does (isolated home, a deep TMPDIR): file watching (FSEvents), socket path   # limits and timing differ from Linux and broke tests that CI on Linux never saw.   test:     name: test (${{ matrix.name }}${{ matrix.os == 'macos-latest' && ', macos' || '' }})     runs-on: ${{ matrix.os }}     strategy:       fail-fast: false       matrix:         os: [ubuntu-latest, macos-latest]         name: [coding-agent, durable, chord, other]     steps:       - name: Checkout         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1        - name: Setup Node.js         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0         with:           node-version: 22           cache: npm        # fd and ripgrep are used by coding-agent tools tests and tui autocomplete tests.       - name: Install system dependencies         if: runner.os == 'Linux' && matrix.name != 'durable' && matrix.name != 'chord'         run: |           sudo apt-get update           sudo apt-get install -y --no-install-recommends fd-find ripgrep           sudo ln -s $(which fdfind) /usr/local/bin/fd        - name: Install system dependencies (macOS)         if: runner.os == 'macOS' && matrix.name != 'durable' && matrix.name != 'chord'         run: brew install fd ripgrep        - name: Install dependencies         run: npm ci --ignore-scripts        - name: Build         run: npm run build        - name: Build the pi-env daemon         if: matrix.name == 'other'         run: npm run build:daemon --workspace packages/env        - name: Test         if: runner.os == 'Linux'         run: scripts/test-suite.sh "${{ matrix.name }}"        - name: Test (macOS, through test.sh)         if: runner.os == 'macOS'         run: ./test.sh scripts/test-suite.sh "${{ matrix.name }}"
   ```
 
 核验：`v1.10.0`
@@ -773,33 +773,33 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E064
 
-证据：`packages/coding-agent/package.json#L39-L47`
+packages/coding-agent 的 test 脚本为 vitest --run
 
-- [`packages/coding-agent/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/package.json) — text: `"generate:schemas": "node --import ./src/experimental/source-resolver.ts scripts/generate-schemas.ts", "genera`，提示行 39
+- [`packages/coding-agent/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/package.json) — text: `"test": "vitest --run",`，提示行 38
 
   ```text
-  "generate:schemas": "node --import ./src/experimental/source-resolver.ts scripts/generate-schemas.ts", "generate:references": "node --import ./src/experimental/source-resolver.ts scripts/generate-references.ts"
+  "clean": "node ../../scripts/package-files.mjs clean dist", 		"build": "npm run build:unbundled && node ../../scripts/build-coding-agent-bundle.mjs", 		"build:unbundled": "tsc -p tsconfig.build.json && node ../../scripts/package-files.mjs executable dist/cli.js dist/rpc-entry.js && npm run copy-assets", 		"build:binary": "npm --prefix ../tui run build && npm --prefix ../telemetry run build && npm --prefix ../ai run build && npm --prefix ../agent run build && npm run build && bun build --compile --no-compile-autoload-bunfig --no-compile-autoload-dotenv --compile-autoload-package-json ./dist/bun/cli.js ./src/utils/image-resize-worker.ts ./src/extensions/codemode/worker.ts --outfile dist/pi && npm run copy-binary-assets", 		"copy-assets": "node ../../scripts/package-files.mjs copy \"src/modes/interactive/theme/*.json\" dist/modes/interactive/theme && node ../../scripts/package-files.mjs copy \"src/modes/interactive/assets/*.png\" dist/modes/interactive/assets && node ../../scripts/package-files.mjs copy src/core/export-html/template.html src/core/export-html/template.css src/core/export-html/template.js dist/core/export-html && node ../../scripts/package-files.mjs copy \"src/core/export-html/vendor/*.js\" dist/core/export-html/vendor", 		"copy-binary-assets": "node ../../scripts/package-files.mjs copy package.json README.md CHANGELOG.md docs examples ../../node_modules/@silvia-odwyer/photon-node/photon_rs_bg.wasm dist && node ../../scripts/package-files.mjs copy \"src/modes/interactive/theme/*.json\" dist/theme && node ../../scripts/package-files.mjs copy \"src/modes/interactive/assets/*.png\" dist/assets && node ../../scripts/package-files.mjs copy src/core/export-html/template.html dist/export-html && node ../../scripts/package-files.mjs copy \"src/core/export-html/vendor/*.js\" dist/export-html/vendor", 		"test": "vitest --run", 		"generate:schemas": "node --import ./src/experimental/source-resolver.ts scripts/generate-schemas.ts", 		"generate:references": "node --import ./src/experimental/source-resolver.ts scripts/generate-references.ts", 		"prepublishOnly": "npm run clean && npm run build"
   ```
 
 核验：`v1.10.0`
 
 ### E065
 
-证据：`packages/tui/package.json#L7-L14`
+packages/tui 的 test 脚本使用 node --test 限定 test/*.test.ts
 
-- [`packages/tui/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/tui/package.json) — text: `"scripts": { "clean": "node ../../scripts/package-files.mjs clean dist", "build": "tsc -p tsconfig.build.json"`，提示行 7
+- [`packages/tui/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/tui/package.json) — text: `"test": "node --test --test-reporter=dot --test-reporter-destination=stdout test/*.test.ts",`，提示行 13
 
   ```text
-  "scripts": { "clean": "node ../../scripts/package-files.mjs clean dist", "build": "tsc -p tsconfig.build.json", "build:native:darwin": "native/darwin/build.sh", "build:native:linux": "native/linux/build.sh", "build:native:win32": "node native/win32/build.mjs"
+  "scripts": { 		"clean": "node ../../scripts/package-files.mjs clean dist", 		"build": "tsc -p tsconfig.build.json", 		"build:native:darwin": "native/darwin/build.sh", 		"build:native:linux": "native/linux/build.sh", 		"build:native:win32": "node native/win32/build.mjs", 		"test": "node --test --test-reporter=dot --test-reporter-destination=stdout test/*.test.ts", 		"prepublishOnly": "npm run clean && npm run build" 	},
   ```
 
 核验：`v1.10.0`
 
 ### E066
 
-证据：`ci.yml#L47-L65`
+.github/workflows/ci.yml 的 mcp-conformance job 独立运行 npm run test:mcp-conformance，对照官方套件与 baseline.json 检查回归
 
-- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `mcp-conformance: runs-on: ubuntu-latest steps: - name: Checkout uses: actions/checkout@3d3c42e5aac5ba805825da76410c18127`，提示行 47
+- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `mcp-conformance: runs-on: ubuntu-latest steps: - name: Checkout uses: actions/checkout@3d3c42e5aac5ba805825da76410c18127`，提示行 115
 
   ```text
   mcp-conformance: runs-on: ubuntu-latest steps: - name: Checkout uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 - name: Setup Node.js uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0 with: node-version: 22 cache: npm - name: Install dependencies run: npm ci --ignore-scripts # Runs pi's MCP client from source against the pinned official conformance suite and fails on # regressions against packages/coding-agent/test/mcp-conformance/baseline.json. - name: MCP client conformance run: npm run test:mcp-conformance
@@ -857,7 +857,7 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E071
 
-证据：`env.yml#L74-L127`
+.github/workflows/env.yml 的 release-daemons 矩阵在多平台测试每个发布的 pi-env daemon 产物
 
 - [`.github/workflows/env.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/env.yml) — text: `# The pi-env tests against each release build of the daemon, as the npm package ships it. release-daemons: needs: daemon`，提示行 74
 
@@ -881,9 +881,9 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E073
 
-证据：`nix.yml#L15-L40`
+.github/workflows/nix.yml 在 v*.*.* tag 与 Nix/lock/package/install-lock 相关路径的 PR 上触发
 
-- [`.github/workflows/nix.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/nix.yml) — text: `on: push: tags: - 'v*.*.*' pull_request: branches: ［main］ paths: - '.github/workflows/nix.yml' - 'flake.lock' - 'flake.n`，提示行 15
+- [`.github/workflows/nix.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/nix.yml) — text: `on: push: tags: - 'v*.*.*' pull_request: branches: ［main］ paths: - '.github/workflows/nix.yml' - 'flake.lock' - 'flake.n`，提示行 16
 
   ```text
   on: push: tags: - 'v*.*.*' pull_request: branches: [main] paths: - '.github/workflows/nix.yml' - 'flake.lock' - 'flake.nix' - 'nix/**' - 'package-lock.json' - 'packages/*/package.json' - 'packages/coding-agent/install-lock/**' - 'packages/ai/scripts/hydrate-model-catalog.ts' - 'scripts/update-model-catalog-pin.mjs' workflow_run: workflows: - Publish Model Catalog types: - completed # Catches packaging drift from changes pushed to main without a pull request. schedule: - cron: '43 5 * * *' workflow_dispatch:
@@ -893,9 +893,9 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E074
 
-证据：`nix.yml#L120-L151`
+.github/workflows/nix.yml 在 x86_64-linux 运行 nix flake check --all-systems --no-build、执行 nix build 与 pi --version/--help smoke，并在 tag 成功后 fast-forward stable
 
-- [`.github/workflows/nix.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/nix.yml) — text: `- name: Evaluate all systems if: ${{ matrix.system == 'x86_64-linux' }} run: nix flake check --all-systems --no-build - `，提示行 120
+- [`.github/workflows/nix.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/nix.yml) — text: `- name: Evaluate all systems if: ${{ matrix.system == 'x86_64-linux' }} run: nix flake check --all-systems --no-build - `，提示行 121
 
   ```text
   - name: Evaluate all systems if: ${{ matrix.system == 'x86_64-linux' }} run: nix flake check --all-systems --no-build - name: Build run: nix build -L . - name: Smoke-test run: | ./result/bin/pi --version ./result/bin/pi --help > /dev/null if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then test "$(./result/bin/pi --version)" = "${GITHUB_REF_NAME#v}" fi update-stable: needs: build if: ${{ github.ref_type == 'tag' }} runs-on: ubuntu-latest permissions: contents: write steps: # Full history, so git can verify that the push to stable is a fast-forward. - name: Checkout uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 with: fetch-depth: 0 # Without --force, the push fails unless it is a fast-forward, so stable # never moves back to an older release. - name: Fast-forward stable to the release
@@ -929,7 +929,7 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E077
 
-证据：`scripts/npm-audit.mjs#L9-L21`
+scripts/npm-audit.mjs 将 auditLevel 设为 moderate 并维护 acceptedAdvisories 显式豁免表
 
 - [`scripts/npm-audit.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/npm-audit.mjs) — text: `const auditLevel = "moderate";`，提示行 9
 
@@ -941,9 +941,9 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E078
 
-证据：`scripts/npm-audit.mjs#L43-L83`
+scripts/npm-audit.mjs 对达到 moderate 及以上的未豁免 advisory 失败，并校验已接受豁免的包名匹配
 
-- [`scripts/npm-audit.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/npm-audit.mjs) — text: `const minimumSeverity = severities.indexOf(auditLevel); const seenAccepted = new Set(); const failures = new Map(); for `，提示行 43
+- [`scripts/npm-audit.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/npm-audit.mjs) — text: `const minimumSeverity = severities.indexOf(auditLevel); const seenAccepted = new Set(); const failures = new Map(); for `，提示行 35
 
   ```text
   const minimumSeverity = severities.indexOf(auditLevel); const seenAccepted = new Set(); const failures = new Map(); for (const vulnerability of Object.values(report.vulnerabilities ?? {})) { for (const via of vulnerability.via) { // String entries point at another vulnerable package, which is reported on its own. if (typeof via === "string") { continue; } const id = via.url?.split("/").pop() ?? String(via.source); const accepted = acceptedAdvisories[id]; if (accepted && accepted.package === via.name) { seenAccepted.add(id); continue; } if (severities.indexOf(via.severity) >= minimumSeverity) { failures.set(`${id}:${via.name}`, via); } } } for (const id of seenAccepted) { console.log(`Accepted ${id} (${acceptedAdvisories[id].package}): ${acceptedAdvisories[id].reason}`); } for (const id of Object.keys(acceptedAdvisories)) { if (!seenAccepted.has(id)) { console.log(`::warning::Accepted advisory ${id} no longer matches; remove it from scripts/npm-audit.mjs.`); } } if (failures.size > 0) { console.error(`\nFound ${failures.size} unaccepted advisories at or above ${auditLevel}:`); for (const via of failures.values()) { console.error(`- ${via.name} ${via.range} [${via.severity}] ${via.title} ${via.url}`); } process.exit(1); } console.log(`No unaccepted advisories at or above ${auditLevel}.`);
@@ -953,7 +953,7 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E079
 
-证据：`packages/evals/README.md#L22-L35`
+packages/evals/README.md 的 Run evals 节说明 host smoke、按需文档审计与 documentation-lift eval 需配置 PI_PROVIDER 与 PI_MODEL
 
 - [`packages/evals/README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/evals/README.md) — text: `## Run evals`，提示行 22
 
@@ -965,7 +965,7 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E080
 
-证据：`packages/evals/package.json#L6-L12`
+packages/evals/package.json 定义 eval / eval:host / eval:docs 脚本（不在普通 PR 主 CI 中调用）
 
 - [`packages/evals/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/evals/package.json) — text: `"scripts": { "clean": "node ../../scripts/package-files.mjs clean .eval", "eval": "npm run eval:host && npm ru`，提示行 6
 
@@ -989,7 +989,7 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E082
 
-证据：`scripts/check-pinned-deps.mjs#L25-L39`
+scripts/check-pinned-deps.mjs 仅跳过非 registry specifier（workspace:/file:/link:/portal:/git+/https: 等），并提取 npm: 别名目标校验精确 semver
 
 - [`scripts/check-pinned-deps.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/check-pinned-deps.mjs) — text: `return /^(?:workspace:|file:|link:|portal:|git\+|github:|git:|https?:|ssh:|git:\/\/)/.test(specifier); } function getVer`，提示行 25
 
@@ -1013,10 +1013,14 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E084
 
-`packages/coding-agent` 的直接外部依赖以精确版本钉住（exact pin），不是 range
+packages/coding-agent 的直接 registry 依赖（含内部 @earendil-works/pi-* 与外部依赖）均使用精确版本，无 ^ 范围
 
-- [`packages/coding-agent/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/package.json) — pin: `@silvia-odwyer/photon-node`
-- [`packages/coding-agent/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/package.json) — pin: `brace-expansion`
+- [`packages/coding-agent/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/package.json) — regex: `"@earendil-works/pi-ai":\s*"\d+\.\d+\.\d+"`，提示行 45
+
+  ```text
+  "dependencies": { 		"@earendil-works/pi-agent-core": "1.10.0", 		"@earendil-works/pi-ai": "1.10.0", 		"@earendil-works/pi-codemode": "1.10.0", 		"@earendil-works/pi-mcp": "1.10.0", 		"@earendil-works/pi-schema": "1.10.0", 		"@earendil-works/pi-tui": "1.10.0", 		"@silvia-odwyer/photon-node": "0.3.4", 		"brace-expansion": "5.0.12", 		"chalk": "6.0.0",
+  ```
+
 核验：`v1.10.0`
 
 ### E085
@@ -1033,21 +1037,21 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E086
 
-证据：`package-lock.json#L31-L42`
+package-lock.json 的 registry 条目携带 resolved URL 与 sha512 integrity 校验和
 
-- [`package-lock.json`](https://github.com/earendil-works/pi/blob/v1.10.0/package-lock.json) — text: `"engines": {`，提示行 31
+- [`package-lock.json`](https://github.com/earendil-works/pi/blob/v1.10.0/package-lock.json) — text: `"node_modules/chalk": { 			"version": "6.0.0", 			"resolved": "https://registry.npmjs.org/chalk/-/chalk-6.0.0.tgz", 			"integrity": "sha512-2uNTXIuTTxk7ciZgAU1BQcgnchcG0xXnrs6jzkQfj9SsRa9M2s5zE8WT96hS6KmG4MzWHSrvH43DF1m4XRkrFg==",`，提示行 4027
 
   ```text
-  "engines": { 				"node": ">=22.19.0" 			}
+  "node_modules/chalk": { 			"version": "6.0.0", 			"resolved": "https://registry.npmjs.org/chalk/-/chalk-6.0.0.tgz", 			"integrity": "sha512-2uNTXIuTTxk7ciZgAU1BQcgnchcG0xXnrs6jzkQfj9SsRa9M2s5zE8WT96hS6KmG4MzWHSrvH43DF1m4XRkrFg==", 			"license": "MIT",
   ```
 
 核验：`v1.10.0`
 
 ### E087
 
-证据：`ci.yml#L32-L34`
+.github/workflows/ci.yml 各 job 使用 npm ci --ignore-scripts 安装依赖
 
-- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `- name: Install dependencies run: npm ci --ignore-scripts`，提示行 32
+- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `- name: Install dependencies run: npm ci --ignore-scripts`，提示行 29
 
   ```text
   - name: Install dependencies run: npm ci --ignore-scripts
@@ -1057,9 +1061,9 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E088
 
-证据：`scripts/generate-coding-agent-install-lock.mjs#L84-L115`
+scripts/generate-coding-agent-install-lock.mjs 清理 dev/devOptional/extraneous/link 字段生成纯净生产 install-lock 条目
 
-- [`scripts/generate-coding-agent-install-lock.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/generate-coding-agent-install-lock.mjs) — text: `const copied = { ...entry }; delete copied.dev; delete copied.devOptional; delete copied.extraneous; delete copied.link;`，提示行 84
+- [`scripts/generate-coding-agent-install-lock.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/generate-coding-agent-install-lock.mjs) — text: `const copied = { ...entry }; delete copied.dev; delete copied.devOptional; delete copied.extraneous; delete copied.link;`，提示行 83
 
   ```text
   const copied = { ...entry }; delete copied.dev; delete copied.devOptional; delete copied.extraneous; delete copied.link; return sortedPackageEntry(copied); } function copyPackageJsonEntry(packageJson, options) { const entry = options.includeName ? { name: packageJson.name, version: packageJson.version } : { version: packageJson.version }; for (const field of [ "license", "dependencies", "optionalDependencies", "peerDependencies", "peerDependenciesMeta", "bin", "engines", "os", "cpu", "libc", ]) { if (packageJson[field] !== undefined) { entry[field] = packageJson[field]; } } return sortedPackageEntry(entry); }
@@ -1069,21 +1073,21 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E089
 
-证据：`scripts/generate-coding-agent-install-lock.mjs#L17-L19`
+install-lock 允许的 lifecycle script 白名单当前仅保留 protobufjs@7.6.6 一项
 
-- [`scripts/generate-coding-agent-install-lock.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/generate-coding-agent-install-lock.mjs) — text: `const allowedInstallScriptPackages = new Map(［ ［"protobufjs@7.6.6", "postinstall only warns about protobufjs version scheme mismatches"］, ］);`，提示行 17
+- [`scripts/generate-coding-agent-install-lock.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/generate-coding-agent-install-lock.mjs) — text: `const allowedInstallScriptPackages = new Map(［ 	［"protobufjs@7.6.6", "postinstall only warns about protobufjs version scheme mismatches"］, ］);`，提示行 17
 
   ```text
-  const allowedInstallScriptPackages = new Map([ ["protobufjs@7.6.6", "postinstall only warns about protobufjs version scheme mismatches"], ]);
+  const allowedInstallScriptPackages = new Map([ 	["protobufjs@7.6.6", "postinstall only warns about protobufjs version scheme mismatches"], ]);
   ```
 
 核验：`v1.10.0`
 
 ### E090
 
-证据：`scripts/generate-coding-agent-install-lock.mjs#L320-L339`
+scripts/generate-coding-agent-install-lock.mjs 对未列入 allowedInstallScriptPackages 的带 install script 依赖直接报错失败
 
-- [`scripts/generate-coding-agent-install-lock.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/generate-coding-agent-install-lock.mjs) — text: `if (!packageName || !entry.version) { errors.push(`${lockPath || "root"} has install scripts but no package name/version`，提示行 320
+- [`scripts/generate-coding-agent-install-lock.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/generate-coding-agent-install-lock.mjs) — text: `if (!packageName || !entry.version) { errors.push(`${lockPath || "root"} has install scripts but no package name/version`，提示行 319
 
   ```text
   if (!packageName || !entry.version) { errors.push(`${lockPath || "root"} has install scripts but no package name/version`); } else { const packageId = `${packageName}@${entry.version}`; if (allowedInstallScriptPackages.has(packageId)) { seenAllowedInstallScriptPackages.add(packageId); } else { errors.push( `${lockPath} has install scripts (${packageId}). Review it and add it to allowedInstallScriptPackages if intentional.`, ); } } } } for (const packageId of allowedInstallScriptPackages.keys()) { if (!seenAllowedInstallScriptPackages.has(packageId)) { errors.push(`allowed install-script package ${packageId} is no longer present; remove it from the allowlist`); } }
@@ -1093,12 +1097,12 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E091
 
-证据：`scripts/release.mjs#L250-L263`
+scripts/release.mjs 在提交打 tag 前执行 npm run check:package-install 消费端安装校验
 
-- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `console.log(` Added ［Unreleased］ to ${changelog}`); } } // Main flow console.log("\n=== Release Script ===\n"); // 1. Check the npm version and for un`，提示行 250
+- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `console.log("Checking the packed coding-agent consumer install..."); run("npm run check:package-install");`，提示行 322
 
   ```text
-  console.log(` Added [Unreleased] to ${changelog}`); } } // Main flow console.log("\n=== Release Script ===\n"); // 1. Check the npm version and for uncommitted changes // The release rewrites package-lock.json. npm 10 (bundled with Node 22) drops the `libc` // fields that tell npm which native packages are glibc and which are musl builds. console.log("Checking npm version..."); const npmVersion = run("npm --version", { silent: true }).trim(); if (Number(npmVersion.split(".")[0]) < 11) { console.error(`Error: the release needs npm 11 or newer to write package-lock.json; found npm ${npmVersion}.`);
+  // 6. Run checks and tests console.log("Running checks..."); run("npm run check"); console.log();  console.log("Building packages for tests..."); run("npm run build:offline"); console.log();  // PI_RELEASE_SKIP_TESTS=1 skips the test suite, e.g. when it already passed in `npm run release:local` // and an overloaded machine makes timing-sensitive tests fail. Checks and the install check still run. if (process.env.PI_RELEASE_SKIP_TESTS === "1") { 	console.log("Skipping tests (PI_RELEASE_SKIP_TESTS=1)\n"); } else { 	console.log("Running tests..."); 	run("./test.sh"); 	console.log(); }  console.log("Checking the packed coding-agent consumer install..."); run("npm run check:package-install"); console.log();
   ```
 
 核验：`v1.10.0`
@@ -1117,12 +1121,12 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E093
 
-证据：`ci.yml#L35-L45`
+ci.yml 的 build-check 步仅执行 check 与 released-changelogs，不包含 check:package-install
 
-- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `- name: Build         run: npm run build`，提示行 35
+- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `- name: Check         run: npm run check        # The checkout has no tags; the released changelog sections are compared with the newest release tag.       - name: Fetch the newest release tag         run: |           tag=$(git ls-remote --tags --sort=-v:refname origin 'v*.*.*' | grep -v '\^{}' | head -1 | sed 's#.*refs/tags/##')           git fetch --depth=1 origin "refs/tags/$tag:refs/tags/$tag"        - name: Check released changelog sections         run: npm run check:released-changelogs`，提示行 52
 
   ```text
-  - name: Build         run: npm run build
+  - name: Check         run: npm run check        # The checkout has no tags; the released changelog sections are compared with the newest release tag.       - name: Fetch the newest release tag         run: |           tag=$(git ls-remote --tags --sort=-v:refname origin 'v*.*.*' | grep -v '\^{}' | head -1 | sed 's#.*refs/tags/##')           git fetch --depth=1 origin "refs/tags/$tag:refs/tags/$tag"        - name: Check released changelog sections         run: npm run check:released-changelogs
   ```
 
 核验：`v1.10.0`
@@ -1153,24 +1157,24 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E096
 
-证据：`scripts/release.mjs#L216-L268`
+scripts/release.mjs 主流程：校验 npm >= 11 与干净工作树、npm 注册检查、pin Nix 模型目录、bump 版本、更新 changelog、生成产物、跑 check/build:offline/test.sh（支持 PI_RELEASE_SKIP_TESTS=1）/check:package-install
 
-- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `function updateChangelogsForRelease(version) { const date = new Date().toISOString().split("T")［0］; const changelogs = getChangelogs(); for (const cha`，提示行 216
+- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `console.log("Checking for uncommitted changes..."); const status = run("git status --porcelain", { silent: true }); if (status && status.trim()) { 	console.error("Error: Uncommitted changes detected. Commit or stash first."); 	console.error(status); 	process.exit(1); } console.log("  Working directory clean\n");`，提示行 269
 
   ```text
-  function updateChangelogsForRelease(version) { const date = new Date().toISOString().split("T")[0]; const changelogs = getChangelogs(); for (const changelog of changelogs) { const content = readFileSync(changelog, "utf-8"); if (!content.includes("## [Unreleased]")) { console.log(` Skipping ${changelog}: no [Unreleased] section`); continue; } const updated = content.replace( "## [Unreleased]", `## [${version}] - ${date}` ); writeFileSync(changelog, updated); console.log(` Updated ${changelog}`); } } function addUnreleasedSection() { const changelogs = getChangelogs(); const unreleasedSection = "## [Unreleased]\n\n"; for (const changelog of changelogs) { const content = readFileSync(changelog, "utf-8"); // Insert after "# Changelog\n\n" const updated = content.replace( /^(# Changelog\n\n)/, `$1${unreleasedSection}` ); writeFileSync(changelog, updated); console.log(` Added [Unreleased] to ${changelog}`); } } // Main flow console.log("\n=== Release Script ===\n"); // 1. Check the npm version and for uncommitted changes // The release rewrites package-lock.json. npm 10 (bundled with Node 22) drops the `libc` // fields that tell npm which native packages are glibc and which are musl builds. console.log("Checking npm version..."); const npmVersion = run("npm --version", { silent: true }).trim(); if (Number(npmVersion.split(".")[0]) < 11) { console.error(`Error: the release needs npm 11 or newer to write package-lock.json; found npm ${npmVersion}.`); console.error("Run `npm install -g npm@11` or use a Node version that bundles npm 11 or newer."); process.exit(1); } console.log(` npm ${npmVersion}\n`);
+  console.log("Checking for uncommitted changes..."); const status = run("git status --porcelain", { silent: true }); if (status && status.trim()) { 	console.error("Error: Uncommitted changes detected. Commit or stash first."); 	console.error(status); 	process.exit(1); } console.log("  Working directory clean\n");  // 2. Verify npm package registration before modifying the worktree. assertPackagesAreRegisteredWithNpm();  // Pin and verify the Nix model catalog before modifying versions, so the pin // lands in the release commit and a failure leaves the worktree clean. console.log("Pinning and building with the newest model catalog for Nix..."); await pinAndBuildWithNewestModelCatalog(); console.log();  // 3. Bump or set version const version = bumpOrSetVersion(RELEASE_TARGET); console.log(`  New version: ${version}\n`);  // 4. Update changelogs console.log("Updating CHANGELOG.md files..."); updateChangelogsForRelease(version); console.log();  // 5. Regenerate release artifacts console.log("Regenerating release artifacts..."); run("npm run generate:models"); run("npm run check:model-data"); run("npm run install-lock:coding-agent"); console.log();  // 6. Run checks and tests console.log("Running checks..."); run("npm run check"); console.log();  console.log("Building packages for tests..."); run("npm run build:offline"); console.log();  // PI_RELEASE_SKIP_TESTS=1 skips the test suite, e.g. when it already passed in `npm run release:local` // and an overloaded machine makes timing-sensitive tests fail. Checks and the install check still run. if (process.env.PI_RELEASE_SKIP_TESTS === "1") { 	console.log("Skipping tests (PI_RELEASE_SKIP_TESTS=1)\n"); } else { 	console.log("Running tests..."); 	run("./test.sh"); 	console.log(); }  console.log("Checking the packed coding-agent consumer install..."); run("npm run check:package-install"); console.log();
   ```
 
 核验：`v1.10.0`
 
 ### E097
 
-证据：`scripts/release.mjs#L268-L292`
+scripts/release.mjs 提交 Release commit 与 vX.Y.Z tag，补充下一周期 [Unreleased] 并 push main 与 tag
 
-- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `// 2. Verify npm package registration before modifying the worktree. assertPackagesAreRegisteredWithNpm(); // Pin and ve`，提示行 268
+- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `// 7. Commit and tag console.log("Committing and tagging..."); stageChangedFiles(); run(`git commit -m "Release v${version}"`); run(`git tag v${version}`); console.log();`，提示行 326
 
   ```text
-  // 2. Verify npm package registration before modifying the worktree. assertPackagesAreRegisteredWithNpm(); // Pin and verify the Nix model catalog before modifying versions, so the pin // lands in the release commit and a failure leaves the worktree clean. console.log("Pinning and building with the newest model catalog for Nix..."); await pinAndBuildWithNewestModelCatalog(); console.log(); // 3. Bump or set version const version = bumpOrSetVersion(RELEASE_TARGET); console.log(` New version: ${version}\n`); // 4. Update changelogs console.log("Updating CHANGELOG.md files..."); updateChangelogsForRelease(version); console.log(); // 5. Regenerate release artifacts console.log("Regenerating release artifacts..."); run("npm run generate:models"); run("npm run check:model-data"); run("npm run install-lock:coding-agent"); console.log();
+  // 7. Commit and tag console.log("Committing and tagging..."); stageChangedFiles(); run(`git commit -m "Release v${version}"`); run(`git tag v${version}`); console.log();  // 8. Add new [Unreleased] sections console.log("Adding [Unreleased] sections for next cycle..."); addUnreleasedSection(); console.log();  // 9. Commit console.log("Committing changelog updates..."); stageChangedFiles(); run(`git commit -m "Add [Unreleased] section for next cycle"`); console.log();  // 10. Push console.log("Pushing to remote..."); run("git push origin main"); run(`git push origin v${version}`); console.log();
   ```
 
 核验：`v1.10.0`
@@ -1189,9 +1193,9 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E099
 
-证据：`nix.yml#L67-L83`
+.github/workflows/nix.yml 注释明确 release tag 必须使用其已提交的 model catalog pin，非 tag 运行才刷新过时 pin
 
-- [`.github/workflows/nix.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/nix.yml) — text: `- name: Refresh the model catalog pin if stale id: pin run: | set -euo pipefail # A release tag must build with its comm`，提示行 67
+- [`.github/workflows/nix.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/nix.yml) — text: `- name: Refresh the model catalog pin if stale id: pin run: | set -euo pipefail # A release tag must build with its comm`，提示行 68
 
   ```text
   - name: Refresh the model catalog pin if stale id: pin run: | set -euo pipefail # A release tag must build with its committed pin; it cannot be changed. if [[ "${GITHUB_REF_TYPE}" != "tag" ]]; then node scripts/update-model-catalog-pin.mjs --if-stale fi revision="$(node -p 'require("./nix/model-catalog.json").revision')" echo "revision=${revision}" >> "${GITHUB_OUTPUT}" if git diff --quiet -- nix/model-catalog.json; then echo "updated=false" >> "${GITHUB_OUTPUT}" else echo "updated=true" >> "${GITHUB_OUTPUT}" if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then echo "::warning::The model catalog pin on main is stale; this build uses ${revision}. The pin is refreshed on main after pi.dev publishes a catalog."
@@ -1285,7 +1289,7 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E107
 
-证据：`scripts/publish-release-announcement.mjs#L254-L266`
+scripts/publish-release-announcement.mjs 的 advanceLatestRelease() 通过读-比-写条件更新 latest 指针，防止旧版本覆盖新版本
 
 - [`scripts/publish-release-announcement.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish-release-announcement.mjs) — text: `export async function advanceLatestRelease(version, readLatest, writeLatest) { for (let attempt = 0; attempt < MAX_POINT`，提示行 254
 
@@ -1309,9 +1313,9 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E109
 
-证据：`build-binaries.yml#L457-L481`
+.github/workflows/build-binaries.yml 公开 GitHub Release 后配置 cleanup-draft-github-release（always()），任一前置发布步骤失败则清理残留 draft
 
-- [`.github/workflows/build-binaries.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/build-binaries.yml) — text: `gh release edit "${RELEASE_TAG}" --draft=false cleanup-draft-github-release: runs-on: ubuntu-latest needs: - build - sta`，提示行 457
+- [`.github/workflows/build-binaries.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/build-binaries.yml) — text: `gh release edit "${RELEASE_TAG}" --draft=false cleanup-draft-github-release: runs-on: ubuntu-latest needs: - build - sta`，提示行 458
 
   ```text
   gh release edit "${RELEASE_TAG}" --draft=false cleanup-draft-github-release: runs-on: ubuntu-latest needs: - build - stage-github-release - publish-npm - announce-pi-dev-release - publish-github-release if: ${{ always() && needs.stage-github-release.result != 'skipped' && (needs.stage-github-release.result != 'success' || needs.publish-npm.result != 'success' || needs.announce-pi-dev-release.result != 'success' || needs.publish-github-release.result != 'success') }} permissions: contents: write env: GH_REPO: ${{ github.repository }} RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }} steps: - name: Delete draft GitHub Release after failure env: GH_TOKEN: ${{ secrets.GITHUB_TOKEN }} run: | set -euo pipefail existing_release="$(gh release view "${RELEASE_TAG}" --json isDraft --jq .isDraft 2>/dev/null || true)"
@@ -1321,12 +1325,12 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E110
 
-证据：`.pi/skills/release.md#L44-L50`
+.pi/skills/release.md 第 6 步：CI publish 或 announcement 失败时重跑失败 job/workflow（publish 幂等跳过已发布版本），不得对同一版本重跑 release:patch/minor
 
-- [`.pi/skills/release.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/skills/release.md) — text: `Use `npm_config_min_release_age=0` only for the release command. The repo's normal npm age gate can otherwise block the `，提示行 44
+- [`.pi/skills/release.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/skills/release.md) — text: `6. **If CI publish or announcement fails**: inspect the failed job. The publish helper is idempotent and skips package versions already present on npm; the announcement job rechecks availability before updating the R2 marker. Rerun the failed job or workflow after fixing CI or transient npm issues. Do not rerun `npm run release:patch` or `npm run release:minor` for the same version.`，提示行 54
 
   ```text
-  Use `npm_config_min_release_age=0` only for the release command. The repo's normal npm age gate can otherwise block the release lockfile refresh when the current workspace package version was published recently. Review any lockfile or install lock diffs the release creates before push.     The release script pins the newest published model catalog for Nix (`nix/model-catalog.json`) and builds the checkout with it as the Nix build does (it fails if that catalog predates main's model changes; publish one first), bumps all package versions, updates changelogs, regenerates release artifacts, runs `npm run check`, commits `Release vX.Y.Z`, tags `vX.Y.Z`, adds fresh `## [Unreleased]` changelog sections, commits `Add [Unreleased] section for next cycle`, then pushes `main` and the tag. Do not rerun the release script after a tag was pushed.
+  6. **If CI publish or announcement fails**: inspect the failed job. The publish helper is idempotent and skips package versions already present on npm; the announcement job rechecks availability before updating the R2 marker. Rerun the failed job or workflow after fixing CI or transient npm issues. Do not rerun `npm run release:patch` or `npm run release:minor` for the same version.
   ```
 
 核验：`v1.10.0`
@@ -1357,9 +1361,9 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E113
 
-证据：`nix.yml#L135-L151`
+.github/workflows/nix.yml 的 update-stable job 依赖 build 成功并在 tag 事件上无 --force fast-forward 推送 stable 分支
 
-- [`.github/workflows/nix.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/nix.yml) — text: `update-stable: needs: build if: ${{ github.ref_type == 'tag' }} runs-on: ubuntu-latest permissions: contents: write step`，提示行 135
+- [`.github/workflows/nix.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/nix.yml) — text: `update-stable: needs: build if: ${{ github.ref_type == 'tag' }} runs-on: ubuntu-latest permissions: contents: write step`，提示行 136
 
   ```text
   update-stable: needs: build if: ${{ github.ref_type == 'tag' }} runs-on: ubuntu-latest permissions: contents: write steps: # Full history, so git can verify that the push to stable is a fast-forward. - name: Checkout uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 with: fetch-depth: 0 # Without --force, the push fails unless it is a fast-forward, so stable # never moves back to an older release. - name: Fast-forward stable to the release
@@ -1369,12 +1373,12 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E114
 
-证据：`.pi/skills/release.md#L47-L50`
+.pi/skills/release.md 第 5 步：Nix 构建失败时 stable 停留在上一版本，tag 不可改写，应修 main 并在下一版本发布
 
-- [`.pi/skills/release.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/skills/release.md) — text: `4. **CI verifies and announces the npm release**: pushing the `vX.Y.Z` tag triggers `.github/workflows/build-binaries.ym`，提示行 48
+- [`.pi/skills/release.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/skills/release.md) — text: `5. **CI builds the Nix release**: the tag push also triggers `.github/workflows/nix.yml`, which builds the tagged flake on Linux and macOS and then fast-forwards the `stable` branch to the release commit. `nix run github:earendil-works/pi/stable` runs the latest release. If the Nix build fails, `stable` stays on the previous release; the tag cannot be fixed, so fix `main` and ship the fix in the next release.`，提示行 52
 
   ```text
-  4. **CI verifies and announces the npm release**: pushing the `vX.Y.Z` tag triggers `.github/workflows/build-binaries.yml`. The `publish-npm` job uses npm trusted publishing through GitHub Actions OIDC with environment `npm-publish`; no local `npm publish`, `npm whoami`, OTP, or WebAuthn flow is required. After publishing, `announce-pi-dev-release` verifies every public workspace package resolves at the exact release version and that its npm tarball is available, then writes the verified release marker to R2. `pi.dev/api/latest-version` reads that marker; it must never announce a release from npm before this job succeeds.     Once `@earendil-works/pi-env@X.Y.Z` is on npm, move the macOS app's pi-env daemon pins to it, so p4-mac packages the new daemons: on a Mac, follow the header of `apps/p4-mac/scripts/pi-env-daemons.txt` (`npm pack`, then `scripts/pi-env-daemons.sh` on the unpacked package, under a `version X.Y.Z` line), commit `fix(p4-mac): pi-env's daemons pinned to X.Y.Z` and push. Until then p4-mac keeps packaging the previous release's daemons; nothing fails.  5. **CI builds the Nix release**: the tag push also triggers `.github/workflows/nix.yml`, which builds the tagged flake on Linux and macOS and then fast-forwards the `stable` branch to the release commit. `nix run github:earendil-works/pi/stable` runs the latest release. If the Nix build fails, `stable` stays on the previous release; the tag cannot be fixed, so fix `main` and ship the fix in the next release.
+  5. **CI builds the Nix release**: the tag push also triggers `.github/workflows/nix.yml`, which builds the tagged flake on Linux and macOS and then fast-forwards the `stable` branch to the release commit. `nix run github:earendil-works/pi/stable` runs the latest release. If the Nix build fails, `stable` stays on the previous release; the tag cannot be fixed, so fix `main` and ship the fix in the next release.
   ```
 
 核验：`v1.10.0`
@@ -1405,21 +1409,21 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E117
 
-证据：`publish-model-catalog.yml#L38-L75`
+publish-model-catalog.yml 的 publish job 依赖 generate，手动发布须显式 inputs.publish 为真
 
-- [`.github/workflows/publish-model-catalog.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/publish-model-catalog.yml) — text: `- name: Upload model catalog JSON uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2 with: `，提示行 74
+- [`.github/workflows/publish-model-catalog.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/publish-model-catalog.yml) — text: `publish:     if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && inputs.publish) }}     needs: generate     runs-on: ubuntu-latest     environment: pi-model-upload`，提示行 83
 
   ```text
-  - name: Upload model catalog JSON uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2 with: name: model-catalog-json path: .artifacts/model-catalog if-no-files-found: error retention-days: 14 publish: if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && inputs.publish) }} needs: generate runs-on: ubuntu-latest environment: pi-model-upload concurrency:
+  publish:     if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && inputs.publish) }}     needs: generate     runs-on: ubuntu-latest     environment: pi-model-upload     concurrency:       group: publish-model-catalog-r2       cancel-in-progress: true
   ```
 
 核验：`v1.10.0`
 
 ### E118
 
-证据：`publish-model-catalog.yml#L41-L81`
+.github/workflows/publish-model-catalog.yml 的 generate job 校验 workflow_run 成功与 main 分支，运行模型目录生成、校验与兼容性检查
 
-- [`.github/workflows/publish-model-catalog.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/publish-model-catalog.yml) — text: `jobs: generate: if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && git`，提示行 39
+- [`.github/workflows/publish-model-catalog.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/publish-model-catalog.yml) — text: `jobs: generate: if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && git`，提示行 40
 
   ```text
   jobs: generate: if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main') }} runs-on: ubuntu-latest env: SOURCE_REF: ${{ github.event.workflow_run.head_sha || inputs.source_ref || github.sha }} steps: - name: Checkout uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 with: ref: ${{ env.SOURCE_REF }} persist-credentials: false # The compatibility check reads the latest release's source from its git tag. fetch-depth: 0 - name: Setup Node.js uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0 with: node-version: '22' cache: npm - name: Install dependencies run: npm ci --ignore-scripts - name: Generate model catalog JSON run: npm run generate:model-catalog - name: Validate model catalog JSON run: npm run check:model-catalog # pi.dev serves the catalog to released pi >= MINIMUM_PI_VERSION. Fail before # publishing if the latest release's code cannot handle it.
@@ -1429,19 +1433,25 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E119
 
-证据：`scripts/publish-model-catalog.mjs#L25-L34`
+scripts/publish-model-catalog.mjs 强制校验 REQUIRED_PROVIDERS（anthropic/openai/openrouter）、provider shard 一致性、重复身份、chat 投影与 MINIMUM_MODEL_COUNT >= 500，并以 full catalog SHA-256 为 revision
 
-- [`scripts/publish-model-catalog.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish-model-catalog.mjs) — text: `const modelsPath = join(inputDir, "models.json"); const allModelsPath = join(inputDir, "models.all.json"); const provide`，提示行 85
+- [`scripts/publish-model-catalog.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish-model-catalog.mjs) — text: `const REQUIRED_PROVIDERS = ［"anthropic", "openai", "openrouter"］; const MINIMUM_MODEL_COUNT = 500; const MODEL_TYPES = ［"chat", "image", "classifier"］;`，提示行 31
 
   ```text
-  const modelsPath = join(inputDir, "models.json"); const allModelsPath = join(inputDir, "models.all.json"); const providerIndexPath = join(inputDir, "providers.json"); const providersDir = join(inputDir, "providers"); const modelsBytes = readFileSync(modelsPath); const allModelsBytes = readFileSync(allModelsPath); const models = JSON.parse(modelsBytes.toString("utf8")); const allModels = JSON.parse(allModelsBytes.toString("utf8")); const providerIds = readJson(providerIndexPath); if (!isObject(models)) throw new Error("models.json must contain an object"); if (!isObject(allModels)) throw new Error("models.all.json must contain an object"); if (!Array.isArray(providerIds) || !providerIds.every((value) => typeof value === "string")) { throw new Error("providers.json must contain an array of provider IDs"); } const expectedProviderIds = Object.keys(allModels).sort(); if (!isDeepStrictEqual(providerIds, expectedProviderIds)) { throw new Error("providers.json does not match the sorted providers in models.all.json"); } if (!isDeepStrictEqual(Object.keys(models).sort(), expectedProviderIds)) { throw new Error("models.json and models.all.json list different providers"); } for (const providerId of REQUIRED_PROVIDERS) { if (!Object.hasOwn(models, providerId)) throw new Error(`Required provider is missing: ${providerId}`); } // modelCount remains the legacy chat-catalog count for existing consumers. let modelCount = 0; let imageModelCount = 0; let classifierModelCount = 0; for (const providerId of providerIds) { const providerModels = allModels[providerId]; if (!Array.isArray(providerModels)) throw new Error(`Full provider catalog must be an array: ${providerId}`); const providerFile = readJson(join(providersDir, `${providerId}.all.json`)); if (!isDeepStrictEqual(providerFile, providerModels)) { throw new Error(`Provider shard does not match models.all.json: ${providerId}`); } const identities = new Set(); for (const model of providerModels) { if (!isObject(model) || typeof model.id !== "string" || model.provider !== providerId) { throw new Error(`Invalid model entry in provider catalog: ${providerId}`); } if (!MODEL_TYPES.includes(model.type)) { throw new Error(`Model entry has an unknown type: ${providerId}/${model.id} (${JSON.stringify(model.type)})`); } const identity = `${model.type}:${model.id}`; if (identities.has(identity)) throw new Error(`Duplicate model entry: ${providerId}/${identity}`); identities.add(identity); if (model.type === "chat") modelCount++; else if (model.type === "image") imageModelCount++; else classifierModelCount++; } // The legacy variant must be exactly the chat projection of the full catalog. const chatModels = chatProjection(providerModels); if (!isDeepStrictEqual(models[providerId], chatModels)) { throw new Error(`models.json is not the chat projection of models.all.json: ${providerId}`); } if (!isDeepStrictEqual(readJson(join(providersDir, `${providerId}.json`)), chatModels)) { throw new Error(`Provider shard does not match models.json: ${providerId}`); } } const shardFiles = readdirSync(providersDir).filter((name) => name.endsWith(".json")).sort(); const expectedShardFiles = providerIds.flatMap((providerId) => [`${providerId}.json`, `${providerId}.all.json`]).sort(); if (!isDeepStrictEqual(shardFiles, expectedShardFiles)) { throw new Error("Provider shard files do not match providers.json"); } if (modelCount < MINIMUM_MODEL_COUNT) { throw new Error(`Refusing to publish only ${modelCount} models; expected at least ${MINIMUM_MODEL_COUNT}`); } // The full catalog is a superset of the chat catalog, so hashing it alone // changes the revision for chat-only and image-only updates alike. const digest = createHash("sha256").update(allModelsBytes).digest("hex"); return { modelsPath, allModelsPath, providerIndexPath, providersDir, providerIds, providerCount: providerIds.length, modelCount, chatModelCount: modelCount, imageModelCount, classifierModelCount, totalModelCount: modelCount + imageModelCount + classifierModelCount, revision: `sha256-${digest}`, }; }
+  const JSON_CONTENT_TYPE = "application/json; charset=utf-8"; const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable"; const INDEX_CACHE_CONTROL = "no-store"; const REQUIRED_PROVIDERS = ["anthropic", "openai", "openrouter"]; const MINIMUM_MODEL_COUNT = 500; const MODEL_TYPES = ["chat", "image", "classifier"];
+  ```
+
+- [`scripts/publish-model-catalog.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish-model-catalog.mjs) — text: `if (modelCount < MINIMUM_MODEL_COUNT) { 		throw new Error(`Refusing to publish only ${modelCount} models; expected at least ${MINIMUM_MODEL_COUNT}`); 	}  	// The full catalog is a superset of the chat catalog, so hashing it alone 	// changes the revision for chat-only and image-only updates alike. 	const digest = createHash("sha256").update(allModelsBytes).digest("hex");`，提示行 154
+
+  ```text
+  const shardFiles = readdirSync(providersDir).filter((name) => name.endsWith(".json")).sort(); 	const expectedShardFiles = providerIds.flatMap((providerId) => [`${providerId}.json`, `${providerId}.all.json`]).sort(); 	if (!isDeepStrictEqual(shardFiles, expectedShardFiles)) { 		throw new Error("Provider shard files do not match providers.json"); 	} 	if (modelCount < MINIMUM_MODEL_COUNT) { 		throw new Error(`Refusing to publish only ${modelCount} models; expected at least ${MINIMUM_MODEL_COUNT}`); 	}  	// The full catalog is a superset of the chat catalog, so hashing it alone 	// changes the revision for chat-only and image-only updates alike. 	const digest = createHash("sha256").update(allModelsBytes).digest("hex");
   ```
 
 核验：`v1.10.0`
 
 ### E120
 
-证据：`scripts/publish-model-catalog.mjs#L290-L324`
+scripts/publish-model-catalog.mjs 先下载并校验现有 index，按不可变 revision 上传对象后再条件更新 index，相同 revision 跳过重复上传
 
 - [`scripts/publish-model-catalog.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish-model-catalog.mjs) — text: `try { const currentIndexPath = join(temporaryDir, "index-current.json"); const hasCurrentIndex = downloadIndex(options.b`，提示行 290
 
@@ -1465,12 +1475,12 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E122
 
-证据：`ci.yml#L13-L65`
+ci.yml 包含 build-check、8-job os × name test 矩阵与独立的 mcp-conformance 三个 job
 
-- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `jobs:   build-check:`，提示行 13
+- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `test:     name: test (${{ matrix.name }}${{ matrix.os == 'macos-latest' && ', macos' || '' }})     runs-on: ${{ matrix.os }}     strategy:       fail-fast: false       matrix:         os: ［ubuntu-latest, macos-latest］         name: ［coding-agent, durable, chord, other］`，提示行 67
 
   ```text
-  jobs:   build-check:
+  test:     name: test (${{ matrix.name }}${{ matrix.os == 'macos-latest' && ', macos' || '' }})     runs-on: ${{ matrix.os }}     strategy:       fail-fast: false       matrix:         os: [ubuntu-latest, macos-latest]         name: [coding-agent, durable, chord, other]     steps:       - name: Checkout         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1        - name: Setup Node.js         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0         with:           node-version: 22           cache: npm        # fd and ripgrep are used by coding-agent tools tests and tui autocomplete tests.       - name: Install system dependencies         if: runner.os == 'Linux' && matrix.name != 'durable' && matrix.name != 'chord'         run: |           sudo apt-get update           sudo apt-get install -y --no-install-recommends fd-find ripgrep           sudo ln -s $(which fdfind) /usr/local/bin/fd        - name: Install system dependencies (macOS)         if: runner.os == 'macOS' && matrix.name != 'durable' && matrix.name != 'chord'         run: brew install fd ripgrep        - name: Install dependencies         run: npm ci --ignore-scripts        - name: Build         run: npm run build        - name: Build the pi-env daemon         if: matrix.name == 'other'         run: npm run build:daemon --workspace packages/env        - name: Test         if: runner.os == 'Linux'         run: scripts/test-suite.sh "${{ matrix.name }}"        - name: Test (macOS, through test.sh)         if: runner.os == 'macOS'         run: ./test.sh scripts/test-suite.sh "${{ matrix.name }}"    mcp-conformance:     runs-on: ubuntu-latest     steps:       - name: Checkout         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1        - name: Setup Node.js         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0         with:           node-version: 22           cache: npm        - name: Install dependencies         run: npm ci --ignore-scripts        # Runs pi's MCP client from source against the pinned official conformance suite and fails on       # regressions against packages/coding-agent/test/mcp-conformance/baseline.json.       - name: MCP client conformance         run: npm run test:mcp-conformance
   ```
 
 核验：`v1.10.0`
@@ -1513,9 +1523,9 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E126
 
-证据：`publish-model-catalog.yml#L74-L147`
+.github/workflows/publish-model-catalog.yml 将生成的模型目录上传为 artifact（model-catalog-json），再由独立 publish job 按条件发布
 
-- [`.github/workflows/publish-model-catalog.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/publish-model-catalog.yml) — text: `- name: Upload model catalog JSON uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2 with: `，提示行 74
+- [`.github/workflows/publish-model-catalog.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/publish-model-catalog.yml) — text: `- name: Upload model catalog JSON uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2 with: `，提示行 75
 
   ```text
   - name: Upload model catalog JSON uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2 with: name: model-catalog-json path: .artifacts/model-catalog if-no-files-found: error retention-days: 14 publish: if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && inputs.publish) }} needs: generate runs-on: ubuntu-latest environment: pi-model-upload concurrency: group: publish-model-catalog-r2 cancel-in-progress: true env: SOURCE_REF: ${{ github.event.workflow_run.head_sha || inputs.source_ref || github.sha }} AWS_ACCESS_KEY_ID: ${{ secrets.PI_ARTIFACTS_R2_ACCESS_KEY_ID }} AWS_SECRET_ACCESS_KEY: ${{ secrets.PI_ARTIFACTS_R2_SECRET_ACCESS_KEY }} AWS_DEFAULT_REGION: auto AWS_EC2_METADATA_DISABLED: 'true' R2_ENDPOINT: https://67c0d357268b0fca6e0b465bb9d01b84.r2.cloudflarestorage.com steps: - name: Checkout uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 with: ref: ${{ env.SOURCE_REF }} persist-credentials: false - name: Setup Node.js uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0 with: node-version: '22' - name: Download model catalog JSON uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0 with: name: model-catalog-json path: .artifacts/model-catalog - name: Verify AWS CLI run: aws --version - name: Check publication window id: publication-window env: EVENT_NAME: ${{ github.event_name }} MANUAL_PUBLISH: ${{ inputs.publish || false }} run: | set -euo pipefail local_day="$(TZ=Europe/Vienna date +%u)" local_hour_text="$(TZ=Europe/Vienna date +%H)" local_hour="$((10#$local_hour_text))" local_time="$(TZ=Europe/Vienna date '+%Y-%m-%d %H:%M:%S %Z')" allowed=false reason="outside the Monday-Friday 10:00-15:00 Europe/Vienna publication window" if [[ "$EVENT_NAME" == "workflow_dispatch" && "$MANUAL_PUBLISH" == "true" ]]; then allowed=true reason="manual publication" elif (( local_day <= 5 && local_hour >= 10 && local_hour < 15 )); then if [[ "$EVENT_NAME" != "schedule" ]] || (( (local_hour - 10) % 2 == 0 )); then allowed=true reason="business-hours publication" else reason="not a scheduled 10:17, 12:17, or 14:17 Europe/Vienna publication" fi fi echo "allowed=$allowed" >> "$GITHUB_OUTPUT" echo "R2 publication allowed: $allowed ($reason; local time: $local_time)"
@@ -1551,55 +1561,55 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E129
 
-证据：`../../scripts/check-entry-graphs.mjs#L20-L30`
+check-entry-graphs.mjs 将 9 个 workspace 包名映射到各自 src 根，追踪跨包 value import
 
-- [`scripts/check-entry-graphs.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/check-entry-graphs.mjs) — text: ` * Entry points are cost contracts.`，提示行 20
+- [`scripts/check-entry-graphs.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/check-entry-graphs.mjs) — text: `/** Workspace package name -> its source root, so cross-package imports are followed. */ const WORKSPACE = { 	"@earendil-works/chord": "packages/chord/src", 	"@earendil-works/pi-ai": "packages/ai/src", 	"@earendil-works/pi-durable": "packages/durable/src", 	"@earendil-works/pi-agent-core": "packages/agent/src", 	"@earendil-works/pi-codemode": "packages/codemode/src", 	"@earendil-works/pi-telemetry": "packages/telemetry/src", 	"@earendil-works/pi-mcp": "packages/mcp/src", 	"@earendil-works/pi-schema": "packages/schema/src", 	"@earendil-works/pi-tui": "packages/tui/src", };`，提示行 20
 
   ```text
-   * Entry points are cost contracts.
+  /** Workspace package name -> its source root, so cross-package imports are followed. */ const WORKSPACE = { 	"@earendil-works/chord": "packages/chord/src", 	"@earendil-works/pi-ai": "packages/ai/src", 	"@earendil-works/pi-durable": "packages/durable/src", 	"@earendil-works/pi-agent-core": "packages/agent/src", 	"@earendil-works/pi-codemode": "packages/codemode/src", 	"@earendil-works/pi-telemetry": "packages/telemetry/src", 	"@earendil-works/pi-mcp": "packages/mcp/src", 	"@earendil-works/pi-schema": "packages/schema/src", 	"@earendil-works/pi-tui": "packages/tui/src", };
   ```
 
 核验：`v1.10.0`
 
 ### E130
 
-证据：`../../scripts/check-entry-graphs.mjs#L53-L74`
+check-entry-graphs.mjs 用正则扫描静态 import/export（排除 type），外部依赖在图边界停止
 
-- [`scripts/check-entry-graphs.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/check-entry-graphs.mjs) — text: `"./portable": {`，提示行 53
+- [`scripts/check-entry-graphs.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/check-entry-graphs.mjs) — text: `const SPEC = /(?:^|\n)\s*(?:import|export)\s+(?!type\s)(［^;］*?\sfrom\s*)?［"'］(［^"'］+)［"'］/g;  function resolveSpec(spec, fromFile) { 	if (spec.startsWith("node:")) return null;`，提示行 129
 
   ```text
-  "./portable": { 			maxFiles: 8, 			forbid: ["codemode/src/index.ts", "runtime/host.ts", "runtime/worker.ts", "codemode/src/wasm.ts"], 		},
+  const SPEC = /(?:^|\n)\s*(?:import|export)\s+(?!type\s)([^;]*?\sfrom\s*)?["']([^"']+)["']/g;  function resolveSpec(spec, fromFile) { 	if (spec.startsWith("node:")) return null; 	if (spec.startsWith(".")) { 		const base = resolve(dirname(fromFile), spec); 		for (const candidate of [base, `${base}.ts`, `${base}/index.ts`]) { 			if (existsSync(candidate) && statSync(candidate).isFile()) return candidate; 		} 		return null; 	} 	for (const [name, src] of Object.entries(WORKSPACE)) { 		if (spec === name) return resolve(ROOT, src, "index.ts"); 		if (!spec.startsWith(`${name}/`)) continue; 		const tail = spec.slice(name.length + 1); 		for (const candidate of [`${tail}.ts`, `${tail}/index.ts`, tail]) { 			const file = resolve(ROOT, src, candidate); 			if (existsSync(file) && statSync(file).isFile()) return file; 		} 	} 	return null; // external dependency: not part of the workspace graph }
   ```
 
 核验：`v1.10.0`
 
 ### E131
 
-证据：`../../scripts/check-entry-graphs.mjs#L32-L50`
+check-entry-graphs.mjs 的 BUDGETS 覆盖 5 个包共 12 个声明入口（含 ./utils/validation: 42 override，./images/fit: 102）
 
-- [`scripts/check-entry-graphs.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/check-entry-graphs.mjs) — text: ` * Budgets are deliberate.`，提示行 32
+- [`scripts/check-entry-graphs.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/check-entry-graphs.mjs) — text: `* Budgets are deliberate. Entries with no budget remain unbounded; each listed entry states the  * graph it is allowed to reach.  */ const BUDGETS = { 	"packages/schema": { 		// The format checks (vendored from TypeBox, about 40 KB) load only through ./formats. 		".": { maxFiles: 10, forbid: ［"schema/src/formats/"］ }, 	},`，提示行 34
 
   ```text
-   * Budgets are deliberate. Entries with no budget remain unbounded; each listed entry states the  * graph it is allowed to reach.
+  * Budgets are deliberate. Entries with no budget remain unbounded; each listed entry states the  * graph it is allowed to reach.  */ const BUDGETS = { 	"packages/schema": { 		// The format checks (vendored from TypeBox, about 40 KB) load only through ./formats. 		".": { maxFiles: 10, forbid: ["schema/src/formats/"] }, 	}, 	"packages/ai": { 		"./models": { 			// Request telemetry reaches pi-ai's telemetry.ts and pi-telemetry's root (index, noop, metrics, memory). 			// Request identity reaches utils/identity.ts and its version constant. 			maxFiles: 20, 			forbid: ["providers/", "models.generated.ts", "index.ts", "utils/validation.ts", "utils/string-enum.ts"], 			allow: ["packages/telemetry/src/index.ts"], 		}, 		"./utils/*": { 			maxFiles: 3, 			forbid: ["providers/", "api/", "index.ts"], 			overrides: { 				// Tool argument validation runs on pi-schema: its validator, coercion and format checks (the checks TypeBox's 				// validator ran by default). TypeBox, an external package, was not counted before. 				"./utils/validation": { maxFiles: 42, forbid: ["providers/", "api/", "packages/ai/src/index.ts"] }, 			}, 		}, 	}, 	"packages/mcp": { 		// The config schema's builders load only through ./config-schema: the root imports its types, never its values. 		// The root's 18 files: the client, its transports and protocol, the config validator, and the tool helpers. 		".": { maxFiles: 18, forbid: ["packages/schema/src/", "mcp/src/config-schema.ts"] }, 	}, 	"packages/codemode": { 		// Node and Bun users never load the Cloudflare entry, which imports the `cloudflare:workers` built-in. 		".": { maxFiles: 12, forbid: ["codemode/src/cloudflare.ts"] }, 		// Runtimes without Node built-ins (Workers, browsers) import these; neither may reach the worker-thread host 		// or the file-based wasm loader. 		"./portable": { 			maxFiles: 8, 			forbid: ["codemode/src/index.ts", "runtime/host.ts", "runtime/worker.ts", "codemode/src/wasm.ts"], 		}, 		"./cloudflare": { 			maxFiles: 9, 			forbid: ["codemode/src/index.ts", "runtime/host.ts", "runtime/worker.ts", "codemode/src/wasm.ts"], 		}, 	}, 	"packages/durable": { 		".": { 			// Tool argument validation reaches pi-schema (validator, coercion and format checks; 39 files that replace 			// TypeBox, which this walk did not count); provider-session creation reaches pi-ai's lean UUID utility; the 			// memory and SQLite storages share scan order and cursor handling. Values from Chord's root (copyJson, 			// replicatedState) reach its host runtime through the root barrel. Chord's context reaches pi-telemetry's root 			// (index, noop, metrics, memory) for its NOOP telemetry default; harness/telemetry.ts is Durable's schema. 			// The Harness's request identity reaches pi-ai's utils/identity.ts and its version constant. Partial commits 			// parse streamed tool-call arguments with pi-ai's utils/streaming-json.ts (and its json-parse.ts) to append what 			// argument strings grew by (harness/partial-changes.ts). Chord's watches fold pending ops with Delta's 			// pending queue (delta/pending.ts). `registryReader` (harness/registry-reader.ts) reads a Chord v2 registry 			// value through type-only imports. The Session caches hot Storage reads (session/cached-storage.ts) and keeps 			// each conversation's newest entry and head marker (session/conversation-tails.ts). Group commit sends batches 			// through `commit()`, or one `commit()` each (storage/commit-batch.ts), from a writer off the Session line 			// (session/writer.ts) that gates reads by the keys of unpublished writes (session/keys.ts). 			maxFiles: 123, 			forbid: [ 				"packages/ai/src/index.ts", 				"packages/ai/src/utils/string-enum.ts", 				// The image processors (WebAssembly) load only through `./images` and `./images/pi-images`. 				"packages/durable/src/images/", 			], 		}, 		// The file tools reach their environment helpers and the Harness definitions they need, not the Harness itself, 		// and pi-schema's root for their schema builders (10 files; its format checks stay out). 		"./tools": { maxFiles: 27, forbid: ["packages/durable/src/images/", "packages/schema/src/formats/"] }, 		// pi-images' processor (6 files, 7 for the Workers entry): the shared policy and the header readers, never 		// Photon's processor, whose 1.9 MB wasm a Workers bundle of `/images/pi-images/cloudflare` would otherwise carry. 		"./images/pi-images": { 			maxFiles: 6, 			forbid: ["packages/durable/src/images/index.ts", "packages/durable/src/images/node.ts"], 		}, 		"./images/pi-images/cloudflare": { 			maxFiles: 7, 			forbid: ["packages/durable/src/images/index.ts", "packages/durable/src/images/node.ts"], 		}, 		// The fit-images extension hooks the Harness's tool task, so it reaches most of the root's graph (what a Harness 		// user loads anyway); the processors stay behind `./images` and `./images/pi-images`. The tool task resolves a 		// pending namespace's tools (harness/namespaces.ts) by pi-codemode's name matching (`/names`, one file). 		"./images/fit": { 			maxFiles: 102, 			forbid: [ 				"packages/durable/src/images/index.ts", 				"packages/durable/src/images/node.ts", 				"packages/durable/src/images/pi-images/", 			], 		}, 	}, };
   ```
 
 核验：`v1.10.0`
 
 ### E132
 
-证据：`../../scripts/check-entry-graphs.mjs#L107-L147`
+check-entry-graphs.mjs 核对 export 与目标源码存在，并对超 maxFiles 或命中 forbid（除 allow）报错退出
 
-- [`scripts/check-entry-graphs.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/check-entry-graphs.mjs) — text: `while (queue.length > 0) {`，提示行 107
+- [`scripts/check-entry-graphs.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/check-entry-graphs.mjs) — text: `for (const ［pkgDir, budgets］ of Object.entries(BUDGETS)) { 	const manifest = JSON.parse(readFileSync(resolve(ROOT, pkgDir, "package.json"), "utf8")); 	for (const ［entry, budget］ of Object.entries(budgets)) { 		const declared = manifest.exports?.［entry］; 		if (!declared) { 			console.error(`${pkgDir} declares no export "${entry}" but a budget exists for it`); 			failures += 1; 			continue; 		}`，提示行 184
 
   ```text
-  while (queue.length > 0) { 		const file = queue.pop(); 		if (seen.has(file) || file.endsWith(".json")) continue; 		seen.add(file);
+  for (const [pkgDir, budgets] of Object.entries(BUDGETS)) { 	const manifest = JSON.parse(readFileSync(resolve(ROOT, pkgDir, "package.json"), "utf8")); 	for (const [entry, budget] of Object.entries(budgets)) { 		const declared = manifest.exports?.[entry]; 		if (!declared) { 			console.error(`${pkgDir} declares no export "${entry}" but a budget exists for it`); 			failures += 1; 			continue; 		} 		const target = typeof declared === "string" ? declared : declared.import; 		for (const [name, distPath] of expand(pkgDir, entry, target)) { 			// A wildcard entry's budget applies to every file it exports, unless `overrides` names that file. 			const limits = budget.overrides?.[name] ?? budget; 			const source = sourceFor(pkgDir, distPath); 			if (!source) { 				console.error(`${pkgDir} export "${name}" points at ${distPath}, which has no source file`); 				failures += 1; 				continue; 			} 			const graph = [...walk(source)].map((file) => relative(ROOT, file).split(sep).join("/")); 			if (graph.length > limits.maxFiles) { 				console.error( 					`${pkgDir} export "${name}" reaches ${graph.length} files, budget ${limits.maxFiles}\n` + 						graph.map((file) => `    ${file}`).join("\n"), 				); 				failures += 1; 			} 			for (const pattern of limits.forbid ?? []) { 				const hit = graph.filter((file) => file.includes(pattern) && !(limits.allow ?? []).some((allowed) => file.endsWith(allowed))); 				if (hit.length > 0) { 					console.error(`${pkgDir} export "${name}" must not reach ${pattern}:\n${hit.map((f) => `    ${f}`).join("\n")}`); 					failures += 1; 				} 			} 		} 	} }  if (failures > 0) { 	console.error(`\n${failures} entry-point budget violation(s).`); 	process.exit(1); }
   ```
 
 核验：`v1.10.0`
 
 ### E133
 
-证据：`../../packages/durable/package.json#L8-L69`
+packages/durable/package.json 的 exports 显式拆分可移植入口（根、./env、./storage/sqlite 等）与 Node 专属子路径（./env/node、./storage/sqlite/node 等）
 
 - [`packages/durable/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/durable/package.json) — text: `"exports": { ".": { "source": "./src/index.ts", "types": "./dist/index.d.ts", "import": "./dist/index.js", "default": "./dist/index.js" }, "./env": { `，提示行 8
 
@@ -1611,12 +1621,18 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E134
 
-证据：`../../packages/chord/package.json#L8-L34`
+packages/chord/package.json 的 26 个代码子路径导出（+ ./package.json）按运行宿主显式隔离：可移植（Node and browsers / Any SQLite adapter：根、./context、./delta、./json、./watch、./output、./sync、./telemetry-ingest、./sqlite、./telemetry-sqlite）、浏览器专属（./web、./react）、沙箱 Node（./tui）、Node 专属（./sqlite/node、./telemetry-sqlite/node、./http、./workers、./workers/child、./compression、./plugins、./plugins/runtime、./app、./app/files、./surfaces、./tui/launcher）与 Cloudflare Durable Objects（./sqlite/cloudflare）
 
-- [`packages/chord/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/chord/package.json) — text: `"exports": { ".": { "source": "./src/index.ts", "types": "./dist/index.d.ts", "import": "./dist/index.js" }, "./context": { "source": "./src/context/i`，提示行 8
+- [`packages/chord/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/chord/package.json) — text: `"./sqlite": { 			"source": "./src/sqlite/index.ts", 			"types": "./dist/sqlite/index.d.ts", 			"import": "./dist/sqlite/index.js" 		}, 		"./sqlite/node": { 			"source": "./src/sqlite/node.ts", 			"types": "./dist/sqlite/node.d.ts", 			"import": "./dist/sqlite/node.js" 		}, 		"./sqlite/cloudflare": { 			"source": "./src/sqlite/cloudflare.ts", 			"types": "./dist/sqlite/cloudflare.d.ts", 			"import": "./dist/sqlite/cloudflare.js" 		},`，提示行 39
 
   ```text
-  "exports": { ".": { "source": "./src/index.ts", "types": "./dist/index.d.ts", "import": "./dist/index.js" }, "./context": { "source": "./src/context/index.ts", "types": "./dist/context/index.d.ts", "import": "./dist/context/index.js" }, "./delta": { "source": "./src/delta/index.ts", "types": "./dist/delta/index.d.ts", "import": "./dist/delta/index.js" }, "./json": { "source": "./src/json.ts", "types": "./dist/json.d.ts", "import": "./dist/json.js" }, "./watch": { "source": "./src/watch.ts", "types": "./dist/watch.d.ts", "import": "./dist/watch.js" }, "./output": { "source": "./src/output.ts", "types": "./dist/output.d.ts", "import": "./dist/output.js" }, "./sqlite": { "source": "./src/sqlite/index.ts", "types": "./dist/sqlite/index.d.ts", "import": "./dist/sqlite/index.js" }, "./sqlite/node": { "source": "./src/sqlite/node.ts", "types": "./dist/sqlite/node.d.ts", "import": "./dist/sqlite/node.js" }, "./sqlite/cloudflare": { "source": "./src/sqlite/cloudflare.ts", "types": "./dist/sqlite/cloudflare.d.ts", "import": "./dist/sqlite/cloudflare.js" }, "./telemetry-sqlite": { "source": "./src/telemetry-sqlite/index.ts", "types": "./dist/telemetry-sqlite/index.d.ts", "import": "./dist/telemetry-sqlite/index.js" }, "./telemetry-sqlite/node": { "source": "./src/telemetry-sqlite/node.ts", "types": "./dist/telemetry-sqlite/node.d.ts", "import": "./dist/telemetry-sqlite/node.js" }, "./telemetry-ingest": {
+  "./sqlite": { 			"source": "./src/sqlite/index.ts", 			"types": "./dist/sqlite/index.d.ts", 			"import": "./dist/sqlite/index.js" 		}, 		"./sqlite/node": { 			"source": "./src/sqlite/node.ts", 			"types": "./dist/sqlite/node.d.ts", 			"import": "./dist/sqlite/node.js" 		}, 		"./sqlite/cloudflare": { 			"source": "./src/sqlite/cloudflare.ts", 			"types": "./dist/sqlite/cloudflare.d.ts", 			"import": "./dist/sqlite/cloudflare.js" 		}, 		"./telemetry-sqlite": { 			"source": "./src/telemetry-sqlite/index.ts", 			"types": "./dist/telemetry-sqlite/index.d.ts", 			"import": "./dist/telemetry-sqlite/index.js" 		}, 		"./telemetry-sqlite/node": { 			"source": "./src/telemetry-sqlite/node.ts", 			"types": "./dist/telemetry-sqlite/node.d.ts", 			"import": "./dist/telemetry-sqlite/node.js" 		}, 		"./telemetry-ingest": { 			"source": "./src/telemetry-ingest/index.ts", 			"types": "./dist/telemetry-ingest/index.d.ts", 			"import": "./dist/telemetry-ingest/index.js" 		},
+  ```
+
+- [`packages/chord/README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/chord/README.md) — text: `| `@earendil-works/chord/web` | The web surface's browser side: `startPage` in the app's web entry, `followThemes`, `followLanguage`. | Browsers | | `@earendil-works/chord/react` | Optional React bindings: `HostProvider`, `useHold`, `useWatch`, `useRefState`, `useLive`, `useRegistry`, `usePageState`, `useMessages`, `watchStore`. | Browsers | | `@earendil-works/chord/tui` | The terminal surface's sandbox side: `startTerminalRuntime` in the app's terminal entry, `BridgeTerminal`, `TerminalTheme`, `TuiScope`. | Node (sandboxed) | | `@earendil-works/chord/tui/launcher` | The terminal launcher, the trusted side of a terminal client: `startTerminal`, `requireSandboxNode`. | Node |`，提示行 27
+
+  ```text
+  | `@earendil-works/chord/web` | The web surface's browser side: `startPage` in the app's web entry, `followThemes`, `followLanguage`. | Browsers | | `@earendil-works/chord/react` | Optional React bindings: `HostProvider`, `useHold`, `useWatch`, `useRefState`, `useLive`, `useRegistry`, `usePageState`, `useMessages`, `watchStore`. | Browsers | | `@earendil-works/chord/tui` | The terminal surface's sandbox side: `startTerminalRuntime` in the app's terminal entry, `BridgeTerminal`, `TerminalTheme`, `TuiScope`. | Node (sandboxed) | | `@earendil-works/chord/tui/launcher` | The terminal launcher, the trusted side of a terminal client: `startTerminal`, `requireSandboxNode`. | Node |
   ```
 
 核验：`v1.10.0`
@@ -1695,12 +1711,12 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E141
 
-证据：`../../scripts/check-runtime-deps.mjs#L105-L123`
+check-runtime-deps.mjs 拒绝被 tsconfig exclude 但通过 import（含 type-only）拉回构建的源码
 
-- [`scripts/check-runtime-deps.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/check-runtime-deps.mjs) — text: `); const api = new API({ cwd: process.cwd(), fs: { fileExists: (fileName) => (fallbackConfigs.has(resolve(fileName)) ? t`，提示行 105
+- [`scripts/check-runtime-deps.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/check-runtime-deps.mjs) — text: `// TypeScript's exclude only filters roots: imports can pull excluded files 			// back into the build. Reject that too, including type-only imports. 			if (!roots.has(resolve(fileName))) { 				failures.push(`${fileName} is excluded from ${manifest.name}'s build but imported by it`); 			}`，提示行 124
 
   ```text
-  ); const api = new API({ cwd: process.cwd(), fs: { fileExists: (fileName) => (fallbackConfigs.has(resolve(fileName)) ? true : undefined), readFile: (fileName) => (fallbackConfigs.has(resolve(fileName)) ? fallbackConfig : undefined), }, }); try { const snapshot = api.updateSnapshot({ openProjects: packages.map(({ configPath }) => configPath) }); for (const { sourceDirectory, manifest, configPath } of packages) { const project = snapshot.getProject(configPath); const diagnostics = project.program.getConfigFileParsingDiagnostics(); if (diagnostics.length > 0) throw new Error(diagnostics.map((diagnostic) => diagnostic.text).join("\n")); const roots = new Set(project.rootFiles.map((file) => resolve(file))); for (const fileName of project.program.getSourceFileNames()) { if (fileName.endsWith(".d.ts") || fileName.endsWith(".json")) continue; const path = relative(sourceDirectory, resolve(fileName)); if (path.startsWith("..") || isAbsolute(path)) continue;
+  // TypeScript's exclude only filters roots: imports can pull excluded files 			// back into the build. Reject that too, including type-only imports. 			if (!roots.has(resolve(fileName))) { 				failures.push(`${fileName} is excluded from ${manifest.name}'s build but imported by it`); 			} 			checkSource(project.program.getSourceFile(fileName), manifest);
   ```
 
 核验：`v1.10.0`
@@ -1767,24 +1783,24 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E147
 
-证据：`../../packages/agent/src/agent-loop.ts#L377-L407`
+agent-loop 在每次 provider 请求边界依次执行 transformContext、convertToLlm 与 normalizeContext
 
-- [`packages/agent/src/agent-loop.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/agent/src/agent-loop.ts) — text: `function withToolChanges(message: SystemMessage, { toolsAdded, toolsRemoved }: ToolStateChanges): SystemMessage { const `，提示行 377
+- [`packages/agent/src/agent-loop.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/agent/src/agent-loop.ts) — text: `// Apply context transform if configured (AgentMessage［］ → AgentMessage［］) 	let messages = context.messages; 	if (config.transformContext) { 		messages = await config.transformContext(messages, signal); 	}  	// Convert to LLM-compatible messages (AgentMessage［］ → Message［］) 	const llmMessages = await config.convertToLlm(messages);  	const llmContext = normalizeContext({ messages: llmMessages });`，提示行 397
 
   ```text
-  function withToolChanges(message: SystemMessage, { toolsAdded, toolsRemoved }: ToolStateChanges): SystemMessage { const { toolsAdded: _added, toolsRemoved: _removed, ...rest } = message; return { ...rest, ...(toolsAdded.length > 0 ? { toolsAdded } : {}), ...(toolsRemoved.length > 0 ? { toolsRemoved } : {}), }; } /** * Stream an assistant response from the LLM. * This is where AgentMessage[] gets transformed to Message[] for the LLM. */ async function streamAssistantResponse( context: AgentContext, config: AgentLoopConfig, signal: AbortSignal | undefined, emit: AgentEventSink, streamFunction: StreamFn, ): Promise<AssistantMessage> { // Apply context transform if configured (AgentMessage[] → AgentMessage[]) let messages = context.messages; if (config.transformContext) { messages = await config.transformContext(messages, signal); } // Convert to LLM-compatible messages (AgentMessage[] → Message[]) const llmMessages = await config.convertToLlm(messages); const llmContext = normalizeContext({ messages: llmMessages });
+  // Apply context transform if configured (AgentMessage[] → AgentMessage[]) 	let messages = context.messages; 	if (config.transformContext) { 		messages = await config.transformContext(messages, signal); 	}  	// Convert to LLM-compatible messages (AgentMessage[] → Message[]) 	const llmMessages = await config.convertToLlm(messages);  	const llmContext = normalizeContext({ messages: llmMessages });
   ```
 
 核验：`v1.10.0`
 
 ### E148
 
-证据：`../../packages/ai/src/types.ts#L748-L772`
+pi-ai 的 Context 是调用侧简写，TranscriptContext 带 unique symbol brand 且仅由 normalizeContext() 产出
 
-- [`packages/ai/src/types.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/types.ts) — text: `api: ClassifierApi; provider: ProviderId; model: string; answers: Record<string, ClassifierAnswer>; /** * Token usage and its cost, when the service r`，提示行 748
+- [`packages/ai/src/types.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/types.ts) — text: `export interface Context { 	systemPrompt?: string; 	messages: Message［］; 	tools?: Tool［］; }  declare const transcriptContextBrand: unique symbol;  /**  * Normalized request context passed to providers and API implementations. The  * prompt and tool declarations are carried by the transcript's system messages.  * Only `normalizeContext()` produces this type, so a raw `Context` cannot reach  * provider code by accident.  */ export type TranscriptContext = { 	messages: Message［］; 	readonly ［transcriptContextBrand］: true; };`，提示行 825
 
   ```text
-  api: ClassifierApi; provider: ProviderId; model: string; answers: Record<string, ClassifierAnswer>; /** * Token usage and its cost, when the service reports token counts. The cost is the model's catalog price, * or the billed amount (`cost.totalFromProvider`) when the service reports one, such as OpenRouter. */ usage?: Usage; /** Provider-specific response identifier when the service reports one, such as OpenRouter's generation ID. */ responseId?: string; stopReason: ClassifierStopReason; errorMessage?: string; timestamp: number; // Unix timestamp in milliseconds } /** OpenAI grammar variants for constrained sampling. */ export type GrammarFormat = "openai_lark" | "openai_regex"; export type GrammarVariants = Partial<Record<GrammarFormat, string>>; /** * Optional provider-side constrained sampling configs for a tool. * * The `json_schema` value roughly maps to the concept of `strict` in APIs which is
+  /**  * Request input accepted by the public stream entry points (`Models.stream()`,  * `streamSimple()`, ...). `systemPrompt` and `tools` are shorthand for a leading  * system message; `normalizeContext()` folds them into one before the request  * reaches a provider.  */ export interface Context { 	systemPrompt?: string; 	messages: Message[]; 	tools?: Tool[]; }  declare const transcriptContextBrand: unique symbol;  /**  * Normalized request context passed to providers and API implementations. The  * prompt and tool declarations are carried by the transcript's system messages.  * Only `normalizeContext()` produces this type, so a raw `Context` cannot reach  * provider code by accident.  */ export type TranscriptContext = { 	messages: Message[]; 	readonly [transcriptContextBrand]: true; };
   ```
 
 核验：`v1.10.0`
@@ -1827,7 +1843,7 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E152
 
-证据：`../../packages/ai/src/api/transform-messages.ts#L59-L74`
+packages/ai/src/api/transform-messages.ts 的 downgradeUnsupportedImages() 按目标模型 input 能力降级图片并跨模型规范化消息
 
 - [`packages/ai/src/api/transform-messages.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/api/transform-messages.ts) — text: `return result; } function downgradeUnsupportedImages<TApi extends Api>(messages: Message［］, model: Model<TApi>): Message`，提示行 59
 
@@ -1851,7 +1867,7 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E154
 
-证据：`../../packages/ai/test/transform-messages-copilot-openai-to-anthropic.test.ts#L49-L88`
+packages/ai/test/transform-messages-copilot-openai-to-anthropic.test.ts 验证 OpenAI/Copilot 历史迁往 Anthropic 时移除工具调用的 thoughtSignature 并补全孤儿 tool result
 
 - [`packages/ai/test/transform-messages-copilot-openai-to-anthropic.test.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/test/transform-messages-copilot-openai-to-anthropic.test.ts) — text: `describe("OpenAI to Anthropic session migration for Copilot Claude", () => { it("removes thoughtSignature from tool call`，提示行 49
 
@@ -1887,9 +1903,9 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E157
 
-证据：`../../packages/agent/src/agent-loop.ts#L820-L940`
+packages/agent/src/agent-loop.ts 的 runToolCall() 在执行工具后运行 afterToolCall 并基于同一 toolCall 生成配对 toolResult 消息
 
-- [`packages/agent/src/agent-loop.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/agent/src/agent-loop.ts) — text: `*/ export async function runToolCall(toolCall: AgentToolCall, options: RunToolCallOptions): Promise<AgentToolCallOutcome`，提示行 820
+- [`packages/agent/src/agent-loop.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/agent/src/agent-loop.ts) — text: `*/ export async function runToolCall(toolCall: AgentToolCall, options: RunToolCallOptions): Promise<AgentToolCallOutcome`，提示行 813
 
   ```text
   */ export async function runToolCall(toolCall: AgentToolCall, options: RunToolCallOptions): Promise<AgentToolCallOutcome> { const { assistantMessage, context, signal } = options; const preparation = await prepareToolCall(context, assistantMessage, toolCall, options, signal, options.tools); if (preparation.kind === "immediate") { return { toolCall, result: preparation.result, isError: preparation.isError }; } const executed = await executePreparedToolCall(preparation, signal, options.onUpdate ?? (() => {})); return finalizeExecutedToolCall(context, assistantMessage, preparation, executed, options, signal); } async function executePreparedToolCall( prepared: PreparedToolCall, signal: AbortSignal | undefined, onUpdate: ToolUpdateSink, ): Promise<ExecutedToolCallOutcome> { const updateEvents: Promise<void>[] = []; let acceptingUpdates = true; const startedAt = performance.now(); const elapsed = () => Math.round(performance.now() - startedAt); try { const result = await prepared.tool.execute( prepared.toolCall.id, prepared.args as never, signal, (partialResult) => { if (!acceptingUpdates) return; updateEvents.push(Promise.resolve(onUpdate(partialResult))); }, ); const durationMs = elapsed(); acceptingUpdates = false; await Promise.all(updateEvents); return { result, isError: result.isError === true, durationMs }; } catch (error) { const durationMs = elapsed(); acceptingUpdates = false; await Promise.all(updateEvents); return { result: createErrorToolResult(error instanceof Error ? error.message : String(error)), isError: true, durationMs, }; } finally { acceptingUpdates = false; } } async function finalizeExecutedToolCall( currentContext: AgentContext, assistantMessage: AssistantMessage, prepared: PreparedToolCall, executed: ExecutedToolCallOutcome, config: ToolCallHooks, signal: AbortSignal | undefined, ): Promise<FinalizedToolCallOutcome> { let result = executed.result; let isError = executed.isError; if (config.afterToolCall) { try { const afterResult = await config.afterToolCall( { assistantMessage, toolCall: prepared.toolCall, args: prepared.args, result, isError, context: currentContext, }, signal, ); if (afterResult) { // Structured content not replaced along with the content may no longer match it. const structuredContent = afterResult.structuredContent ?? (afterResult.content ? undefined : result.structuredContent); result = { ...result, content: afterResult.content ?? result.content, details: afterResult.details ?? result.details, usage: afterResult.usage ?? result.usage, terminate: afterResult.terminate ?? result.terminate, }; if (structuredContent === undefined) delete result.structuredContent; else result.structuredContent = structuredContent; isError = afterResult.isError ?? isError; } } catch (error) { result = createErrorToolResult(error instanceof Error ? error.message : String(error)); isError = true; } } return { toolCall: prepared.toolCall, result, isError, durationMs: executed.durationMs, }; } function createErrorToolResult(message: string): AgentToolResult<any> { return { content: [{ type: "text", text: message }], details: {}, }; } async function emitToolExecutionEnd(finalized: FinalizedToolCallOutcome, emit: AgentEventSink): Promise<void> { await emit({ type: "tool_execution_end", toolCallId: finalized.toolCall.id, toolName: finalized.toolCall.name, result: finalized.result, isError: finalized.isError, ...(finalized.durationMs === undefined ? {} : { durationMs: finalized.durationMs }), }); } function createToolResultMessage(finalized: FinalizedToolCallOutcome): ToolResultMessage {
@@ -1911,45 +1927,51 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E159
 
-证据：`../../packages/agent/test/agent-loop.test.ts#L627-L719`
+agent-loop 测试证明并发工具的 tool_execution_end 按完成顺序（tool-2, tool-1），而 toolResult 与 turn 结果按源顺序（tool-1, tool-2）
 
-- [`packages/agent/test/agent-loop.test.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/agent/test/agent-loop.test.ts) — text: `createUserMessage("edit something")`，提示行 627
+- [`packages/agent/test/agent-loop.test.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/agent/test/agent-loop.test.ts) — text: `it("should emit tool_execution_end in completion order but persist tool results in source order", async () => {`，提示行 721
 
   ```text
-  const userPrompt: AgentMessage = createUserMessage("edit something");
+  expect(parallelObserved).toBe(true); 		expect(toolExecutionEndIds).toEqual(["tool-2", "tool-1"]); 		expect(toolResultIds).toEqual(["tool-1", "tool-2"]); 		expect(turnToolResultIds).toEqual(["tool-1", "tool-2"]);
   ```
 
 核验：`v1.10.0`
 
 ### E160
 
-证据：`../../packages/agent/test/agent-loop.test.ts#L826-L906`
+agent-loop 测试证明任一工具声明 executionMode: "sequential" 时强制整批顺序执行
 
-- [`packages/agent/test/agent-loop.test.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/agent/test/agent-loop.test.ts) — text: `// Second call: return final response`，提示行 826
+- [`packages/agent/test/agent-loop.test.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/agent/test/agent-loop.test.ts) — text: `it("should force sequential execution when a tool has executionMode=sequential even with default parallel config", async () => { 		const toolSchema = obj({ value: str() }); 		let firstResolved = false; 		let parallelObserved = false; 		let releaseFirst: (() => void) | undefined; 		const firstDone = new Promise<void>((resolve) => { 			releaseFirst = resolve;`，提示行 920
 
   ```text
-  // Second call: return final response
+  it("should force sequential execution when a tool has executionMode=sequential even with default parallel config", async () => { 		const toolSchema = obj({ value: str() }); 		let firstResolved = false; 		let parallelObserved = false; 		let releaseFirst: (() => void) | undefined; 		const firstDone = new Promise<void>((resolve) => { 			releaseFirst = resolve;
   ```
 
 核验：`v1.10.0`
 
 ### E161
 
-证据：`../../packages/ai/src/types.ts#L753-L785`
+pi-ai stream contract 规定失败与中止编码为 terminal error 事件及 AssistantMessage.stopReason ("error" | "aborted")
 
-- [`packages/ai/src/types.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/types.ts) — text: `export type ConstrainedSamplingConfig =`，提示行 753
+- [`packages/ai/src/types.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/types.ts) — text: `// - Error termination must produce an AssistantMessage with stopReason //   "error" or "aborted" and errorMessage, emitted via the stream protocol. export type StreamFunction<TApi extends Api = Api, TOptions extends StreamOptions = StreamOptions> = (`，提示行 422
 
   ```text
-  export type ConstrainedSamplingConfig = 	| { 			type: "json_schema"; 			strict: "prefer" | "require"; 	  } 	| { 			type: "grammar"; 			variants: GrammarVariants; 	  };
+  // - Must return an AssistantMessageEventStream. // - Direct streamSimple() calls may throw synchronously when request auth is //   missing. Once a stream is returned, request/model/runtime failures should //   be encoded in that stream. // - Error termination must produce an AssistantMessage with stopReason //   "error" or "aborted" and errorMessage, emitted via the stream protocol. export type StreamFunction<TApi extends Api = Api, TOptions extends StreamOptions = StreamOptions> = ( 	model: Model<TApi>, 	context: TranscriptContext, 	options?: TOptions, ) => AssistantMessageEventStream;
+  ```
+
+- [`packages/ai/src/types.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/src/types.ts) — text: `| { 			type: "done"; 			reason: Extract<StopReason, "stop" | "length" | "toolUse" | "deferred">; 			message: AssistantMessage; 	  } 	| { type: "error"; reason: Extract<StopReason, "aborted" | "error">; error: AssistantMessage };`，提示行 871
+
+  ```text
+  export type AssistantMessageEvent = 	| { type: "start"; partial: AssistantMessage } 	| { type: "text_start"; contentIndex: number; partial: AssistantMessage } 	| { type: "text_delta"; contentIndex: number; delta: string; partial: AssistantMessage } 	| { type: "text_end"; contentIndex: number; content: string; partial: AssistantMessage } 	| { type: "thinking_start"; contentIndex: number; partial: AssistantMessage } 	| { type: "thinking_delta"; contentIndex: number; delta: string; partial: AssistantMessage } 	| { type: "thinking_end"; contentIndex: number; content: string; partial: AssistantMessage } 	| { type: "toolcall_start"; contentIndex: number; partial: AssistantMessage } 	| { type: "toolcall_delta"; contentIndex: number; delta: string; partial: AssistantMessage } 	| { type: "toolcall_end"; contentIndex: number; toolCall: ToolCall; partial: AssistantMessage } 	| { 			type: "done"; 			reason: Extract<StopReason, "stop" | "length" | "toolUse" | "deferred">; 			message: AssistantMessage; 	  } 	| { type: "error"; reason: Extract<StopReason, "aborted" | "error">; error: AssistantMessage };
   ```
 
 核验：`v1.10.0`
 
 ### E162
 
-证据：`../../packages/ai/test/faux-provider.test.ts#L457-L531`
+packages/ai/test/faux-provider.test.ts 覆盖 stopReason: "error"/"aborted" 及首 chunk 前中止，断言产出 terminal error 事件
 
-- [`packages/ai/test/faux-provider.test.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/test/faux-provider.test.ts) — text: `{ ...fauxAssistantMessage("partial"), stopReason: "error", errorMessage: "upstream failed", }, ］); const events = await `，提示行 457
+- [`packages/ai/test/faux-provider.test.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/test/faux-provider.test.ts) — text: `{ ...fauxAssistantMessage("partial"), stopReason: "error", errorMessage: "upstream failed", }, ］); const events = await `，提示行 458
 
   ```text
   { ...fauxAssistantMessage("partial"), stopReason: "error", errorMessage: "upstream failed", }, ]); const events = await collectEvents( stream(registration.getModel(), { messages: [{ role: "user", content: "hi", timestamp: Date.now() }] }), ); expect(events.map((event) => event.type)).toEqual(["start", "text_start", "text_delta", "text_end", "error"]); const terminal = events[events.length - 1]; expect(terminal.type).toBe("error"); if (terminal.type === "error") { expect(terminal.reason).toBe("error"); expect(terminal.error.stopReason).toBe("error"); expect(terminal.error.errorMessage).toBe("upstream failed"); } }); it("streams an explicit assistant aborted message as a terminal error", async () => { const registration = registerFauxProvider({ tokenSize: { min: 2, max: 2 } }); registrations.push(registration); registration.setResponses([ { ...fauxAssistantMessage("partial"), stopReason: "aborted", errorMessage: "Request was aborted", }, ]); const events = await collectEvents( stream(registration.getModel(), { messages: [{ role: "user", content: "hi", timestamp: Date.now() }] }), ); expect(events.map((event) => event.type)).toEqual(["start", "text_start", "text_delta", "text_end", "error"]); const terminal = events[events.length - 1]; expect(terminal.type).toBe("error"); if (terminal.type === "error") { expect(terminal.reason).toBe("aborted"); expect(terminal.error.stopReason).toBe("aborted"); expect(terminal.error.errorMessage).toBe("Request was aborted"); } }); it("supports aborting before the first chunk", async () => { const registration = registerFauxProvider({ tokensPerSecond: 50, tokenSize: { min: 3, max: 3 } }); registrations.push(registration); registration.setResponses([fauxAssistantMessage("abcdefghijklmnopqrstuvwxyz")]); const controller = new AbortController(); controller.abort(); const events = await collectEvents( stream( registration.getModel(), { messages: [{ role: "user", content: "hi", timestamp: Date.now() }] }, { signal: controller.signal }, ), ); expect(events).toHaveLength(1); expect(events[0].type).toBe("error"); if (events[0].type === "error") { expect(events[0].reason).toBe("aborted"); expect(events[0].error.stopReason).toBe("aborted"); } }); it("supports aborting mid-text stream when paced", async () => { const registration = registerFauxProvider({ tokensPerSecond: 100, tokenSize: { min: 3, max: 3 } }); registrations.push(registration); registration.setResponses([fauxAssistantMessage("abcdefghijklmnopqrstuvwxyz")]); const controller = new AbortController();
@@ -1959,9 +1981,9 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E163
 
-证据：`../../packages/ai/test/faux-provider.test.ts#L533-L605`
+packages/ai/test/faux-provider.test.ts 覆盖 text/thinking/toolcall 流中途 abort，断言发出 error 事件且不伪造未完成的 *_end
 
-- [`packages/ai/test/faux-provider.test.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/test/faux-provider.test.ts) — text: `let textDeltaCount = 0; const s = stream( registration.getModel(), { messages: ［{ role: "user", content: "hi", timestamp`，提示行 533
+- [`packages/ai/test/faux-provider.test.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/test/faux-provider.test.ts) — text: `let textDeltaCount = 0; const s = stream( registration.getModel(), { messages: ［{ role: "user", content: "hi", timestamp`，提示行 534
 
   ```text
   let textDeltaCount = 0; const s = stream( registration.getModel(), { messages: [{ role: "user", content: "hi", timestamp: Date.now() }] }, { signal: controller.signal }, ); for await (const event of s) { events.push(event.type); if (event.type === "text_delta") { textDeltaCount++; controller.abort(); } } expect(textDeltaCount).toBe(1); expect(events).toContain("text_start"); expect(events).toContain("text_delta"); expect(events).toContain("error"); expect(events).not.toContain("text_end"); }); it("supports aborting mid-thinking stream when paced", async () => { const registration = registerFauxProvider({ tokensPerSecond: 100, tokenSize: { min: 3, max: 3 } }); registrations.push(registration); registration.setResponses([ { ...fauxAssistantMessage("ignored"), content: [{ type: "thinking", thinking: "abcdefghijklmnopqrstuvwxyz" }], }, ]); const controller = new AbortController(); const events: string[] = []; let thinkingDeltaCount = 0; const s = stream( registration.getModel(), { messages: [{ role: "user", content: "hi", timestamp: Date.now() }] }, { signal: controller.signal }, ); for await (const event of s) { events.push(event.type); if (event.type === "thinking_delta") { thinkingDeltaCount++; controller.abort(); } } expect(thinkingDeltaCount).toBe(1); expect(events).toContain("thinking_start"); expect(events).toContain("thinking_delta"); expect(events).toContain("error"); expect(events).not.toContain("thinking_end"); }); it("supports aborting mid-toolcall stream when paced", async () => { const registration = registerFauxProvider({ tokensPerSecond: 100, tokenSize: { min: 3, max: 3 } }); registrations.push(registration); registration.setResponses([ { ...fauxAssistantMessage("done"), content: [ { type: "toolCall", id: "tool-1", name: "echo", arguments: { text: "abcdefghijklmnopqrstuvwxyz", count: 123456789 }, }, ], stopReason: "toolUse", }, ]); const controller = new AbortController();
@@ -1971,12 +1993,12 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E164
 
-证据：`../../packages/agent/test/agent.test.ts#L487-L550`
+agent 测试验证已 settle 工具的迟到 onUpdate 回调被忽略
 
-- [`packages/agent/test/agent.test.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/agent/test/agent.test.ts) — text: `text: "running"`，提示行 487
+- [`packages/agent/test/agent.test.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/agent/test/agent.test.ts) — text: `it("should ignore tool updates after the tool execution settles", async () => { 		const toolSchema = obj({}); 		let delayedUpdate: AgentToolUpdateCallback<{ status: string }> | undefined; 		const events: AgentEvent［］ = ［］;`，提示行 473
 
   ```text
-  content: [{ type: "text", text: "running" }], 					details: { status: "running" },
+  it("should ignore tool updates after the tool execution settles", async () => { 		const toolSchema = obj({}); 		let delayedUpdate: AgentToolUpdateCallback<{ status: string }> | undefined; 		const events: AgentEvent[] = [];
   ```
 
 核验：`v1.10.0`
@@ -2007,12 +2029,30 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E167
 
-证据：`../../packages/chord/README.md#L44-L74`
+packages/chord/README.md 的 ## Entry points 表列出 23 个入口及运行宿主（Node and browsers / Node / Browsers / Node (sandboxed) / Any SQLite adapter / Cloudflare Durable Objects），并概述对象契约、documents、derives、jobs、principal 与插件热重载；packages/chord/package.json 的 exports 共声明 26 个代码子路径导出 + ./package.json（比 README 表多出 ./telemetry-sqlite/node、./telemetry-ingest 与 ./app/files）
 
-- [`packages/chord/README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/chord/README.md) — text: `## Quick start '''ts import { createHost, defineFacet, local, method, obj, str, constant } from "@earendil-works/chord"; import { BACKGROUND_CONTEXT }`，提示行 44
+- [`packages/chord/README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/chord/README.md) — text: `- An **object type** is a contract: a name, params that select the instance, the host it lives on, its members (state and methods) and a version. Contracts are runtime values described with JSON Schema, written with the builders of `@earendil-works/pi-schema`. - A **facet** is a plugin's declarations for one host: the types it serves and its contributions to registries. A factory only declares; Chord activates. - Everyone gets a **reference**, never the object. A reference is live and hydrated once its `get` resolves, works the same locally and across links, and keeps its object alive. - **Documents** are named JSON values an object owns, written in transactions and persisted in Chord's store; **derives** compute values from watchables; **jobs** are owned work that outlives the call that started it. - Every call has a **principal**: links stamp it, the app types it, and objects are kept per principal key. - A **reload** swaps a plugin's code inside the running app, rolled out host by host: hosts keep running, data, connections and running work survive where they can.`，提示行 5
 
   ```text
-  ## Quick start '''ts import { createHost, defineFacet, local, method, obj, str, constant } from "@earendil-works/chord"; import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context"; const context = BACKGROUND_CONTEXT; // every call takes a context, used for cancellation // A contract: params select the instance (one object per language), members are state and methods. const Greeter = local("example.greeter", { version: 1, params: { language: str() }, members: { language: str(), greet: method(obj({ name: str() }), str()) }, }); // A facet serves types with factories; a factory only declares and returns the implementation. const facet = defineFacet((host) => { host.serve(Greeter, ({ language }) => ({ language: constant(language), greet: async ({ name }) => (language === "de" ? `Hallo ${name}` : `Hello ${name}`), })); }); const host = createHost({ onError: (error) => console.error(error) }); await host.load([{ name: "@example/greeter", facet }], context); const german = await host.get(Greeter, { language: "de" }, context); // live: state has values, methods can be called console.log(german.language.value, await german.greet({ name: "Mario" }, context)); // de Hallo Mario german.release(); // the last reference released ends the object await host.close(context); '''
+  - An **object type** is a contract: a name, params that select the instance, the host it lives on, its members (state and methods) and a version. Contracts are runtime values described with JSON Schema, written with the builders of `@earendil-works/pi-schema`. - A **facet** is a plugin's declarations for one host: the types it serves and its contributions to registries. A factory only declares; Chord activates. - Everyone gets a **reference**, never the object. A reference is live and hydrated once its `get` resolves, works the same locally and across links, and keeps its object alive. - **Documents** are named JSON values an object owns, written in transactions and persisted in Chord's store; **derives** compute values from watchables; **jobs** are owned work that outlives the call that started it. - Every call has a **principal**: links stamp it, the app types it, and objects are kept per principal key. - A **reload** swaps a plugin's code inside the running app, rolled out host by host: hosts keep running, data, connections and running work survive where they can.
+  ```
+
+- [`packages/chord/README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/chord/README.md) — heading: `Entry points`，提示行 14
+
+  ```text
+  ## Entry points  | Import | Contents | Runs in | |--------|----------|---------| | `@earendil-works/chord` | Contracts (`local`, `remote`, `method`, the schema builders), errors (`ChordError`, `isChordError`), hosts and facets (`createHost`, `defineFacet`), documents (`defineDocument`), derives and natives (`constant`, `mapShared`), routines and jobs (`defineJob`), links (`memoryLinkPair`, `ipcLink`, `webSocketLink`), registries (`defineRegistry`), the store (`openStore`, `defineTable`, queries, export and import), and the client surfaces' shared part (`Themes`, `ThemeChoice`, `WebScripts`, `TuiScripts`, messages and languages: `defineMessages`, `Translations`, `LocaleChoice`, `formatTime`, `formatNumber`). | Node and browsers | | `@earendil-works/chord/http` | HTTP: a Web-standard `fetch` handler (`createHttp`) built from the routes, wraps and sockets plugins contribute to the registry `Http`, authenticators (`Authenticators`), responses as descriptions, a security baseline on by default, Chord's Node listener and `nodeRequest`, the links endpoint. | Node | | `@earendil-works/chord/workers` | Workers: `createWorkers` runs a forked worker per address of a host kind, started on demand and stopped when idle; `workerMain` is a worker's entry; `processLock`. | Node | | `@earendil-works/chord/compression` | `nodeCompression`: the synchronous compressor `createHost({ compression })` takes (raw deflate over `node:zlib`), so JSON parts above 16 KiB a host originates go deflated. | Node | | `@earendil-works/chord/workers/child` | The worker's side alone: `workerMain` and `processLock`, without esbuild (a worker entry imports this). | Node | | `@earendil-works/chord/plugins` | Plugins: discovery, builds with esbuild (`buildFacet`), evaluation, the watcher, rollouts, `createPlugins`, `installPlugin`, `testPlugin`, `pluginFile`; `esbuildBuild`, esbuild's `build` counted (Chord stops esbuild's service once idle: an app's own esbuild builds in the same process go through it). | Node | | `@earendil-works/chord/plugins/runtime` | `createPluginRuntime`: loads built plugins without esbuild (a worker's side). | Node | | `@earendil-works/chord/app` | The app kit: `startServer`, `startWorker`, the start-data objects, sessions and the owner's sign-in, device pairing, files, export and import per address, optional plugins (users, invites, ephemeral login). | Node | | `@earendil-works/chord/surfaces` | The client surfaces' server side: `webSurface` (base bundle, plugin scripts, the page) and `tuiSurface` (the terminal surface). | Node | | `@earendil-works/chord/web` | The web surface's browser side: `startPage` in the app's web entry, `followThemes`, `followLanguage`. | Browsers | | `@earendil-works/chord/react` | Optional React bindings: `HostProvider`, `useHold`, `useWatch`, `useRefState`, `useLive`, `useRegistry`, `usePageState`, `useMessages`, `watchStore`. | Browsers | | `@earendil-works/chord/tui` | The terminal surface's sandbox side: `startTerminalRuntime` in the app's terminal entry, `BridgeTerminal`, `TerminalTheme`, `TuiScope`. | Node (sandboxed) | | `@earendil-works/chord/tui/launcher` | The terminal launcher, the trusted side of a terminal client: `startTerminal`, `requireSandboxNode`. | Node | | `@earendil-works/chord/context` | Explicit cancellation, telemetry, and invocation values: `BACKGROUND_CONTEXT`, `withCancel`, `withAbortSignal`, `withoutAbortSignal`, `withTelemetry`, `traceIn`, `withContextValue`, `awaitWithContext`. | Node and browsers | | `@earendil-works/chord/delta` | The transactional JSON tracker, structural diff, immutable apply, and the wire encoder/decoder for operation batches. | Node and browsers | | `@earendil-works/chord/json` | `JsonValue`, `JsonRepresentation`, `copyJson`, `isJsonValue`. | Node and browsers | | `@earendil-works/chord/watch` | The watch types `Watchable`, `WatchHandle`, `NativeWatchable`, `NativeWatchHandle`, `WatchCall`, `NativeWatchCall`, and `WatchEnd`, with their implementations `Watch` and `NativeWatch`. | Node and browsers | | `@earendil-works/chord/output` | Bounded output streams and paced progress: `OutputBuffer` (head or tail window of a stream, `OutputLimits`, `OutputSkip`), `boundOutput`, `sanitizeOutput`, `utf8ByteLength`, and `Progress` (adaptive commits of a changing value). | Node and browsers | | `@earendil-works/chord/telemetry-sqlite` | `createSqliteTelemetry(db, { retentionMs?, maxQueuedSpans? })`: buffered recording and backend-independent `TelemetryStore` queries. | Any SQLite adapter | | `@earendil-works/chord/sqlite` | Portable `SqliteDatabase`, `SqliteExecutor`, and `SqliteValue`, atomic `applySqliteMigrations(database, migrations, { table })`, `validateSqliteSchemaPrefix`, and `BOUND_LIMIT` (`LIMIT +?`: a limit bound as a parameter that SQLite compiles once, where a bare `LIMIT ?` compiles at every run). The metadata table must be a valid, non-reserved SQLite identifier; migration versions start at 1 and are contiguous. | Any SQLite adapter | | `@earendil-works/chord/sqlite/node` | `NodeSqliteDatabase`, `openNodeSqliteDatabase`, and `NodeSqliteDatabaseOptions`. | Node | | `@earendil-works/chord/sqlite/cloudflare` | `DurableObjectSqliteDatabase` and the structural `DurableObjectSqliteStorage` binding type. | Cloudflare Durable Objects | | `@earendil-works/chord/sync` | Sync (experimental): a store's outbox commits uploaded to a remote into slots created once (`uploadSession`), applied on another copy (`pullSession`), folded into snapshots (`foldSession`); `FlushScheduler`; the remote and sync-state interfaces, and directory-backed ones over a `SyncFileSystem` for development and tests. | Node and browsers |
+  ```
+
+- [`packages/chord/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/chord/package.json) — text: `		"./telemetry-sqlite/node": { 			"source": "./src/telemetry-sqlite/node.ts", 			"types": "./dist/telemetry-sqlite/node.d.ts", 			"import": "./dist/telemetry-sqlite/node.js" 		}, 		"./telemetry-ingest": { 			"source": "./src/telemetry-ingest/index.ts", 			"types": "./dist/telemetry-ingest/index.d.ts", 			"import": "./dist/telemetry-ingest/index.js" 		},`，提示行 59
+
+  ```text
+  		"./telemetry-sqlite/node": { 			"source": "./src/telemetry-sqlite/node.ts", 			"types": "./dist/telemetry-sqlite/node.d.ts", 			"import": "./dist/telemetry-sqlite/node.js" 		}, 		"./telemetry-ingest": { 			"source": "./src/telemetry-ingest/index.ts", 			"types": "./dist/telemetry-ingest/index.d.ts", 			"import": "./dist/telemetry-ingest/index.js" 		},
+  ```
+
+- [`packages/chord/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/chord/package.json) — text: `		"./app/files": { 			"source": "./src/node/app/files-entry.ts", 			"types": "./dist/node/app/files-entry.d.ts", 			"import": "./dist/node/app/files-entry.js" 		},`，提示行 104
+
+  ```text
+  		"./app/files": { 			"source": "./src/node/app/files-entry.ts", 			"types": "./dist/node/app/files-entry.d.ts", 			"import": "./dist/node/app/files-entry.js" 		},
   ```
 
 核验：`v1.10.0`
@@ -2031,12 +2071,12 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E169
 
-证据：`../../packages/chord/test/boundary.test.ts#L10-L33`
+packages/chord/test/boundary.test.ts 仅放行 @earendil-works/pi-telemetry 与 @earendil-works/pi-schema 两个叶包并拒绝越出 Chord src 根的相对导入
 
-- [`packages/chord/test/boundary.test.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/chord/test/boundary.test.ts) — text: `describe("package boundary", () => {`，提示行 10
+- [`packages/chord/test/boundary.test.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/chord/test/boundary.test.ts) — text: `describe("package boundary", () => { 	// The allowed Pi packages are leaves without dependencies: pi-telemetry for Context.telemetry, pi-schema for schemas 	// (decision "A schema package beneath pi-ai and Chord"). 	const ALLOWED = new Set(［"@earendil-works/pi-telemetry", "@earendil-works/pi-schema"］);  	test("does not depend on Pi packages other than pi-telemetry and pi-schema, or on files outside Chord", async () => {`，提示行 10
 
   ```text
-  describe("package boundary", () => { 	// The allowed Pi packages are leaves without dependencies: pi-telemetry for Context.telemetry, pi-schema for schemas 	// (decision "A schema package beneath pi-ai and Chord"). 	const ALLOWED = new Set(["@earendil-works/pi-telemetry", "@earendil-works/pi-schema"]);  	test("does not depend on Pi packages other than pi-telemetry and pi-schema, or on files outside Chord", async () => { 		const manifest = JSON.parse(await readFile(resolve(packageDirectory, "package.json"), "utf8")) as { 			dependencies?: Record<string, string>; 		}; 		expect( 			Object.keys(manifest.dependencies ?? {}).filter( 				(name) => name.startsWith("@earendil-works/pi-") && !ALLOWED.has(name), 			), 		).toEqual([]); 
+  describe("package boundary", () => { 	// The allowed Pi packages are leaves without dependencies: pi-telemetry for Context.telemetry, pi-schema for schemas 	// (decision "A schema package beneath pi-ai and Chord"). 	const ALLOWED = new Set(["@earendil-works/pi-telemetry", "@earendil-works/pi-schema"]);  	test("does not depend on Pi packages other than pi-telemetry and pi-schema, or on files outside Chord", async () => { 		const manifest = JSON.parse(await readFile(resolve(packageDirectory, "package.json"), "utf8")) as { 			dependencies?: Record<string, string>; 		}; 		expect( 			Object.keys(manifest.dependencies ?? {}).filter( 				(name) => name.startsWith("@earendil-works/pi-") && !ALLOWED.has(name), 			), 		).toEqual([]);
   ```
 
 核验：`v1.10.0`
@@ -2103,19 +2143,19 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E175
 
-证据：`../../packages/telemetry/README.md#L385-L391`
+packages/telemetry README 禁止将 TelemetryContext/TelemetrySpan 作为持久应用状态，且不使用 AsyncLocalStorage
 
-- [`packages/telemetry/README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/telemetry/README.md) — text: `status: { default: 'ok', errorWhen: 'The read throws or returns an error result', }, }, }, } as const);`，提示行 385
+- [`packages/telemetry/README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/telemetry/README.md) — text: `## Security and Portability  Telemetry is diagnostics, not durable application state. Do not persist a `TelemetryContext`, `TelemetrySpan`, or backend-native trace object in records, messages, snapshots, or deferred handles. An injected `TelemetryCarrier` may cross a transport or be stored as optional diagnostic correlation data. Changing adapters may lose correlation; carriers are not application state.  Attribute values are intentionally limited to primitive scalars and arrays. Domain instrumentation should avoid prompts, completions, tool arguments or output, file contents, provider payloads, headers, credentials, and free-form error details unless its schema and data policy explicitly allow them.  The package does not use `AsyncLocalStorage` or another runtime-specific ambient context API. It is suitable for Node.js, Bun, browsers, and workers; backend adapters remain responsible for their own runtime compatibility.`，提示行 513
 
   ```text
-  status: { default: 'ok', errorWhen: 'The read throws or returns an error result', }, }, }, } as const);
+  ## Security and Portability  Telemetry is diagnostics, not durable application state. Do not persist a `TelemetryContext`, `TelemetrySpan`, or backend-native trace object in records, messages, snapshots, or deferred handles. An injected `TelemetryCarrier` may cross a transport or be stored as optional diagnostic correlation data. Changing adapters may lose correlation; carriers are not application state.  Attribute values are intentionally limited to primitive scalars and arrays. Domain instrumentation should avoid prompts, completions, tool arguments or output, file contents, provider payloads, headers, credentials, and free-form error details unless its schema and data policy explicitly allow them.  The package does not use `AsyncLocalStorage` or another runtime-specific ambient context API. It is suitable for Node.js, Bun, browsers, and workers; backend adapters remain responsible for their own runtime compatibility.
   ```
 
 核验：`v1.10.0`
 
 ### E176
 
-证据：`../../packages/durable/README.md#L1-L7`
+packages/durable/README.md 标明 Experimental，并概述会话/模型轮次/工具调用先 commit 再展示、进程崩溃后 reopen 可恢复的契约
 
 - [`packages/durable/README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/durable/README.md) — text: `# @earendil-works/pi-durable`，提示行 1
 
@@ -2127,36 +2167,42 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E177
 
-证据：`../../packages/durable/README.md#L69-L99`
+packages/durable README Concepts 列出 Harness/Conversation/Entry/Commit/Document/Task 层次及 generation 持有 tool tasks 的轨迹
 
-- [`packages/durable/README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/durable/README.md) — text: `What happened:`，提示行 69
+- [`packages/durable/README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/durable/README.md) — text: `## Concepts  - **Harness**: one open storage plus the machinery that runs agents on it. All changes go through one line of atomic commits, and nothing is shown before its commit is stored. - **Conversation**: a transcript. `root()` creates the root conversation on first use; you can create more and fork them. A `Conversation` handle holds no state; compare handles by `id`. - **Entry**: one immutable transcript record, such as a user message (`pi.user`), a model response (`pi.assistant`), a tool result (`pi.tool-result`), a system prompt change (`pi.system`), a reset (`pi.reset`), or your own kind. The model sees the entries from the newest reset onward. - **Commit**: an atomic write. `conversation.commit((tx) => ...)` can append entries, edit documents, and create tasks together; either all of it is stored or none of it. - **Document**: typed JSON state stored next to the transcript and changed in commits. Built-in ones hold each conversation's agent choices (`pi.agent`), provider-facing session identity (`pi.provider`), running generation and tools (`pi.live`), queued submissions (`pi.inbox`), and spend (`pi.usage`). - **Task**: a durable state machine that saves a checkpoint at every step, so a restarted process continues from the last one. Every task has an owner: its conversation, or another task. The Harness runs answers as built-in tasks: `pi.generation` calls the model and owns the `pi.tool` tasks of its tool calls, waits for them, and hands the run to the next generation.`，提示行 92
 
   ```text
-  What happened:  - `Harness.open()` opens a Session over a storage backend. `MemoryStorage` keeps everything in memory. - `root()` returns the root conversation, creating it on first use with the given agent choices. A conversation is a transcript of immutable entries. - `submit()` durably admits your input and returns a `Submission`. A built-in generation task calls the model and appends the answer.
+  ## Concepts  - **Harness**: one open storage plus the machinery that runs agents on it. All changes go through one line of atomic commits, and nothing is shown before its commit is stored. - **Conversation**: a transcript. `root()` creates the root conversation on first use; you can create more and fork them. A `Conversation` handle holds no state; compare handles by `id`. - **Entry**: one immutable transcript record, such as a user message (`pi.user`), a model response (`pi.assistant`), a tool result (`pi.tool-result`), a system prompt change (`pi.system`), a reset (`pi.reset`), or your own kind. The model sees the entries from the newest reset onward. - **Commit**: an atomic write. `conversation.commit((tx) => ...)` can append entries, edit documents, and create tasks together; either all of it is stored or none of it. - **Document**: typed JSON state stored next to the transcript and changed in commits. Built-in ones hold each conversation's agent choices (`pi.agent`), provider-facing session identity (`pi.provider`), running generation and tools (`pi.live`), queued submissions (`pi.inbox`), and spend (`pi.usage`). - **Task**: a durable state machine that saves a checkpoint at every step, so a restarted process continues from the last one. Every task has an owner: its conversation, or another task. The Harness runs answers as built-in tasks: `pi.generation` calls the model and owns the `pi.tool` tasks of its tool calls, waits for them, and hands the run to the next generation. - **Submission**: something you hand to a conversation, either user input or an entry to write, which you can wait for. - **Turn and run**: a turn is one model response and its tool calls; a run is the turns from an input to its final answer. A conversation is busy while a run is going. - **Extension**: a named bundle of tools, system prompt sections, hooks, wrappers, and tasks. - **Registry**: the extensions this process installed. It can change while the Harness runs; new work uses the new state. - **Agent**: what a conversation runs with: model, thinking level, selected extensions, tools, instructions, and working directory. Stored per conversation as names in `pi.agent`, resolved against the registry at each use.  One answered input, as entries and tasks:  '''text submit(input) → pi.user   pi.generation → pi.system (only if the prompt or tools changed), pi.assistant (tool calls)     pi.tool × n → pi.tool-result × n   (owned by the generation, which waits for them)   pi.generation → pi.assistant (answer) → submission done '''
   ```
 
 核验：`v1.10.0`
 
 ### E178
 
-证据：`../../packages/durable/README.md#L145-L162`
+packages/durable README：工具意图先 commit；进程死亡重开仅当 replay: "safe" 才重跑，否则返回 interrupted 错误并保留已提交输出
 
-- [`packages/durable/README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/durable/README.md) — text: `const Reminder = defineTask<{ text: string; at: number }, { phase: "wait" } | { phase: "deliver" }, null>({ name: "app.reminder", version: 1, initial:`，提示行 145
+- [`packages/durable/README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/durable/README.md) — text: `Each call runs as its own durable task. Its intent is committed before `execute()` runs. If the process dies mid-call, the tool reruns on reopen only when it is declared `replay: "safe"`; otherwise the model gets an `interrupted` error result with the output committed so far. A replay-safe call cut off `settings.restartLimit` times in a row ends with a `restart_limit` error result instead of running again. Throwing from `execute()` gives the model an error result. A result can also return `usage`, which is added to the conversation's ［usage］(#usage-and-cost). It can also return `control: { terminate: true }`: when every result of the round asks for it, the run ends without another model request.`，提示行 339
 
   ```text
-  const Reminder = defineTask<{ text: string; at: number }, { phase: "wait" } | { phase: "deliver" }, null>({ name: "app.reminder", version: 1, initial: () => ({ phase: "wait" }), phases: { // Resolves once the sleep is stored; the phase ends there. wait: (task, runtime, context) => runtime.sleepUntil(task.input.at, { phase: "deliver" }, context), deliver: async (task, runtime, context) => { await notify(task.input.text); await runtime.commit(() => ({ status: "terminal", outcome: { status: "completed", result: null } }), context); }, }, abort: (_task, runtime, context) => runtime.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context), }); ''' There is no sleep in the middle of a phase: a phase reruns from its top after a restart, so work after the wait goes in the next phase, and what it needs goes in the checkpoint. `{ status: "sleeping", until, checkpoint }` returned from `runtime.commit()` is the same sleep, committed together with other writes; with `signals` it also wakes on a signal (see [Signals](#signals)), and `until` becomes optional. Retry backoffs and deferred-response polls of the built-in tasks sleep the same way.
+  Each call runs as its own durable task. Its intent is committed before `execute()` runs. If the process dies mid-call, the tool reruns on reopen only when it is declared `replay: "safe"`; otherwise the model gets an `interrupted` error result with the output committed so far. A replay-safe call cut off `settings.restartLimit` times in a row ends with a `restart_limit` error result instead of running again. Throwing from `execute()` gives the model an error result. A result can also return `usage`, which is added to the conversation's [usage](#usage-and-cost). It can also return `control: { terminate: true }`: when every result of the round asks for it, the run ends without another model request.
   ```
 
 核验：`v1.10.0`
 
 ### E179
 
-证据：`../../packages/durable/README.md#L535-L567`
+packages/durable README：单进程写入、无跨进程锁、portable SQLite/JSONL 核心不依赖 Node API，自定义后端可跑 registerStorageConformance
 
-- [`packages/durable/README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/durable/README.md) — text: `It behaves like any other input: it starts a run, steers, follows up, or rejects, and is answered. While queued, its inb`，提示行 697
+- [`packages/durable/README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/durable/README.md) — text: `One process writes a storage at a time; there is no cross-process locking. Opening JSONL storage writes too: it truncates torn lines and unconfirmed sidecar records, and removes sidecar records later commits made unnecessary. A viewer of a directory another process writes therefore opens it with `{ readOnly: true }`: that open writes nothing, skips the same records in memory, holds the state committed at open, and its `commit()` rejects with `JsonlStorageReadOnlyError`. A read-only open that races a commit is retried. The portable SQLite and JSONL cores (`/storage/sqlite`, `/storage/jsonl`) run without Node APIs, for example on Bun or in Cloudflare Durable Objects, given an asynchronous `SqliteDatabase` facade or a `FileSystem` from `@earendil-works/pi-durable/env`.`，提示行 1056
 
   ```text
-  It behaves like any other input: it starts a run, steers, follows up, or rejects, and is answered. While queued, its inbox item carries the entry. Kinds starting with `pi.` are reserved for pi core (Durable and the pi app built on it) by convention; name yours under a prefix of your own.
+  One process writes a storage at a time; there is no cross-process locking. Opening JSONL storage writes too: it truncates torn lines and unconfirmed sidecar records, and removes sidecar records later commits made unnecessary. A viewer of a directory another process writes therefore opens it with `{ readOnly: true }`: that open writes nothing, skips the same records in memory, holds the state committed at open, and its `commit()` rejects with `JsonlStorageReadOnlyError`. A read-only open that races a commit is retried. The portable SQLite and JSONL cores (`/storage/sqlite`, `/storage/jsonl`) run without Node APIs, for example on Bun or in Cloudflare Durable Objects, given an asynchronous `SqliteDatabase` facade or a `FileSystem` from `@earendil-works/pi-durable/env`.
+  ```
+
+- [`packages/durable/README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/durable/README.md) — text: `'''typescript import { registerStorageConformance } from "@earendil-works/pi-durable/testing"; import { describe, expect, it } from "vitest";  registerStorageConformance({ describe, expect, it }, "My Storage", async (use) => { 	const storage = await openMyStorage();`，提示行 1069
+
+  ```text
+  A custom backend's `commit(batches, receive, context)` stores `batches` in order, each as one atomic commit with its own seq, checked against the state the earlier ones left, in as few round trips as it can. It stops at the first batch its own checks refuse (global IDs, document actions, copy resolution): the batches before it stay stored, it and the later ones are not. Once they are durable it calls `receive(index, seq)` per stored batch, in order and synchronously, then resolves with `{ stored, refused? }`; it rejects for an unknown outcome (connection lost, a failed statement or `COMMIT`). `receive` is a durability receipt: the Session publishes each batch later, one at a time, so memory and every view never show a partial log. `receive` calls no Storage method and never throws. Custom backends can run the shared conformance suite, which checks this too, with any Vitest- or Jest-compatible runner:  '''typescript import { registerStorageConformance } from "@earendil-works/pi-durable/testing"; import { describe, expect, it } from "vitest";  registerStorageConformance({ describe, expect, it }, "My Storage", async (use) => { 	const storage = await openMyStorage(); 	try {
   ```
 
 核验：`v1.10.0`
@@ -2201,24 +2247,24 @@ bug-report 把临时目录里的 session.jsonl 打进诊断包
 
 ### E183
 
-release 脚本在收尾时把 [Unreleased] 段落改名并输出提示
+scripts/release.mjs 串联 npm run check、npm run build:offline、./test.sh 与 npm run check:package-install 后再提交并打 tag
 
-- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `console.log(` Added ［Unreleased］ to ${changelog}`); } } // Main flow console.log("\n=== Release Script ===\n"); // 1. Check the npm version and for un`，提示行 250
+- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `// 6. Run checks and tests console.log("Running checks..."); run("npm run check"); console.log();  console.log("Building packages for tests..."); run("npm run build:offline"); console.log();`，提示行 303
 
   ```text
-  console.log(` Added [Unreleased] to ${changelog}`); } } // Main flow console.log("\n=== Release Script ===\n"); // 1. Check the npm version and for uncommitted changes // The release rewrites package-lock.json. npm 10 (bundled with Node 22) drops the `libc` // fields that tell npm which native packages are glibc and which are musl builds. console.log("Checking npm version..."); const npmVersion = run("npm --version", { silent: true }).trim(); if (Number(npmVersion.split(".")[0]) < 11) { console.error(`Error: the release needs npm 11 or newer to write package-lock.json; found npm ${npmVersion}.`);
+  // 6. Run checks and tests console.log("Running checks..."); run("npm run check"); console.log();  console.log("Building packages for tests..."); run("npm run build:offline"); console.log();  // PI_RELEASE_SKIP_TESTS=1 skips the test suite, e.g. when it already passed in `npm run release:local` // and an overloaded machine makes timing-sensitive tests fail. Checks and the install check still run. if (process.env.PI_RELEASE_SKIP_TESTS === "1") { 	console.log("Skipping tests (PI_RELEASE_SKIP_TESTS=1)\n"); } else { 	console.log("Running tests..."); 	run("./test.sh"); 	console.log(); }  console.log("Checking the packed coding-agent consumer install..."); run("npm run check:package-install"); console.log();  // 7. Commit and tag console.log("Committing and tagging..."); stageChangedFiles(); run(`git commit -m "Release v${version}"`); run(`git tag v${version}`); console.log();
   ```
 
 核验：`v1.10.0`
 
 ### E184
 
-主 CI 的 build-check-test 在单个 Linux runner 上跑 checkout/build/check/test
+主 CI 包含 ubuntu-latest 的 build-check、8-job os × name（ubuntu-latest/macos-latest × coding-agent/durable/chord/other）test 矩阵与独立 mcp-conformance
 
-- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `  build-check:`，提示行 14
+- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `test:     name: test (${{ matrix.name }}${{ matrix.os == 'macos-latest' && ', macos' || '' }})     runs-on: ${{ matrix.os }}     strategy:       fail-fast: false       matrix:         os: ［ubuntu-latest, macos-latest］         name: ［coding-agent, durable, chord, other］`，提示行 67
 
   ```text
-    build-check:
+  test:     name: test (${{ matrix.name }}${{ matrix.os == 'macos-latest' && ', macos' || '' }})     runs-on: ${{ matrix.os }}     strategy:       fail-fast: false       matrix:         os: [ubuntu-latest, macos-latest]         name: [coding-agent, durable, chord, other]     steps:       - name: Checkout         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1        - name: Setup Node.js         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0         with:           node-version: 22           cache: npm        # fd and ripgrep are used by coding-agent tools tests and tui autocomplete tests.       - name: Install system dependencies         if: runner.os == 'Linux' && matrix.name != 'durable' && matrix.name != 'chord'         run: |           sudo apt-get update           sudo apt-get install -y --no-install-recommends fd-find ripgrep           sudo ln -s $(which fdfind) /usr/local/bin/fd        - name: Install system dependencies (macOS)         if: runner.os == 'macOS' && matrix.name != 'durable' && matrix.name != 'chord'         run: brew install fd ripgrep        - name: Install dependencies         run: npm ci --ignore-scripts        - name: Build         run: npm run build        - name: Build the pi-env daemon         if: matrix.name == 'other'         run: npm run build:daemon --workspace packages/env        - name: Test         if: runner.os == 'Linux'         run: scripts/test-suite.sh "${{ matrix.name }}"        - name: Test (macOS, through test.sh)         if: runner.os == 'macOS'         run: ./test.sh scripts/test-suite.sh "${{ matrix.name }}"    mcp-conformance:     runs-on: ubuntu-latest     steps:       - name: Checkout         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1        - name: Setup Node.js         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0         with:           node-version: 22           cache: npm        - name: Install dependencies         run: npm ci --ignore-scripts        # Runs pi's MCP client from source against the pinned official conformance suite and fails on       # regressions against packages/coding-agent/test/mcp-conformance/baseline.json.       - name: MCP client conformance         run: npm run test:mcp-conformance
   ```
 
 核验：`v1.10.0`
@@ -2273,12 +2319,18 @@ issue 量超过维护者能实时负责的量，是自动关闭的政策理由
 
 ### E189
 
-证据：import-repro 扩展
+.pi/extensions/import-repro.ts 注册 /ir 命令：导入 CI gist/URL 会话、重写 CI cwd、处理跨平台路径提示并切换本地会话
 
-- [`.pi/extensions/import-repro.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/extensions/import-repro.ts) — text: `embedded pi session data is not valid JSON`，提示行 293
+- [`.pi/extensions/import-repro.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/extensions/import-repro.ts) — text: `/** Rewrite occurrences of the recorded CI cwd (JSON-escaped) to the target cwd. */ function rewriteSessionCwd(raw: string, sourceCwd: string, targetCwd: string): string { 	const target = escapeJsonString(targetCwd); 	let rewritten = raw;  	for (const sourceVariant of getCwdRewriteVariants(sourceCwd)) { 		if (sourceVariant === targetCwd) continue; 		rewritten = rewritten.split(escapeJsonString(sourceVariant)).join(target);`，提示行 207
 
   ```text
-  try { 		data = JSON.parse(Buffer.from(match[1], "base64").toString("utf8")); 	} catch { 		throw new Error("embedded pi session data is not valid JSON");
+  return "This session was continued on a non-Windows machine; paths are now Unix style."; 	} 	return "This session was continued on a Windows machine; paths are now Windows style."; }  /** Rewrite occurrences of the recorded CI cwd (JSON-escaped) to the target cwd. */ function rewriteSessionCwd(raw: string, sourceCwd: string, targetCwd: string): string { 	const target = escapeJsonString(targetCwd); 	let rewritten = raw;  	for (const sourceVariant of getCwdRewriteVariants(sourceCwd)) { 		if (sourceVariant === targetCwd) continue; 		rewritten = rewritten.split(escapeJsonString(sourceVariant)).join(target);
+  ```
+
+- [`.pi/extensions/import-repro.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/extensions/import-repro.ts) — text: `export default function (pi: ExtensionAPI) { 	pi.registerCommand("ir", { 		description: 			"Import a CI issue-analysis session from a gist ID, share URL, issue URL, or .jsonl URL and switch to it", 		handler: async (args: string, ctx: ExtensionCommandContext) => {`，提示行 293
+
+  ```text
+  export default function (pi: ExtensionAPI) { 	pi.registerCommand("ir", { 		description: 			"Import a CI issue-analysis session from a gist ID, share URL, issue URL, or .jsonl URL and switch to it", 		handler: async (args: string, ctx: ExtensionCommandContext) => {
   ```
 
 核验：`v1.10.0`
@@ -2297,12 +2349,12 @@ issue 量超过维护者能实时负责的量，是自动关闭的政策理由
 
 ### E191
 
-证据：当前预算
+scripts/check-entry-graphs.mjs 对 5 个包 12 个声明入口（含 ./utils/validation: 42 override）设 maxFiles 与 forbid 合同
 
-- [`scripts/check-entry-graphs.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/check-entry-graphs.mjs) — text: ` * Budgets are deliberate.`，提示行 32
+- [`scripts/check-entry-graphs.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/check-entry-graphs.mjs) — text: `"packages/ai": { 		"./models": { 			// Request telemetry reaches pi-ai's telemetry.ts and pi-telemetry's root (index, noop, metrics, memory). 			// Request identity reaches utils/identity.ts and its version constant. 			maxFiles: 20, 			forbid: ［"providers/", "models.generated.ts", "index.ts", "utils/validation.ts", "utils/string-enum.ts"］, 			allow: ［"packages/telemetry/src/index.ts"］, 		}, 		"./utils/*": { 			maxFiles: 3, 			forbid: ［"providers/", "api/", "index.ts"］, 			overrides: { 				// Tool argument validation runs on pi-schema: its validator, coercion and format checks (the checks TypeBox's 				// validator ran by default). TypeBox, an external package, was not counted before. 				"./utils/validation": { maxFiles: 42, forbid: ［"providers/", "api/", "packages/ai/src/index.ts"］ }, 			}, 		},`，提示行 42
 
   ```text
-   * Budgets are deliberate. Entries with no budget remain unbounded; each listed entry states the  * graph it is allowed to reach.
+  const BUDGETS = { 	"packages/schema": { 		// The format checks (vendored from TypeBox, about 40 KB) load only through ./formats. 		".": { maxFiles: 10, forbid: ["schema/src/formats/"] }, 	}, 	"packages/ai": { 		"./models": { 			// Request telemetry reaches pi-ai's telemetry.ts and pi-telemetry's root (index, noop, metrics, memory). 			// Request identity reaches utils/identity.ts and its version constant. 			maxFiles: 20, 			forbid: ["providers/", "models.generated.ts", "index.ts", "utils/validation.ts", "utils/string-enum.ts"], 			allow: ["packages/telemetry/src/index.ts"], 		}, 		"./utils/*": { 			maxFiles: 3, 			forbid: ["providers/", "api/", "index.ts"], 			overrides: { 				// Tool argument validation runs on pi-schema: its validator, coercion and format checks (the checks TypeBox's 				// validator ran by default). TypeBox, an external package, was not counted before. 				"./utils/validation": { maxFiles: 42, forbid: ["providers/", "api/", "packages/ai/src/index.ts"] }, 			}, 		}, 	}, 	"packages/mcp": { 		// The config schema's builders load only through ./config-schema: the root imports its types, never its values. 		// The root's 18 files: the client, its transports and protocol, the config validator, and the tool helpers. 		".": { maxFiles: 18, forbid: ["packages/schema/src/", "mcp/src/config-schema.ts"] }, 	}, 	"packages/codemode": { 		// Node and Bun users never load the Cloudflare entry, which imports the `cloudflare:workers` built-in. 		".": { maxFiles: 12, forbid: ["codemode/src/cloudflare.ts"] }, 		// Runtimes without Node built-ins (Workers, browsers) import these; neither may reach the worker-thread host 		// or the file-based wasm loader. 		"./portable": { 			maxFiles: 8, 			forbid: ["codemode/src/index.ts", "runtime/host.ts", "runtime/worker.ts", "codemode/src/wasm.ts"], 		}, 		"./cloudflare": { 			maxFiles: 9, 			forbid: ["codemode/src/index.ts", "runtime/host.ts", "runtime/worker.ts", "codemode/src/wasm.ts"], 		}, 	}, 	"packages/durable": { 		".": { 			// Tool argument validation reaches pi-schema (validator, coercion and format checks; 39 files that replace 			// TypeBox, which this walk did not count); provider-session creation reaches pi-ai's lean UUID utility; the 			// memory and SQLite storages share scan order and cursor handling. Values from Chord's root (copyJson, 			// replicatedState) reach its host runtime through the root barrel. Chord's context reaches pi-telemetry's root 			// (index, noop, metrics, memory) for its NOOP telemetry default; harness/telemetry.ts is Durable's schema. 			// The Harness's request identity reaches pi-ai's utils/identity.ts and its version constant. Partial commits 			// parse streamed tool-call arguments with pi-ai's utils/streaming-json.ts (and its json-parse.ts) to append what 			// argument strings grew by (harness/partial-changes.ts). Chord's watches fold pending ops with Delta's 			// pending queue (delta/pending.ts). `registryReader` (harness/registry-reader.ts) reads a Chord v2 registry 			// value through type-only imports. The Session caches hot Storage reads (session/cached-storage.ts) and keeps 			// each conversation's newest entry and head marker (session/conversation-tails.ts). Group commit sends batches 			// through `commit()`, or one `commit()` each (storage/commit-batch.ts), from a writer off the Session line 			// (session/writer.ts) that gates reads by the keys of unpublished writes (session/keys.ts). 			maxFiles: 123, 			forbid: [ 				"packages/ai/src/index.ts", 				"packages/ai/src/utils/string-enum.ts", 				// The image processors (WebAssembly) load only through `./images` and `./images/pi-images`. 				"packages/durable/src/images/", 			], 		}, 		// The file tools reach their environment helpers and the Harness definitions they need, not the Harness itself, 		// and pi-schema's root for their schema builders (10 files; its format checks stay out). 		"./tools": { maxFiles: 27, forbid: ["packages/durable/src/images/", "packages/schema/src/formats/"] }, 		// pi-images' processor (6 files, 7 for the Workers entry): the shared policy and the header readers, never 		// Photon's processor, whose 1.9 MB wasm a Workers bundle of `/images/pi-images/cloudflare` would otherwise carry. 		"./images/pi-images": { 			maxFiles: 6, 			forbid: ["packages/durable/src/images/index.ts", "packages/durable/src/images/node.ts"], 		}, 		"./images/pi-images/cloudflare": { 			maxFiles: 7, 			forbid: ["packages/durable/src/images/index.ts", "packages/durable/src/images/node.ts"], 		}, 		// The fit-images extension hooks the Harness's tool task, so it reaches most of the root's graph (what a Harness 		// user loads anyway); the processors stay behind `./images` and `./images/pi-images`. The tool task resolves a 		// pending namespace's tools (harness/namespaces.ts) by pi-codemode's name matching (`/names`, one file). 		"./images/fit": { 			maxFiles: 102, 			forbid: [ 				"packages/durable/src/images/index.ts", 				"packages/durable/src/images/node.ts", 				"packages/durable/src/images/pi-images/", 			], 		}, 	}, };
   ```
 
 核验：`v1.10.0`
@@ -2357,12 +2409,12 @@ issue 量超过维护者能实时负责的量，是自动关闭的政策理由
 
 ### E196
 
-证据：扩展案例
+packages/evals 扩展文档 lift 案例：创建 hello tool、reload 并调用，结构化评分检查输出与零扩展错误
 
-- [`packages/evals/evals/extensions.docs.eval.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/evals/evals/extensions.docs.eval.ts) — text: `},`，提示行 25
+- [`packages/evals/evals/extensions.docs.eval.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/evals/evals/extensions.docs.eval.ts) — text: `describeEval( 	"Create and use a tool extension", 	{ 		harness, 		judges: ［ 			StructuredOutputJudge({ 				expected: { 					response: TOOL_RESULT, 					extensionErrors: ［］, 					toolResult: TOOL_RESULT, 				},`，提示行 24
 
   ```text
-  	}, });  describeEval( 	"Create and use a tool extension", 	{ 		harness, 		judges: [ 			StructuredOutputJudge({ 				expected: { 					response: TOOL_RESULT, 					extensionErrors: [], 					toolResult: TOOL_RESULT, 				}, 				match: "strict",
+  describeEval( 	"Create and use a tool extension", 	{ 		harness, 		judges: [ 			StructuredOutputJudge({ 				expected: { 					response: TOOL_RESULT, 					extensionErrors: [], 					toolResult: TOOL_RESULT, 				}, 				match: "strict", 				allowExtras: false,
   ```
 
 核验：`v1.10.0`
@@ -2383,7 +2435,7 @@ issue 量超过维护者能实时负责的量，是自动关闭的政策理由
 
 证据：pair resolution
 
-- [`packages/evals/src/report.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/evals/src/report.ts) — text: `function resolvePair(group: PairGroup): { pair?: Pair; blocked?: BlockedPair } { const reasons: string［］ = ［］; for (cons`，提示行 249
+- [`packages/evals/src/report.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/evals/src/report.ts) — text: `function resolvePair(group: PairGroup): { pair?: Pair; blocked?: BlockedPair } { const reasons: string［］ = ［］; for (cons`，提示行 250
 
   ```text
   function resolvePair(group: PairGroup): { pair?: Pair; blocked?: BlockedPair } { const reasons: string[] = []; for (const variant of VARIANTS) { const expected = group.expected.get(variant) ?? 0; const observed = group.observations.get(variant) ?? []; if (expected !== 1) reasons.push(`${variant}: design expected 1 run, found ${expected}`); if (observed.length !== expected) { reasons.push( `${variant}: expected ${expected} observation${expected === 1 ? "" : "s"}, found ${observed.length}`, ); } if (expected === 1 && observed.length === 1 && observed[0].outcome !== "scored") { reasons.push(`${variant}: ${observed[0].outcome}`); } } if (reasons.length > 0) { return { blocked: { evalSet: group.evalSet, caseId: group.caseId, model: group.model, runNumber: group.runNumber, reasons, }, }; } return { pair: { control: group.observations.get(CONTROL)![0] as EvalObservation & { outcome: "scored" }, treatment: group.observations.get(TREATMENT)![0] as EvalObservation & { outcome: "scored" }, }, };
@@ -2395,7 +2447,7 @@ issue 量超过维护者能实时负责的量，是自动关闭的政策理由
 
 证据：测试
 
-- [`packages/evals/test/comparison.test.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/evals/test/comparison.test.ts) — text: `it("fails closed for incomplete and errored pairs while retaining totals", () => { const observations: EvalObservation［］`，提示行 85
+- [`packages/evals/test/comparison.test.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/evals/test/comparison.test.ts) — text: `it("fails closed for incomplete and errored pairs while retaining totals", () => { const observations: EvalObservation［］`，提示行 87
 
   ```text
   it("fails closed for incomplete and errored pairs while retaining totals", () => { const observations: EvalObservation[] = [ scored("without_docs", 1, 0), errored("with_docs", 1, 120), scored("without_docs", 2, 1, { totalTokens: 200 }), ]; const report = summarizeEvalObservations("digest", expectedFor([1, 2]), observations); expect(report.comparisons[0]).toEqual( expect.objectContaining({ totalPairs: 2, eligiblePairs: 0, blockedPairs: 2, lift: null }), ); expect(report.blockedPairs).toEqual([ expect.objectContaining({ runNumber: 1, reasons: ["with_docs: errored"] }), expect.objectContaining({ runNumber: 2, reasons: ["with_docs: expected 1 observation, found 0"] }), ]); expect(report.operationalTotals[0].totalTokens).toEqual({ availableRuns: 2, total: 300 }); }); it("blocks duplicate observations and keeps missing metrics distinct from zero", () => { const withoutTokens = scored("without_docs", 1, 1); delete withoutTokens.totalTokens; const report = summarizeEvalObservations("digest", expectedFor([1]), [ withoutTokens, withoutTokens, scored("with_docs", 1, 1, { totalTokens: 0 }), ]); expect(report.blockedPairs[0].reasons).toEqual(["without_docs: expected 1 observation, found 2"]); expect(report.operationalTotals[0].totalTokens).toEqual({ availableRuns: 0, total: null }); expect(report.operationalTotals[1].totalTokens).toEqual({ availableRuns: 1, total: 0 }); }); it("formats blocked comparisons and operational totals", () => { const report = summarizeEvalObservations("digest", expectedFor([1, 2]), [ scored("without_docs", 1, 1), scored("with_docs", 1, 1), ]); const formatted = stripVTControlCharacters(formatEvalComparisonReport(report)); expect(formatted).toContain("Documentation Eval Comparisons"); expect(formatted).toContain("Pass rate withheld because pairs are blocked"); expect(formatted).toContain("without_docs: 1 runs"); });
@@ -2407,7 +2459,7 @@ issue 量超过维护者能实时负责的量，是自动关闭的政策理由
 
 证据：零分测试
 
-- [`packages/evals/test/report.test.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/evals/test/report.test.ts) — text: `it("treats a zero score as scored data", async () => { const { observation } = await readObservation({ meta: scoredMeta(`，提示行 184
+- [`packages/evals/test/report.test.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/evals/test/report.test.ts) — text: `it("treats a zero score as scored data", async () => { const { observation } = await readObservation({ meta: scoredMeta(`，提示行 187
 
   ```text
   it("treats a zero score as scored data", async () => { const { observation } = await readObservation({ meta: scoredMeta({ avgScore: 0 }) }); expect(observation).toMatchObject({ outcome: "scored", score: 0 }); });
@@ -2417,12 +2469,12 @@ issue 量超过维护者能实时负责的量，是自动关闭的政策理由
 
 ### E201
 
-证据：release 脚本
+scripts/release.mjs 在 check、build:offline 与测试后调用 npm run check:package-install
 
-- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `console.log(` Added ［Unreleased］ to ${changelog}`); } } // Main flow console.log("\n=== Release Script ===\n"); // 1. Check the npm version and for un`，提示行 250
+- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `console.log("Checking the packed coding-agent consumer install..."); run("npm run check:package-install");`，提示行 322
 
   ```text
-  console.log(` Added [Unreleased] to ${changelog}`); } } // Main flow console.log("\n=== Release Script ===\n"); // 1. Check the npm version and for uncommitted changes // The release rewrites package-lock.json. npm 10 (bundled with Node 22) drops the `libc` // fields that tell npm which native packages are glibc and which are musl builds. console.log("Checking npm version..."); const npmVersion = run("npm --version", { silent: true }).trim(); if (Number(npmVersion.split(".")[0]) < 11) { console.error(`Error: the release needs npm 11 or newer to write package-lock.json; found npm ${npmVersion}.`);
+  // 6. Run checks and tests console.log("Running checks..."); run("npm run check"); console.log();  console.log("Building packages for tests..."); run("npm run build:offline"); console.log();  // PI_RELEASE_SKIP_TESTS=1 skips the test suite, e.g. when it already passed in `npm run release:local` // and an overloaded machine makes timing-sensitive tests fail. Checks and the install check still run. if (process.env.PI_RELEASE_SKIP_TESTS === "1") { 	console.log("Skipping tests (PI_RELEASE_SKIP_TESTS=1)\n"); } else { 	console.log("Running tests..."); 	run("./test.sh"); 	console.log(); }  console.log("Checking the packed coding-agent consumer install..."); run("npm run check:package-install"); console.log();
   ```
 
 核验：`v1.10.0`
@@ -2441,12 +2493,12 @@ issue 量超过维护者能实时负责的量，是自动关闭的政策理由
 
 ### E203
 
-证据：README
+根 README Supply-chain hardening 说明直接依赖 exact pin、lockfile、--ignore-scripts、install-script allowlist 与 coding-agent/install-lock
 
-- [`README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/README.md) — text: `'''bash node scripts/use-local-packages.mjs \ --manifest .artifacts/pi-packages/manifest.json \ --consumer ../my-project`，提示行 126
+- [`README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/README.md) — text: `## Supply-chain hardening  We treat npm dependency changes as reviewed code changes.  - Direct external dependencies are pinned to exact versions. Internal workspace packages remain version-ranged. - `.npmrc` sets `save-exact=true` and `min-release-age=2` to avoid same-day dependency releases during npm resolution. - `package-lock.json` is the dependency ground truth. Pre-commit blocks accidental lockfile commits unless `PI_ALLOW_LOCKFILE_CHANGE=1` is set. - `npm run check` verifies pinned direct deps, native TypeScript import compatibility, and the generated coding-agent install lock. - The pi.dev installer installs from `packages/coding-agent/install-lock/`, generated from the root lockfile, to pin transitive deps. The npm package does not pin transitive deps.`，提示行 168
 
   ```text
-  '''bash node scripts/use-local-packages.mjs \ --manifest .artifacts/pi-packages/manifest.json \ --consumer ../my-project \ --package @earendil-works/pi-durable \ --package @earendil-works/pi-agent-core cd ../my-project npm install --ignore-scripts ''' For a pnpm project, point `--consumer` at the workspace root:
+  ## Supply-chain hardening  We treat npm dependency changes as reviewed code changes.  - Direct external dependencies are pinned to exact versions. Internal workspace packages remain version-ranged. - `.npmrc` sets `save-exact=true` and `min-release-age=2` to avoid same-day dependency releases during npm resolution. - `package-lock.json` is the dependency ground truth. Pre-commit blocks accidental lockfile commits unless `PI_ALLOW_LOCKFILE_CHANGE=1` is set. - `npm run check` verifies pinned direct deps, native TypeScript import compatibility, and the generated coding-agent install lock. - The pi.dev installer installs from `packages/coding-agent/install-lock/`, generated from the root lockfile, to pin transitive deps. The npm package does not pin transitive deps. - Local release smoke tests and npm publication use the same tarball packer; npm publishes the validated tarballs rather than repacking workspace directories. - Local release installs, documented npm installs, and `pi update --self` use `--ignore-scripts` where supported. - CI installs with `npm ci --ignore-scripts`, and a scheduled GitHub workflow runs `npm audit --omit=dev` plus `npm audit signatures --omit=dev`. - Install lock generation has an explicit allowlist for dependency lifecycle scripts; new lifecycle-script deps fail checks until reviewed.
   ```
 
 核验：`v1.10.0`
@@ -2503,31 +2555,31 @@ issue 量超过维护者能实时负责的量，是自动关闭的政策理由
 
 ### E208
 
-证据：AgentSession:1918–1943
+AgentSession._handlePostAgentRun 在单轮结束后协调自动重试、自动压缩与入队续跑
 
-- [`packages/coding-agent/src/core/agent-session.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/agent-session.ts) — text: `// Tools the branch ever added or removed. Removed tools stay inactive. const mentioned = new Set( systemMessages .flatMap((message) => ［...(message.t`，提示行 1918
+- [`packages/coding-agent/src/core/agent-session.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/agent-session.ts) — text: `private async _handlePostAgentRun(): Promise<boolean> { 		const message = this._lastAssistantMessage; 		this._lastAssistantMessage = undefined; 		if (this._agentRunAbortRequested) { 			this._finishCancelledRetry(); 			return false; 		} 		if (!message) return this.agent.hasQueuedMessages();  		if (this._isRetryableError(message) && (await this._prepareRetry(message))) { 			if (this._agentRunAbortRequested) this._finishCancelledRetry(); 			this._failedResponse = message; 			return !this._agentRunAbortRequested; 		}`，提示行 2110
 
   ```text
-  // Tools the branch ever added or removed. Removed tools stay inactive. const mentioned = new Set( systemMessages .flatMap((message) => [...(message.toolsAdded ?? []), ...(message.toolsRemoved ?? [])]) .map((tool) => tool.name), ); // Extension tools the branch never mentioned were registered after it recorded its loadout, so // they are activated like newly registered tools. Built-in tools follow `defaultTools` instead. const newTools = [...this._toolRegistry.keys()].filter( (name) => !mentioned.has(name) && !this._baseToolDefinitions.has(name) && this._isActivatedOnRegistration(name), ); // The recorded loadout plus the new tools, with `--tools +name`/`-name` applied. const names = applyToolModifiers( [...getCurrentTools(systemMessages).map((tool) => tool.name), ...newTools], modifiers, ); // Recorded tools that are not registered yet, such as MCP tools of servers still connecting, are // activated when they register. Excluded tools never register, so they are not kept pending. this._pendingToolNames = new Set(names.filter((name) => this._isAllowedTool(name))); this._restoredToolNames = new Set( applyToolModifiers( getCurrentTools(systemMessages).map((tool) => tool.name), modifiers, ), );
+  private async _handlePostAgentRun(): Promise<boolean> { 		const message = this._lastAssistantMessage; 		this._lastAssistantMessage = undefined; 		if (this._agentRunAbortRequested) { 			this._finishCancelledRetry(); 			return false; 		} 		if (!message) return this.agent.hasQueuedMessages();  		if (this._isRetryableError(message) && (await this._prepareRetry(message))) { 			if (this._agentRunAbortRequested) this._finishCancelledRetry(); 			this._failedResponse = message; 			return !this._agentRunAbortRequested; 		} 		if (this._agentRunAbortRequested) { 			this._finishCancelledRetry(); 			return false; 		}  		if (message.stopReason === "error" && this._retryAttempt > 0) { 			this._emit({ 				type: "auto_retry_end", 				success: false, 				attempt: this._retryAttempt, 				finalError: message.errorMessage, 			}); 			this._retryAttempt = 0; 		}  		if (await this._checkCompaction(message)) { 			return !this._agentRunAbortRequested; 		}  		// The low-level loop drains both queues before agent_end. Messages queued by 		// agent_end handlers require a fresh run before pre-settlement handlers fire. 		return !this._agentRunAbortRequested && this.agent.hasQueuedMessages(); 	}
   ```
 
 核验：`v1.10.0`
 
 ### E209
 
-证据：reload 重绑定按 _extensionsBound 重发 session_start:3867–3872
+AgentSession._prepareRetry 执行重试预算上限、指数退避休眠与 auto_retry_start 事件通知
 
-- [`packages/coding-agent/src/core/agent-session.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/agent-session.ts) — text: `if (this._extensionsBound) { await options?.beforeSessionStart?.(); await this._extensionRunner.emit({ type: "session_start", reason: "reload" }); thi`，提示行 3867
+- [`packages/coding-agent/src/core/agent-session.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/agent-session.ts) — text: `private async _prepareRetry(message: AssistantMessage): Promise<boolean> { 		const settings = this.settingsManager.getRetrySettings(); 		if (!settings.enabled) { 			return false; 		}  		this._retryAttempt++;  		if (this._retryAttempt > settings.maxRetries) { 			// Preserve the completed attempt count so post-run handling can emit the final failure. 			this._retryAttempt--; 			return false; 		}  		const delayMs = retryDelayMs(settings, this._retryAttempt);`，提示行 4012
 
   ```text
-  if (this._extensionsBound) { await options?.beforeSessionStart?.(); await this._extensionRunner.emit({ type: "session_start", reason: "reload" }); this._extensionRunner.reportUnhandledMcpServers(); await this.extendResourcesFromExtensions("reload"); }
+  /** 	 * Prepare a retryable error for continuation with exponential backoff. 	 * @returns true if the caller should continue the agent, false otherwise 	 */ 	private async _prepareRetry(message: AssistantMessage): Promise<boolean> { 		const settings = this.settingsManager.getRetrySettings(); 		if (!settings.enabled) { 			return false; 		}  		this._retryAttempt++;  		if (this._retryAttempt > settings.maxRetries) { 			// Preserve the completed attempt count so post-run handling can emit the final failure. 			this._retryAttempt--; 			return false; 		}  		const delayMs = retryDelayMs(settings, this._retryAttempt);  		this._emit({ 			type: "auto_retry_start", 			attempt: this._retryAttempt, 			maxAttempts: settings.maxRetries, 			delayMs, 			errorMessage: message.errorMessage || "Unknown error", 		});  		// Keep the failed attempt in raw history while durably omitting it from model projection. 		this._omitRecoveryAttempt(message);  		// Wait with exponential backoff (abortable) 		this._retryAbortController = new AbortController(); 		try { 			await sleep(delayMs, this._retryAbortController.signal); 		} catch { 			// Aborted during sleep - emit end event so UI can clean up 			this._finishCancelledRetry(); 			return false; 		} finally { 			this._retryAbortController = undefined; 		}
   ```
 
 核验：`v1.10.0`
 
 ### E210
 
-证据：package.json:20–27
+根 package.json 的 check 脚本串联 9 步检查（含第 8 步 tsc --noEmit -p packages/coding-agent/examples/tsconfig.json）
 
 - [`package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/package.json) — text: `"check": "node scripts/biome-check.mjs --write && npm run check:pinned-deps && npm run check:runtime-deps && n`，提示行 20
 
@@ -2539,12 +2591,12 @@ issue 量超过维护者能实时负责的量，是自动关闭的政策理由
 
 ### E211
 
-证据：tsconfig:56–57
+packages/coding-agent/examples/tsconfig.json（由根 check 第 8 步调用）类型检查 ./extensions/**/*，但显式排除 ./extensions/gondolin/**
 
-- [`tsconfig.json`](https://github.com/earendil-works/pi/blob/v1.10.0/tsconfig.json) — text: `"include": ［"scripts/model-catalog-protocol.ts", "scripts/model-catalog-protocol.test.ts", "packages/*/src/**/`，提示行 52
+- [`packages/coding-agent/examples/tsconfig.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/examples/tsconfig.json) — text: `"include": ［ 		"./extensions/**/*", 		"../../*/src/**/*.d.ts", 		"../test/suite/regressions/8261-subagent-project-trust.test.ts", 		"../test/subagent-extension.test.ts" 	］, 	"exclude": ［ 		"**/node_modules/**", 		"./extensions/gondolin/**" 	］`，提示行 207
 
   ```text
-  "include": ["scripts/model-catalog-protocol.ts", "scripts/model-catalog-protocol.test.ts", "packages/*/src/**/*", "packages/*/test/**/*", "packages/ai/catalog/**/*", "packages/durable/test-workers/**/*", "packages/coding-agent/examples/**/*", "packages/agent/examples/**/*"]
+  "include": [ 		"./extensions/**/*", 		"../../*/src/**/*.d.ts", 		"../test/suite/regressions/8261-subagent-project-trust.test.ts", 		"../test/subagent-extension.test.ts" 	], 	"exclude": [ 		"**/node_modules/**", 		"./extensions/gondolin/**" 	]
   ```
 
 核验：`v1.10.0`
@@ -2563,12 +2615,12 @@ issue 量超过维护者能实时负责的量，是自动关闭的政策理由
 
 ### E213
 
-证据：settings:44
+packages/coding-agent/docs/settings.md 明确内置扩展将 codemode 与 tool_search 注册为默认 inactive，需通过 defaultTools / --tools 启用
 
-- [`packages/coding-agent/docs/settings.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/settings.md) — text: `| `codemode.inlineBudget` | number | `0` | Estimated tokens (characters / 4) the `codemode` prompt section may spend on `，提示行 47
+- [`packages/coding-agent/docs/settings.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/settings.md) — text: `Available built-in tools are `read`, `bash`, `powershell`, `edit`, `write`, `grep`, `find`, and `ls`. `defaultTools` can also name `codemode` and `tool_search`, which built-in extensions register inactive, and other extension tools registered inactive.`，提示行 49
 
   ```text
-  | `codemode.inlineBudget` | number | `0` | Estimated tokens (characters / 4) the `codemode` prompt section may spend on tool declarations. Tools that do not fit are named, or only their namespace is listed, and scripts look up their APIs with `api()`. |
+  Available built-in tools are `read`, `bash`, `powershell`, `edit`, `write`, `grep`, `find`, and `ls`. `defaultTools` can also name `codemode` and `tool_search`, which built-in extensions register inactive, and other extension tools registered inactive.
   ```
 
 核验：`v1.10.0`

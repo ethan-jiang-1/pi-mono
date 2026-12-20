@@ -8,9 +8,9 @@ AGENTS.md 是 pi（以及其他 harness）最重要的指令文件。但"写 AGE
 
 ### 原则一：只放"不写会错"的，不放"写了更好"的
 
-这是 pi-mono 项目根 `AGENTS.md` 和社区共识（`_faq_on_digested/07/06_field_usage.md` C10 的 HN 讨论）共同验证的。
+这是 pi-mono 项目根 `AGENTS.md` 和社区共识（`_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md` C10 的 HN 讨论）共同验证的。
 
-项目根部 `AGENTS.md`（`/Users/bowhead/pi-mono/AGENTS.md`）的内容分布：
+项目根部 `AGENTS.md`（仓库根 [AGENTS.md](../../AGENTS.md)，162 行、15 个小节）的内容分布：
 
 | 内容 | 类别 | 为什么放 | 如果不放会怎样 |
 |------|------|---------|--------------|
@@ -25,7 +25,7 @@ AGENTS.md 是 pi（以及其他 harness）最重要的指令文件。但"写 AGE
 ### 原则二：长度纪律——200 行是硬上限，推荐 < 50 行
 
 **证据**：
-- CC 官方定量：CLAUDE.md > 200 行被模型整体忽略（`_faq_on_digested/07/07_cross_harness.md` #4）
+- CC 官方定量：CLAUDE.md > 200 行被模型整体忽略（`_faq_on_digested/07_pi_usage_scenarios/07_cross_harness.md` #4）
 - Codex 官方定量：AGENTS.md 合并上限 32 KiB，超了尾部静默丢失（同上）
 
 **所以**：
@@ -44,7 +44,7 @@ AGENTS.md 是 pi（以及其他 harness）最重要的指令文件。但"写 AGE
 | 项目 | `<root>/AGENTS.md` | 这个项目的常识（构建命令、风格、仓库礼仪） | 构建命令、测试命令、特殊的 git 规则 |
 | 目录 | `AGENTS.override.md` | 覆盖项目层（用于子项目有不同规则时） | monorepo 子包的特殊约束 |
 
-**覆盖规则**：`AGENTS.override.md` 在候选表里排第一（`resource-loader.ts` L71-72 的候选表：`AGENTS.override.md / AGENTS.md / CLAUDE.md`）。离被改文件最近的 wins（`_faq_on_digested/07/07_cross_harness.md` #5）。
+**覆盖规则**：`AGENTS.override.md` 在同目录候选表里排第一（`packages/coding-agent/src/core/resource-loader.ts` 中 `loadContextFileFromDir` 候选顺序：`AGENTS.override.md` → `AGENTS.md` → `AGENTS.MD` → `CLAUDE.md` → `CLAUDE.MD`）。同目录 `AGENTS.override.md` 只覆盖该目录的 `AGENTS.md`/`CLAUDE.md`，不屏蔽全局层或其他祖先目录；离被改文件最近的目录内容靠后注入。
 
 ## 帮你看清现在 AGENTS.md 哪些能删
 
@@ -56,7 +56,7 @@ AGENTS.md 是 pi（以及其他 harness）最重要的指令文件。但"写 AGE
 
 ## 跨 harness 兼容（附加价值）
 
-AGENTS.md 现在是跨 harness 标准（`_faq_on_digested/07/07_cross_harness.md` #5）：
+AGENTS.md 现在是跨 harness 标准（`_faq_on_digested/07_pi_usage_scenarios/07_cross_harness.md` #5）：
 
 > agents.md 标准被 Codex/Jules/Cursor/Devin/Opend/Zed/Gemini CLI/Copilot/Amp/Windsurf 采纳，**Claude Code 现在也官方读取 AGENTS.md**。
 
@@ -66,8 +66,8 @@ AGENTS.md 现在是跨 harness 标准（`_faq_on_digested/07/07_cross_harness.md
 
 - 本仓库根 `AGENTS.md`（实际案例）
 - `harness/04-Self-Description/4.4_context_layers.md`（上下文分层机制）
-- `_faq_on_digested/07/07_cross_harness.md` #5（跨 harness 标准）
-- `_faq_on_digested/07/06_field_usage.md` C10（"DX beats AGENTS.md" 的社区共识）
+- `_faq_on_digested/07_pi_usage_scenarios/07_cross_harness.md` #5（跨 harness 标准）
+- `_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md` C10（"DX beats AGENTS.md" 的社区共识）
 
 ## 最小例证
 

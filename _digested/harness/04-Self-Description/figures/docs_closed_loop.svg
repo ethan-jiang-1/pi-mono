@@ -10,8 +10,8 @@
   <!-- loop: 4 nodes -->
   <rect x="30" y="100" width="150" height="70" rx="11" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.8"/>
   <text x="44" y="124" font-size="11.5" font-weight="700" fill="#115e59">① docs/ + examples/</text>
-  <text x="44" y="142" font-size="10.5" fill="#134e4a">30+ 篇 docs</text>
-  <text x="44" y="156" font-size="10.5" fill="#134e4a">70+ 可运行扩展</text>
+  <text x="44" y="142" font-size="10.5" fill="#134e4a">43 篇 docs</text>
+  <text x="44" y="156" font-size="10.5" fill="#134e4a">78 个示例扩展</text>
 
   <line x1="180" y1="135" x2="232" y2="135" stroke="#0f766e" stroke-width="1.6" marker-end="url(#arrow)"/>
 

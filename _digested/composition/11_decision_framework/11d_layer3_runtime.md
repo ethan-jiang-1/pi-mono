@@ -13,7 +13,7 @@
 | 装第三方包 | 你已经有明确需求 + 社区有成熟实现 | token 成本 + 包信任（执行第三方代码） |
 | 自己写 extension | 场景太定制、没有现成包 | 50-200 行 TS，维护责任 |
 
-**社区共识的优先级**（来自 `_faq_on_digested/07/06_field_usage.md` C4 和 C10）：
+**社区共识的优先级**（来自 `_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md` C4 和 C10）：
 
 > **自扩展 > 装包 > 自己写**
 >
@@ -41,10 +41,10 @@
 
 ## 锚点
 
-- `10_extension_overview.md`（七条轴总览）
-- `10a-h` 各篇（每条轴的细节）
-- `_faq_on_digested/07/05_package_ecosystem.md`（头部包的 token 价参考）
-- `_faq_on_digested/07/06_field_usage.md` C8（pi-kit 的 cherry-pick 做法）
+- [`10_extension_axes/README.md`](../10_extension_axes/README.md)（八条轴总览）
+- `10_extension_axes/10a–10i` 各篇（每条轴的细节）
+- `_faq_on_digested/07_pi_usage_scenarios/05_package_ecosystem.md`（头部包的 token 价参考）
+- `_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md` C8（pi-kit 的 cherry-pick 做法）
 
 ## 最小例证
 

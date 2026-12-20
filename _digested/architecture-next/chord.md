@@ -1,80 +1,116 @@
 # chord：应用组合运行时（v2，唯一运行时）
 
-> **v1.5.1 起本页只有一个主角**：`@earendil-works/chord` 的根 export 就是 **chord v2**。v1（cell/cluster/connection 那套 API）在同一 release 内两步走——先整体移到 `@earendil-works/chord/old`，随即连 `src/old`/`test/old`/`docs/old` 一起删除；仍跑 v1 的 app 只能 pin `@earendil-works/chord@1.5.0`（npm 上 v1 的最后一版）。**没有迁移路径**。
+> `@earendil-works/chord`（`packages/chord/`）是跨进程应用组合运行时，根导出即 **Chord v2**（唯一现役运行时；v1 已整体删除且无迁移路径，演进记录见文末「版本史」）。
 >
-> 因此：旧版本页写的"现役 v1"（协议 4、placement `hostNamed`/`hostFamily`、async get、cell/linger、`PROTOCOL_VERSION = 4`）描述的是**已删除的代码**，全部作废；chord-v2.md（已删除）的"双运行时并存"分界同样作废，其"三份文档并读"与模块地图已并入本页。变更史：[_change_log/0012](../_change_log/0012-v1.5.0-to-v1.5.1.md)（v2 转正 + slices 9–13）、[0014](../_change_log/0014-v1.5.2-to-v1.6.0.md)（slice 14：named queries/admission）、[0015](../_change_log/0015-v1.6.0-to-v1.6.1.md)（tagged-union 扫荡）、[0016](../_change_log/0016-v1.6.1-to-v1.7.0.md)（slice 15：grantable/flags，协议 v2）、[0017](../_change_log/0017-v1.7.0-to-v1.8.0.md)（ticks/协议 v4、cached tables、ordered members、`defineDocument`）。
->
-> **本基线（v1.10.0）相对 v1.8.0 的三轮变化**（详见 [_change_log/0018–0020](../_change_log/0018-v1.8.0-to-v1.9.0.md)）：
->
-> - **v1.9.0**：插件改为**仓库里的文件夹**——根 `package.json` 的 `chord.plugins` 列出插件，插件按它在根里的路径命名（`notes`、`acme-suite/polls`），不再有 per-plugin `package.json`；`installPlugin(source, root, kinds, context, options?)` 的 kinds 变必填；构建会复制插件根里被相对路径 import 的文件并记录；受限名（host kinds、object types、tables、documents、jobs、registries、messages namespaces）只允许 `[a-z0-9@/._-]`。**link 协议到 5**（v4 host 在 `hello` 被拒）。引用消失后保留最后状态供同步读。store 类型加**品牌**（`Brand<B, N>`、`str<T>()`/`int<T>()`/`num<T>()`）。worker 的 `runs` 从 digest 集合变成 `{ digest, dir }`。`clearStaleLock` 删除；`processLock` 在 AIX/SunOS 抛错。新增 `BuildMemo`、facet 的 `tops`/`links`、hold 的 `follow` 集、`processLockState`。
-> - **v1.9.1**：页面 base bundle 改 **ES module**（`pageScripts` 写 `<script type="module">`，`PageAssets` 增 `preload`；动态 `import(x)` 与解析失败的字面 `import()` 变成构建错误）；新增 lazy page modules（`/_chord/web/lazy/`）。
-> - **v1.10.0**：构建**拒绝 host package 的另一路径**（`react-dom/client` 之于 `react-dom`），因为打包后是第二份副本、自带 React context；新增 `AppApi.files`（应用 API 发布的文件）。
->
-> **依赖关系（硬事实）**：chord 依赖 **`@earendil-works/pi-schema` + `@earendil-works/pi-telemetry`**（均 pin `1.10.0`）；**optional peer** 三个——`esbuild ^0.28.2`（`/plugins`、`/surfaces`、`/workers`）、`ws ^8.21.0`（`/http`、`/tui/launcher`）、`react ^19.3.0`（`/react`），只在对应子路径按需 import（`/app` 用到除 react 外全部）。peer 从精确版本改 ranges 是 1.6.0 的修复（#12008）。消费者五个：`packages/durable`、`packages/env`、`apps/p2`、`apps/p3`、`apps/p4`（均 pin `1.8.0`）；**`packages/coding-agent` 不依赖 chord**。
+> **依赖与消费边界（硬事实）**：`packages/chord/test/boundary.test.ts` 将包依赖锁死为仅 **`@earendil-works/pi-schema`** 与 **`@earendil-works/pi-telemetry`**（均与包同版本锁步 pin），禁止依赖其它 `@earendil-works/pi-*` 包或越界相对导入；optional peer dependencies 三个——`esbuild ^0.28.2`（`/plugins`、`/surfaces`、`/workers`）、`ws ^8.21.0`（`/http`、`/tui/launcher`）、`react ^19.3.0`（`/react`），仅在对应子路径按需导入（`/app` 用到除 `react` 外全部）。Workspace 消费者精确 **4 个**：`packages/durable`、`packages/env`、`apps/p2`、`apps/p4`（均 pin 当前锁步版本）；**`packages/coding-agent` 不依赖 chord**。源码规模已达 **370 个 `.ts` / 约 87.3k LOC**（超过 `packages/coding-agent` 的 270 个 `.ts` / 约 81.1k LOC）。
 
 ## 它解决什么问题
 
-应用由若干 **objects** 组成，object 活在多个进程里（server、workers、浏览器 tab），并且在其插件被 **reload** 时持续运行。chord 负责"对象怎么被找到、状态怎么同步、代码怎么热替换、谁能调用"，不负责 UI、业务与持久化。
+应用由若干 **objects** 组成，object 分布在多个进程中（server、workers、浏览器 tab、沙箱终端），并在其插件被 **reload** 时持续运行。Chord 负责「对象如何定位与存活、状态如何同步与持久化、代码如何按 host 热替换、谁有权调用哪些能力」，不承担 UI、具体业务与 LLM 编排。
 
-## 核心模型（权威文本：`docs/design.md`，5,022 行，31 章）
+## 核心对象模型与契约（`packages/chord/docs/design.md`）
 
-- **object type = contract**：名字、选择实例的 params、宿主 host、成员（state 与 methods）、版本；契约是运行期 JSON Schema 值，用 `@earendil-works/pi-schema` 的 builders 写（§5）。
-- **facet**：插件对一个 host 的声明——它 serve 哪些类型、对 registries 贡献什么。factory 只声明，Chord 负责激活（§16）。
-- **reference**：所有人拿到的都是 reference 而非对象；`get` resolve 后即 live 且已 hydrate，本地与跨 link 同形，并维持对象存活（§7）。1.7.0 起 `self.follow(over, attach)` 让成员跟随一个会变化的源：源被替换时只换一次、不失败，源失败报 `follow_failed`。
-- **documents**（§9；基线 v1.8.0 起声明函数是 `defineDocument`，原 `defineState`/`StateDefinition` 已改名，读取是 `self.document(definition)`；契约上的 `state` 成员名、`ref.state`、job 的 `ctx.state` 都**没改名**）／**derives**（§12）／**natives**（§13）／**routines**（§14）／**jobs**（§15，可持久化、活得比发起它的调用久）／**registries**（§17）。
-- **principal**：每个调用都有；link 盖章、应用定型，对象按 principal key 分实例保存（§4）。chord 不发明 principal，由应用注入。
-- **reload/rollout**（§21）：插件代码在运行中的 app 里换装，**按 host 逐个 rollout**。1.5.1 起语义是"reload 重启变更插件的每个活对象"（旧的纯 in-place swap 已删）：旧 work 在旧 attempt 上跑完（有 `reloadDrainTimeout`，默认 5 s，超时切 `released` 并报 `drain_timeout`），新调用在新代码上等；`RolloutHost` 在 1.6.1 是 tagged union（`{ kind: "reloaded"|"stopped"|"failed", ... }`）。
-- **admission**（slice 14，1.6.0）：contract 可声明 `admission: schema`；`host.serve`/`host.route`/`createWorkers` 的 `admit(params, principal, self)` 在解析/转发**之前**做每 principal+address 一次的决定——被拒的 caller 不会启动 worker（拒绝为 `forbidden`）。1.7.0 起拒绝可带给人看的信息：`deny(reason, message?)` 把 `MessageData` 放进 `forbidden` 的 `details.message`。
+- **Contracts（§5）**：用 `local`、`remote`、`method`、`event`、`queries`、`ordered`、`cached` 声明对象类型——含名称、定位实例的 `params`、宿主 host kind、成员集合与版本号。契约是运行期 JSON Schema 值，构建器来自 `@earendil-works/pi-schema`。受限名称（host kinds、object types、tables、documents、jobs、registries、messages namespaces、store owners）仅允许 `[a-z0-9@/._-]`，禁用 `~` 以便应用将 `~` 用作分隔符。`schemaFingerprint(schema, name)` 导出规范化形状指纹，供应用为外部存储的结构做版本比对。
+- **类型品牌（Brands）**：`Brand<B, N>` 与泛型重载 `str<T>()`、`int<T>()`、`num<T>()`（`StringSchema<T>`、`IntegerSchema<T>`、`NumberSchema<T>`）仅在类型层区分不同 ID，不改变底层 JSON Schema、规范化形式或指纹，支持子品牌叠加与外部品牌接入。表主键（`KeyOf`、`tx.get`/`update`/`delete`、缓存查键）与查询条件（`eq`/`ne`/`lt`/`lte`/`gt`/`gte`/`inArray`）仅从列类型推导（`NoInfer`），混用品牌或传入宽化类型直接触发编译错误；`replacePrefix<T>` 保留列的品牌类型。
+- **Facets（§16）**：插件通过 `defineFacet` 声明在单个 host 上 serve 哪些对象类型、向哪些 registries 贡献条目。工厂只做声明，由 Chord 统一激活与治理生命周期。
+- **References 与按需跟随（§7）**：所有调用方拿到的都是 reference 而非对象本体；`host.get` / `host.hold` resolve 后即 live 且已 hydrate，本地与跨 link 形态一致并维系对象存活。
+  - `self.follow(over, attach)` 让成员跟随可变输入源（源失败报 `follow_failed`）。
+  - **`listOf(Row)` 与 `whileFollowed(schema)`** 声明按需跟随的 state 成员：仅在存在跟随者（watch、`self.on`、声明了该成员的 hold、被跟随的 derive）时才运行底层读；无跟随者时同步读抛 `not_ready` 且不阻塞 hydrate。普通 state 成员禁止直接或间接读取列表与跟随成员（staging 阶段即拒）。
+  - **`HoldOptions` 与 `followMembers`**：`host.hold(Type, params, context, { follow })` 与 `host.get` 允许持有者在置入前声明要跟随的成员列表（`FollowedName<C>` 数组或 `"all"`），provider 在普通路径下等待这些成员产出首个结果后再发送首个 `bound`，避免二次往返；`followMembers(ref, members | "all")` 为已持引用按需追加跟随租约（弱引用持有源）。
+  - **离开后保留最后状态**：引用被拒（`failed { denied }`）或结束（released、object ended、revoked、`gone`、host closed）后，`ref.member.value`、`ref.granted`、最后授权的成员与 `at(key).value` 仍同步返回离开前的最后值（从未有值则抛结束错误，自身失败的成员抛其自身错误）；方法调用、`watch`、`on`、`followMembers` 仍拒绝。denial 不清除消费者副本也不清空 `granted`，下次重新 allow 时绑定新值与新授权；对已结束依赖的 derive 在其最后值上计算。
+- **Documents / Derives / Natives / Routines / Jobs / Registries**：
+  - **Documents（§9）**：以 `defineDocument`（`DocumentDefinition`）声明、工厂内用 `self.document(definition)` 读取，经事务写入并落入 Chord store（契约的 `state` 成员名、`ref.state` 与 job 的 `ctx.state` 沿用 `state` 命名）。
+  - **Derives（§12）**（`constant`、`mapShared`）、**Natives（§13）**（`self.open`）、**Routines（§14）**（`self.routines`）、**Jobs（§15）**（`defineJob` / `self.job`，持久化、活得比发起调用更久）、**Registries（§17）**（`defineRegistry`）。
+- **Principals、Admission 与 Ticks 授权（§4）**：
+  - 每个调用携带 principal（link 盖章、应用定型），对象按 `FacetHost.principalKey(principal, context)` 分实例保存；语言与主题偏好（`LocaleChoice`、`ThemeChoice`、`preferenceFacet`）同样以 principal key 存储；`renderMessage(message, language)` 经 `TranslationIndex.own` 按命名空间声明渲染任意插件消息。
+  - **Admission**：remote contract 可声明 `admission` schema；`host.serve`、`host.route` 与 `createWorkers` 的 `admit(params, principal, self)` 在解析或转发前做每 principal + address 裁决（被拒调用不拉起 worker）；`deny(reason, message?)` 将 `MessageData` 写入 `forbidden` 错误的 `details.message`。路由支持 `RouteHandle.suspend` / `recover` 及 `resolve` 结果的 `refused()` 回调，阻止挂起地址上的迟到链接接管流量。
+  - **Ticks**：remote contract 通过 `ticks` 声明细粒度授权位，取代旧式成员级开关与标志位：`remote(name, { ..., ticks: { write: { label?, gives: ["add", "edit"] }, export: {} } })`。每个 tick 可授予成员或其它 tick（Chord 计算传递闭包并拒绝环），或不授成员作为独立能力标记；被任一 tick 授予的成员仅在授予该 tick 时对调用方存在。`allow({ granted })` 仅接收 tick 名称，`admitted.granted` 与 `ref.granted` 暴露已授 tick 及其授予成员。`evolve` 提供 `addTick`、`removeTick`、`renameTick`、`changeTick`、`splitTick`，配套 `CurrentTicks<C>`、`tickMapping(contract, fromVersion)` 与 `ticksOf(contract)` 支撑跨版本映射。
+- **Link 协议 v5 与错误体系（`packages/chord/src/data/errors.ts`）**：
+  - **`PROTOCOL_VERSION = 5`**（不同版本 host 在 `hello` 阶段即被拒绝）。
+  - **首个 `bound` 越窗与 `hold.rebind`**：一个 hold 的首次 `bound` 绕过流控窗口，在对象就绪的 turn 末尾合并同一 origin 的首批绑定一次发出（位于等待中的 `state` 之后），消除页面打开多波 hold 时的逐波 `ack` 往返；其余消息（提交 `state`、reload/失败/重准入引起的重绑、后续跟随成员行）仍受流控窗口（未确认数 < 2）约束。relay 对已经向下游转发过首个 `bound`（即使为空）的 hold 发起上游重持时标记 `hold.rebind: true`，provider 按重绑受窗下发；relay 将过滤为空的 `bound` / `state` 以空帧转发，保持上游 FIFO 信用一致。
+  - **错误模型**：`ChordError` 由 `CHORD_ERROR_REASONS` 强制校验 `code` 与 `reason` 配对（`invalid` 必填 `args | params | member | host_address | reentrant | read_after_bulk | cycle`，其余 code 为 `contract_mismatch`、`forbidden`、`gone`、`not_ready`、`released`、`too_large`、`unavailable`、`aborted`）；插件自定义业务错误通过 `PluginError` 跨 link 传递 `code` / `message` / `details`（堆栈与 `cause` 均不跨 link）。
+- **Reload / Rollout（§21）**：按 host 逐个 rollout，重启受影响插件的活对象；旧工作在旧 attempt 上排空（`reloadDrainTimeout` 默认 5 s，超时切 `released` 并报 `drain_timeout`），新调用排队等待新代码；`RolloutHost` 为 tagged union（`{ kind: "reloaded" | "stopped" | "failed", ... }`）；被移除方法的兼容替换器 `call(args, ctx, current)` 可读取当前版本成员。
 
-## 能力面（slice 9–15 + ERNDL 线，1.5.1–1.8.0 落地；v1.9.0–v1.10.0 的变化见页首）
+## Store、查询、Cached Tables 与 Ordered Members
 
-| 面 | 内容 | 入口 |
-|---|---|---|
-| telemetry | `CHORD_TELEMETRY_SCHEMA`、host adapter、`chord.call`/`chord.method`/`chord.commit` 等 span 面；page/worker 在内存记录、批量上送 server 的 `ingest`（页面批次严格校验、上限 1,200 spans/分钟、盖 `chord.host: browser`）；SQLite store 微秒时间戳（store v2 就地迁移） | `./telemetry-sqlite`、`./telemetry-sqlite/node`、`./telemetry-ingest` |
-| HTTP | Web 标准 fetch handler、默认拒绝（无 principal 且非 `public: true` → 401）、CSP nonce、签 cookies、links endpoint 心跳 | `./http` |
-| workers | 按 host kind 地址 fork worker，按需启动/空闲停止；base 用 esbuild 打进私有临时目录再 fork（源码中途编辑不影响已起的 worker）；1.6.0 起要求 `store` | `./workers`、`./workers/child` |
-| plugins | esbuild 构建 + `vm.Script` 求值 + mapStack + 按 host 成批 rollout；版本化 API import 检查、`<name>.<kind>.<ext>` 文件、git/npm `installPlugin`、`testPlugin`；1.7.0 起 `Plugins.apply(steps, context)` 串行化 apply（上一次结束才开始下一次） | `./plugins`、`./plugins/runtime` |
-| app kit | `startServer`（数据目录布局、sessions、owner link/token/设备配对、0700/0600、`Files`、`exportData`/`importData`）、`startWorker`、可选 facet `defineUsers`/`inviteFacet`/`ephemeralLoginFacet`（§25） | `./app`、`./app/files` |
-| surfaces | `webSurface`/`tuiSurface`（内容哈希 base bundle + 插件 facet 自注册脚本）；`startPage` 连接循环与插件就地换装；`startTerminal` 在**沙箱子进程**跑 app 的终端代码（Node permission model，无 fs/网络/SQLite；`requireSandboxNode`）；主题与 i18n 的 client 侧 | `./surfaces`、`./web`、`./react`、`./tui`、`./tui/launcher` |
-| 查询 | live queries（`self.query`，commit 步内重跑、只发 diff，按索引跳过不可能受影响的 read）；named queries（slice 14：contract 声明 `queries()`，owner 用 `self.queries` 实现）；`self.list`（固定书签分页、`more` 增量）；column sets（跨插件 `exists`/join） | 根 export（store 面） |
-| sync（experimental） | store outbox → remote slots：`uploadSession`/`pullSession`/`foldSession`/`FlushScheduler`；`diverged`/`behind`/`remote_empty`（1.6.1 起 writer epochs 已删除）；1.7.0 加 `flushFile`，1.8.0 加 `flushDir` 且 `FileSystemSyncRemote` 不再自建缺失的 root（报 `not_found`） | `./sync` |
-| 授权（slice 15 → ticks） | 1.7.0 的 `grantable(member)`/`flags` 在 1.8.0 被 **ticks** 取代：`remote(name, { …, ticks: { write: { label?, gives: ["add", "edit"] }, export: {} } })`，`allow({ granted })` 只收 tick 名；`evolve` 的 `addTick`/`removeTick`/`renameTick`/`changeTick`/`splitTick`；`CurrentTicks`/`tickMapping`/`ticksOf`。link 协议 1.6.1=1 → 1.7.0=2（grantable）→ 1.8.0=4（同轮先到 3 的 follows，再被 ticks 推到 4），旧 host 在 `hello` 即被拒 | 根 export |
-| cached tables | `self.cache(table, { columns?, indexes?, ordered?, where?, map?, schema?, intern? })` 在 owner factory 里把行留在内存，每次 adopted commit 后同步、同步读；`tx.check((read) => …)` 在提交步前读缓存；`cached(cachedFacts({...}))` 成员；`cache.subscribe` 与 `self.subscribeCommit`；`cache.rows()` | 根 export |
-| ordered members | `ordered(Row, { key, order?, direction? })` 声明 `local` 契约里的有序行；`self.ordered` 三种形态（固定源 / 可写源 / `{ project }` 的可写源）；list 按窗口读，`WholeList<T>` 是整表读取 | 根 export |
-| facade | `local` 对象的 `queries` 成员再暴露一个 reference 的 named queries（子集、同参数 schema、跨 owner/facade 的重启） | 根 export |
-| base changes / apply | `Plugins.changedBase(context)` 给出与运行中 base 不同的文件；`applyChanges` 返回 `AppliedChanges`（含 `restartNeeded`）；`PluginsState.base` 是文件列表；`WebScripts`/`TuiScripts` v2 的 `scripts: { kind: "building" } \| { kind: "built", set }` | `./plugins`、`./app`、`./surfaces` |
-
-**1.8.0 的增量怎么读**：这批不是新协议，而是把"内存里的读"做成可声明的东西——`self.cache(table, …)` 把表行留在 owner 进程、每次 adopted commit 后同步，`tx.check` 在提交步里读它，`cache.subscribe`/`self.subscribeCommit` 给变更流，`rows()` 给全量遍历；`ordered(Row, …)`/`self.ordered` 声明有序源，list 按窗口读，`WholeList<T>` 是"不带 options 的 `self.list`"的整表结果；`schemaFingerprint` 让应用为自己在 Chord 之外存的形状拿同一份指纹（文档里保存的就是它）；`PluginsState.base`/`Plugins.changedBase` 把"哪些 base 文件变了"从布尔变成有序文件列表。除 `PluginsState`/`Plugins.changedBase` 在 `./plugins` 外，其余都从根 export 可用；没有新增子路径。
-
-## 入口点（26 条内容 exports + `./package.json` 指针，全部核验自 `package.json`）
-
-分组（运行位置见 `README.md` 的表）：**双端** `.`（contracts/errors/hosts/facets/documents/derives/natives/jobs/links/registries/store/client 共享面）、`./context`、`./delta`、`./json`、`./watch`、`./output`、`./sync`、`./sqlite`、`./telemetry-sqlite`、`./telemetry-ingest`；**存储适配** `./sqlite/node`、`./sqlite/cloudflare`、`./telemetry-sqlite/node`；**Node 侧** `./http`、`./workers`、`./compression`、`./workers/child`、`./plugins`、`./plugins/runtime`、`./app`、`./app/files`、`./surfaces`、`./tui/launcher`；**客户端** `./web`、`./react`、`./tui`。
-
-## 三份文档并读（不要只读 design.md）
-
-| 文件 | 行数 | 回答什么 |
-|---|---|---|
-| `docs/design.md` | 5,022（31 章） | **是什么**：§3 hosts/links、§6 objects、§9 documents、§10 store、§21 reload、§23 optional components、§29 telemetry、§30 cost model |
-| `docs/decisions.md` | 4,793（33 章） | **为什么不是另一种做法**：被否掉的方案与理由 |
-| `docs/slices.md` | 711（slice 1–15 + ticks/ERNDL 线） | **怎么分步建** + 每个 slice 的 Carry-over（AGENTS.md 规定 carry-over 必须随同一 change 落地） |
-
-另有 `docs/plugin-authoring.md`（插件作者指南）与 17 个专题目录（`admission/`、`http-workers/`、`guide-plugins-hosts/`、`store/`、`tutorial/`、`i18n/` 等），共 49 篇 md（含各 slice 规格）。可运行示例：`test/examples/` 递归 **258 个 `.ts`**（顶层 29 个示例目录 / 65 个文件；durable `test/examples/` 同格式）。
-
-## 与 v1 的断裂（读旧材料时的对照表）
-
-| 旧（v1，已删除） | 现（v2） |
+| 机制 | 核心接口与行为 |
 |---|---|
-| `@earendil-works/chord` 根 export = v1；`./next` = v2 | 根 export = v2；`./next` 导出**不存在** |
-| v1 的 placement `hostNamed`/`hostFamily`、`GetOptions.at` | v2 的 host 归属在 contract 上声明（design §3/§5） |
-| v1 的 `PROTOCOL_VERSION = 4`、帧形状、window/pendingCap | v2 的 wire 在 design §22（v2 的 `PROTOCOL_VERSION` 也是 **4**，但含义不同：1.5.1=1、1.7.0=2、1.8.0=4（同轮中间态 3 是 follows）；数值撞车不是同一个协议） |
-| v1 的 cell/`linger`/`retire`/async `get` 语义 | v2 的 documents/state/references（§6–§9、§11） |
-| 模块 `src/next`（146 `.ts`）+ `src/next-node`（29） | `src/` 21 个模块 + 根部 7 个 `.ts`，共 **367** 个 `.ts`（`node/` 80：app 24、plugins 14、http 13、surfaces 11、workers 9、tui 7、根部 2） |
+| Store 与查询 | `openStore`、`defineTable`（索引支持非 `opt` `bool()` 列）、column sets（`defineColumns`/`exists`/`join`）；live queries（`self.query` + commit index 按等值桶跳过无关读）；named queries（`queries` 成员 + `self.queries`/`self.liveQuery`/`self.count`/`page`，支持 `local` facade 转暴露子集）；`self.list`（固定书签分页与无选项 `WholeList<T>` 整表读取）；`rows()` 列表分页与 CTE 区间边界 seek |
+| **Cached Tables** | `self.cache(table, { columns?, indexes?, ordered?, where?, map?, schema?, intern? })` 在 owner 进程内维护表行，每次 adopted commit 后由提交步自动同步（批量写先选键再单语句回读）。索引仅支持声明式 `byEq` / `byPrefix` 及有序索引（须镜像表索引；单行索引项存为紧凑 `OneRow`）。`map` 可转为紧凑记录（实现 `cached` 成员须配 `schema` 并通过 `FitsExactly` 校验）；`intern` 驻留指定 `str()` 列；`where` 仅保留活跃行（归档行离开内存）。`tx.check((read) => ...)` 在提交步写入前同步读缓存（叠加同组前置步骤 overlay，抛错拒提交且对象保持 live）；`cached(cachedFacts(...))` 跨同 host 对象暴露只读视图；`cache.subscribe`（按表）与 `self.subscribeCommit`（按对象整次提交聚合，通过 `commit.changes(cache)` 读取，无监听者零分配）；`cache.rows()` 零拷贝全量遍历 |
+| **Ordered Members** | `ordered(Row, { key, order?, direction? })` 在 `local` 契约声明内存全序行集；`self.ordered` 支持三种形态——固定源 `self.ordered(attach)`、按需投影 `self.ordered(attach, { project })`（仅投影窗口可见行、尾后首行及探针）、可变输入源 `self.ordered(over, attach, { project? })`（随 writable 输入重建并重置各列表窗口为首页）；配合 `sortedSplices(before, after, ordered)` 计算有序差分 |
+| **Sync（experimental）** | `./sync`：store outbox 经 `uploadSession` / `pullSession` / `foldSession` / `FlushScheduler` 同步到 remote slots；`SyncFileSystem` 要求实现 `flushDir(path, context)`；`FileSystemSyncRemote` 不自动创建缺失 root（直接报 `not_found`） |
 
-## 锚点
+## 插件布局、构建、Surfaces 与宿主栈
 
-- `packages/chord/package.json`：26 条内容 exports + `./package.json` 指针；deps `pi-schema` + `pi-telemetry`（pin 1.8.0）；optional peers `esbuild`/`ws`/`react`（ranges）
-- `packages/chord/CHANGELOG.md`：10 段（1.2.0–1.8.0；1.5.1 是"v2 转正 + v1 删除 + slices 9–13"集中版；1.7.0 是 slice 15，1.8.0 是 13 条 Breaking）
-- `packages/chord/README.md`：对象模型摘要 + 全部入口点表（写本页时的对照基准）
-- `packages/chord/docs/`：49 篇 md（design/decisions/slices/plugin-authoring + slice 规格）+ 17 个专题目录
-- 消费者：`packages/durable`、`packages/env`、`apps/p2`、`apps/p3`、`apps/p4`（pin 1.8.0）；`packages/coding-agent` **无** chord 依赖
-- 状态：包本身按 semver 记录；`/sync` 仍标注 experimental
+- **Folder Plugin Layout（`./plugins`、`./plugins/runtime`）**：
+  - 插件是仓库中的目录，由仓库根 `package.json` 的 `chord.plugins` 列出（或单插件仓库把 facet 文件置于顶层 / `src/`），不再有 per-plugin `package.json`。插件以它在 plugin root 下的相对路径命名（如 `notes`、`acme-suite/polls`、`@acme/polls`），不以包名命名；依赖取 facet 之上最近的 `package.json` 并按 install top 统一安装。
+  - `installPlugin(source, root, kinds, context, options?)` 要求显式传入 `kinds`；install 标记在每次发现时比对已装字节与 install top。构建会复制 plugin root 内相对路径导入的任意文件，记录 `tops`（依赖来源 install tops）、`links`（经过的符号链接）及无专用 loader 的输入文件（如 `.txt`），令文件编辑、依赖重装或符号链接变更均能触发精确重建。
+  - **严格 host-package 子路径约束与 `AppApi.files`**：构建拒绝插件或其依赖导入已声明 host package 的其它子路径（如 `react-dom` 为 host package 时拒绝 `react-dom/client`，`@base-ui/react/accordion` 旁拒绝 `@base-ui/react/menu`），避免打包出带独立 React context 与模块状态的第二份副本。`AppApi.files` 允许应用 API 发布文件：导入 API 版本下非模块子路径（如 `@acme/app/v3/notes`）时经 API 包 `exports` 解析并作为副本内联，纳入 `copied` 与 `inputs` 依赖追踪（遵守单版本与 host-kind 规则）。
+  - `Plugins.apply(steps, context)` 串行化应用变更并返回 `AppliedChanges`（含 `restartNeeded`）；`Plugins.changedBase(context)` 与 `PluginsState.base` 给出变更的 base 文件有序列表。
+- **Web / TUI Surfaces 与 ESM Base Bundle（`./surfaces`、`./web`、`./react`、`./tui`、`./tui/launcher`）**：
+  - 页面 base bundle 采用 **ES module**：`pageScripts` 输出 `<script type="module">`（排在延迟执行的插件脚本之后），`PageAssets.preload` 输出共享 chunk 的 `<link rel="modulepreload">`；页面 base 及其依赖中的全动态 `import(x)` 与无法解析的字面 `import()` 均视为构建错误。
+  - **Lazy page modules**：页面 base 中的字面 `import("...")` 拆分为内容哈希的独立 chunk，挂载于 `/_chord/web/lazy/` 永久缓存按需加载，与主脚本共享单一模块图（单一 React 实例）；插件自身不允许 `import()`，终端 base 将其内联。
+  - `WebScripts` 与 `TuiScripts`（v2）的状态为 `{ kind: "building" } | { kind: "built", set }`；`webSurface` / `tuiSurface` 接收 `context` 与 `close()`；`BuildMemo` 为测试 harness 在单进程内缓存页面 base 构建并在退出前以 `changedInputs()` 校验输入未被修改。
+  - `startPage` 负责浏览器连接循环与插件就地换装；`startTerminal` 在 Node permission model 沙箱子进程运行终端代码（无 fs/网络/SQLite，`requireSandboxNode`）。
+- **HTTP、Workers、App Kit 与 Telemetry**：
+  - **HTTP（`./http`）**：Web 标准 `fetch` handler、默认拒绝（无 principal 且非 `public: true` 返回 401）、CSP nonce、签名 cookie、links 心跳。
+  - **Workers（`./workers`、`./workers/child`）**：按 host kind 地址按需 fork / 空闲停止，esbuild 将 base 打包至私有临时目录再启动。`PluginRuntime.runs(host)`、`Runs` 与 `StartSet.scripts` 按 `{ digest, dir }`（`LoadedScript`）记录运行脚本，同一 digest 从另一目录加载时在 Node host 上重评以更新 `pluginFile` 目录绑定。`processLock`（macOS/BSD 使用内核托管的目录 flock，AIX/SunOS 抛错）与 `processLockState(name, ctx)` 提供进程锁查询。
+  - **App Kit（`./app`、`./app/files`）**：`startServer` / `startWorker`、数据目录权限（0700/0600）、sessions、owner link/token、设备配对、`Files`、`exportData`/`importData` 及可选认证 facet（`defineUsers`、`inviteFacet`、`ephemeralLoginFacet`）。
+  - **Telemetry（`./telemetry-sqlite`、`./telemetry-sqlite/node`、`./telemetry-ingest`）**：`CHORD_TELEMETRY_SCHEMA`、`chord.call`/`chord.method`/`chord.commit` 等 span 面；页面与 worker 在内存缓冲并批量上送 server `ingest`（上限 1,200 spans/分钟、盖 `chord.host: browser`），落地便携 SQLite `TelemetryStore`。
+
+## 入口点（全部 26 条内容 subpath exports + `./package.json`）
+
+全部核验自 `packages/chord/package.json`：
+
+| 分层 | Subpath Exports | 职责摘要 | 运行位置 |
+|---|---|---|---|
+| 核心共享与原语（6） | `.`、`./context`、`./delta`、`./json`、`./watch`、`./output` | 契约/对象/hosts/facets/documents/derives/jobs/links/registries/store/surfaces 共享面；显式取消与 telemetry `Context`；JSON 事务 delta；JSON 工具；`Watch`/`NativeWatch`；有界输出缓冲与自适应 `Progress` | Node 与浏览器 |
+| SQLite 与 Telemetry 存储（6） | `./sqlite`、`./sqlite/node`、`./sqlite/cloudflare`、`./telemetry-sqlite`、`./telemetry-sqlite/node`、`./telemetry-ingest` | 便携 `SqliteDatabase` / 迁移 runner / `BOUND_LIMIT`；Node 与 Cloudflare DO SQLite 适配器；SQLite `TelemetryStore` 与批量遥测接收 | 通用 / Node / Cloudflare DO |
+| Node 宿主、插件与压缩（9） | `./http`、`./compression`、`./workers`、`./workers/child`、`./plugins`、`./plugins/runtime`、`./app`、`./app/files`、`./surfaces` | HTTP `fetch` 与 links 端点；同步 deflate 压缩（>16 KiB）；worker 编排与无 esbuild 子进程入口；插件构建/watcher/rollout 与无 esbuild 运行时；App Kit 与文件服务；web/TUI 服务端构建与 `BuildMemo` | Node |
+| 客户端与沙箱终端（4） | `./web`、`./react`、`./tui`、`./tui/launcher` | 浏览器入口 `startPage` 与主题/语言跟随；React hooks（`HostProvider`/`useHold`/`useLive`/`useWatch` 等）；沙箱终端运行时；可信侧终端启动器 | 浏览器 / 沙箱 Node / Node |
+| 实验性同步（1） | `./sync` | Store outbox → remote slots 同步会话与 `FlushScheduler`（**experimental**） | Node 与浏览器 |
+
+另有元数据指针 `./package.json`。
+
+## 三份权威文档并读与锚点
+
+| 文件 | 规模 | 回答什么 |
+|---|---|---|
+| `packages/chord/docs/design.md` | 5,241 行（31 章） | **是什么**：§3 hosts/links、§5 contracts、§6 objects、§9 documents、§10 store、§21 reload、§22 wire、§25 app kit、§29 telemetry、§30 cost model |
+| `packages/chord/docs/decisions.md` | 5,115 行（42 个专题节） | **为什么不选其它方案**：被否掉的方案与决策依据 |
+| `packages/chord/docs/slices.md` | 831 行 | **怎么分步构建** + Carry-over 清单（`AGENTS.md` 规定 carry-over 必须随同一变更落地） |
+
+- `packages/chord/README.md`：对象模型摘要、全部入口点表与 `Context`/`telemetry-sqlite`/`delta`/`watch` 约定
+- `packages/chord/docs/`：共 49 篇 `.md`（含 `docs/plugin-authoring.md`、各 slice 规格）+ 17 个专题目录（`admission/`、`dependencies/`、`durable-observers/`、`events/`、`flow-control/`、`guide-plugins-hosts/`、`host-keyed/`、`http-workers/`、`i18n/`、`p3-features/`、`plugin-model/`、`plugin-primer/`、`shared-holds/`、`slice-7b/`、`store/`、`theming/`、`tutorial/`）
+- `packages/chord/src/`：21 个子目录 + 根部 7 个 `.ts`，共 370 个 `.ts`（约 87.3k LOC）；`src/node/` 82 个 `.ts`（`app` 24、`plugins` 15、`http` 13、`surfaces` 12、`workers` 9、`tui` 7、根部 `compression.ts` 与 `esbuild.ts`）
+- `packages/chord/test/examples/`：递归 262 个 `.ts`（顶层 98 个示例目录/文件，延续至编号 102）；`packages/chord/test/boundary.test.ts` 锁定依赖边界
+- `packages/chord/CHANGELOG.md`：13 段（自 `1.2.0` 起逐版本记录）；`/sync` 仍标注 experimental
+- 关联文档：[`schema.md`](./schema.md)（`@earendil-works/pi-schema`）、[`durable-and-storage.md`](./durable-and-storage.md)（`StoreStorage` 与共享 SQLite 驱动）、[`apps-p4.md`](./apps-p4.md)、[`apps-p2-legacy.md`](./apps-p2-legacy.md)
+
+## 版本史
+
+<!-- archive -->
+
+### 与已删除 v1 的断裂对照
+
+v1（cell/cluster/connection API）在 v1.5.1 先整体移到 `@earendil-works/chord/old`，随后连 `src/old`、`test/old`、`docs/old` 一并删除，无迁移路径（仍跑 v1 的应用只能 pin `@earendil-works/chord@1.5.0`）。
+
+| 旧（v1，已删除） | 现（v2，唯一运行时） |
+|---|---|
+| `@earendil-works/chord` 根 export = v1；`./next` = v2 | 根 export = v2；`./next` 导出不存在 |
+| placement `hostNamed`/`hostFamily`、`GetOptions.at` | host 归属直接在 contract 声明（design §3/§5） |
+| v1 `PROTOCOL_VERSION = 4`、帧形状、window/pendingCap | v2 wire 见 design §22；协议演进：1.5.1=1 → 1.7.0=2（grantable）→ 1.8.0=3（follows）→ 4（ticks）→ 1.9.0=**5**（`hold.rebind`） |
+| cell / `linger` / `retire` / async `get` | documents / state / references（§6–§9、§11） |
+| `src/next`（146 `.ts`）+ `src/next-node`（29） | `src/` 21 模块 + 根部 7 `.ts`，共 370 `.ts`（约 87.3k LOC） |
+
+### 关键版本演进（v1.5.1 → v1.10.0）
+
+- **v1.5.1**（[_change_log/0012](../_change_log/0012-v1.5.0-to-v1.5.1.md)）：Chord v2 转正、v1 整体删除；落地 slices 9–13（telemetry、HTTP、workers、plugins、app kit、surfaces）；reload 改为重启变更插件的活对象。
+- **v1.6.0–v1.6.1**（[_change_log/0014](../_change_log/0014-v1.5.2-to-v1.6.0.md)、[0015](../_change_log/0015-v1.6.0-to-v1.6.1.md)）：slice 14（named queries、lists、column sets、admission）；全 API tagged-union 扫荡；`/sync` 移除 writer epochs；optional peer 改为 ranges。
+- **v1.7.0**（[_change_log/0016](../_change_log/0016-v1.6.1-to-v1.7.0.md)）：slice 15（`grantable`/`flags`，协议 v2）、`deny(reason, message?)`、commit index、`self.follow(over, attach)`、`Plugins.apply` 串行化。
+- **v1.8.0**（[_change_log/0017](../_change_log/0017-v1.7.0-to-v1.8.0.md)）：13 条 Breaking——`defineDocument` 取代 `defineState`、`listOf`/`whileFollowed`（协议 v3）、ticks 取代 `grantable`/`flags`（协议 v4）、cached tables（`self.cache`、`tx.check`、`subscribeCommit`、`where`、`rows()`）、ordered in-memory members（`self.ordered` 三形态）、`WholeList<T>`、named queries facade、`PluginsState.base`/`changedBase`、`/sync` 强制 `flushDir` 且不自建 root。
+- **v1.9.0**（[_change_log/0018](../_change_log/0018-v1.8.0-to-v1.9.0.md)）：插件改为仓库目录（`chord.plugins`、按路径命名、无 per-plugin `package.json`、`installPlugin` 必填 `kinds`）；受限名禁用 `~`；link 协议升至 **v5**（`hold.rebind`、首个 `bound` 越窗）；引用离开保留最后状态；类型品牌（`Brand<B, N>`）；worker `runs` 改为 `{ digest, dir }`；删除 `clearStaleLock`、`processLock` 在 AIX/SunOS 抛错；新增 `BuildMemo`、`hold({ follow })`、`processLockState`；同轮 `apps/p3` 删除，消费者收敛为 4 个。
+- **v1.9.1**（[_change_log/0019](../_change_log/0019-v1.9.0-to-v1.9.1.md)）：页面 base bundle 改为 ES module（`<script type="module">`、`PageAssets.preload`），动态 `import(x)` 与未解析字面 `import()` 报错；新增 `/_chord/web/lazy/` 懒加载页面 chunk。
+- **v1.10.0**（[_change_log/0020](../_change_log/0020-v1.9.1-to-v1.10.0.md)）：构建拒绝 host package 的其它子路径；新增 `AppApi.files` 发布文件内联与依赖追踪。
+
+<!-- /archive -->

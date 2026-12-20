@@ -2,8 +2,6 @@
 
 Pi 把「可以改什么」集中定义在 `packages/coding-agent/docs/` 下：`extensions.md`、`skills.md`、`prompt-templates.md`、`themes.md`、`mcp.md`、`codemode.md`、`custom-provider.md`、`virtual-models.md`、`packages.md`。本页给出这张地图的全貌与资源类型判别。**除特别标注外均为运行时事实**——它们对所有 Pi 用户与扩展作者同等有效，与 pi-mono 自身的贡献制度无关。
 
-本页引用基线 tag 的文件版本；这些文件在基线之后仍有改动，见文末漂移注记。
-
 ## 首要判别：需要什么就用什么
 
 三种主要资源类型的判别写在各自文档首段：
@@ -26,7 +24,7 @@ Pi 把「可以改什么」集中定义在 `packages/coding-agent/docs/` 下：`
 
 ## 扩展的集成点表
 
-![扩展点地图：12 类 ExtensionAPI 能力、4 个专题面与 OS 权限边界](./figures/extension-points-architecture.svg)
+![扩展点地图：13 类 ExtensionAPI 能力、4 个专题面与 OS 权限边界](./figures/extension-points-architecture.svg)
 
 `extensions.md` 的 `ExtensionAPI Methods` 一节逐个方法列出可注册能力，本页按能力归并成表：
 
@@ -81,7 +79,7 @@ Pi 的可变性面有意不含的一块是权限系统（运行时事实）：
 >
 > —
 
-OS 级隔离属于运行环境而非扩展 API。配套的专文有三篇： 把模型生成的命令与代码按不可信对待，并明说 project trust 控制资源加载、但不使内容或其后果变安全； 给出隔离模式——可整体隔离 Pi 进程，或只把选定工具路由进隔离环境（README 的 Permissions & Containerization 节给出三种模式）；仓库根的  定义安全边界口径——本地用户账户与 Pi 进程同信任域，依赖该前提已有写入能力的报告不算漏洞——并要求用户只安装可信扩展、加载可信 skills、只在可信仓库里用 pi。权限**确认**可以由扩展实现——`extensions.md` 给出用 `tool_call` 事件加 annotations 判断哪些调用要人工确认的示例——但那是扩展提供的行为，不是核心内建承诺。
+OS 级隔离属于运行环境而非扩展 API。配套的专文有三篇：`packages/coding-agent/docs/security.md` 把模型生成的命令与代码按不可信对待，并明说 project trust 控制资源加载、但不使内容或其后果变安全；`packages/coding-agent/docs/containerization.md` 给出隔离模式——可整体隔离 Pi 进程，或只把选定工具路由进隔离环境（README 的 Permissions & Containerization 节给出三种模式）；仓库根的 `SECURITY.md` 定义安全边界口径——本地用户账户与 Pi 进程同信任域，依赖该前提已有写入能力的报告不算漏洞——并要求用户只安装可信扩展、加载可信 skills、只在可信仓库里用 pi。权限**确认**可以由扩展实现——`extensions.md` 给出用 `tool_call` 事件加 annotations 判断哪些调用要人工确认的示例——但那是扩展提供的行为，不是核心内建承诺。
 
 [E087](../_evidence/render.md#e087)
 

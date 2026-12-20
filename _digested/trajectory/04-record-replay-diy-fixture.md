@@ -104,7 +104,7 @@ describe("trajectory record -> derive -> replay (research prototype)", () => {
 
       // ---- Phase 3: 续跑——新 harness 打开录制文件，无 key 再走一轮 ----
       const resumed = await createHarness({ sessionManager: SessionManager.open(recordedPath) });
-      // 与 SDK resume 相同的装配（sdk.ts:200 -> initialState.messages, sdk.ts:399）
+      // 与 SDK resume 相同的装配（buildSessionContext() -> initialState.messages）
       resumed.session.agent.state.messages = resumed.sessionManager.buildSessionContext().messages;
       const before = resumed.session.messages.length;
       resumed.setResponses([fauxAssistantMessage("resumed and still key-free")]);

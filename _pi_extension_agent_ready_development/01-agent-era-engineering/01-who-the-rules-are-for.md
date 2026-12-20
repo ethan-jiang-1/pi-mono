@@ -12,7 +12,7 @@
 
 ### 1. 规则是写给 LLM 习惯的
 
-`AGENTS.md` 的 Code Quality 一节，大部分条目只有在写码者是模型时才有必要写下来：
+根 `AGENTS.md`（162 行、2,249 词、15 节）的 Code Quality 一节，大部分条目只有在写码者是模型时才有必要写下来：
 
 > No runtime checks of values whose types TypeScript already guarantees (no `typeof`/`instanceof`/`Array.isArray`/shape guards on typed parameters, typed callback results or typed declarations).
 

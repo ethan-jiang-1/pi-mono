@@ -22,7 +22,7 @@
 | Subagent | pi-subagents 包 / tmux 双会话 | 更灵活的替代 |
 | Checkpoints | `/tree` + git-checkpoint 扩展 | 会话树 + 手动 checkpoint |
 | Hooks | extensions（pi.on 事件系统） | 更底层的 API，功能更强 |
-| MCP | pi-mcp-adapter 包 / CLI over MCP philosophy | 适配器或完全跳过 MCP |
+| MCP | 内置 `packages/mcp`（`~/.pi/agent/mcp.json`、`.pi/mcp.json`、`/mcp`、`pi mcp`） | 直接复用 `mcpServers` 配置（默认 `codemode` 暴露省 token）；`pi-mcp-adapter` 仍可作为可选替换扩展 |
 | Permission prompts | 工具白名单 / bwrap / 容器 | 更硬的隔离（无"可以吗"弹窗） |
 | To-do | TODO.md 文件 / @juicesharp/rpiv-todo | 文件或轻量包 |
 | Multi-session | 多终端 + git worktree | 一模一样的 Unix 做法 |
@@ -33,7 +33,7 @@
 1. 保持项目根 `CLAUDE.md` 不动（pi 自动读）
 2. `settings.json` 加 `"skills": ["~/.claude/skills"]` — 37 个 CC 技能立即可用
 3. CC 的 CLAUDE.md 如果 > 100 行 → 考虑拆（pi 的上下文纪律更严）
-4. 如果有 MCP server → 装 `pi-mcp-adapter`，它能直接导入 CC 的 `.mcp.json`
+4. 如果有 MCP server → 直接把 CC/Cursor 的 `mcpServers` 条目放进 `~/.pi/agent/mcp.json`（或 `.pi/mcp.json`），或执行 `pi mcp add` + `pi mcp list` 验证（见 `packages/coding-agent/docs/mcp.md` 的跨客户端迁移表）；如需第三方适配行为，仍可选装 `pi-mcp-adapter` 自动替换内置 `builtin:mcp`
 
 ## 迁移的实际体感
 
@@ -43,9 +43,9 @@ CC 用户到 pi 的第一个冲击是"什么都没有"——没有 to-do、没�
 
 ## 锚点
 
-- `_faq_on_digested/07/01_capability_map.md`（CC 16 条最佳实践 → pi 逐条映射表）
-- `_faq_on_digested/07/07_cross_harness.md` #5（AGENTS.md 跨 harness 标准）
-- `_faq_on_digested/07/06_field_usage.md` C1（esc.sh 的 CC→pi 迁移博文）
+- `_faq_on_digested/07_pi_usage_scenarios/01_capability_map.md`（CC 16 条最佳实践 → pi 逐条映射表）
+- `_faq_on_digested/07_pi_usage_scenarios/07_cross_harness.md` #5（AGENTS.md 跨 harness 标准）
+- `_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md` C1（esc.sh 的 CC→pi 迁移博文）
 
 ## 最小例证
 

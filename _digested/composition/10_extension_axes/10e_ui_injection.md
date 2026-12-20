@@ -1,72 +1,87 @@
-# 10e. 轴 5：注入/修改 UI
+# 10e. 轴 5：注入/修改 UI 与渲染
 
 ## 用户问题
 
-Pi 的 TUI 看起来是个固定的终端界面——底部输入框、中间对话区、顶部 header。但是不是所有 UI 部分都是可定制的？Extension 能改什么、不能改什么？
+Pi 的 TUI 有状态栏、输入框、对话区、工具块与叠加层。Extension 到底能改哪些 UI 区域？不能改哪些？在非交互模式（print / JSON / RPC）下怎么安全降级？
 
-## 可改的
+## 可定制的 UI 与渲染能力
 
-### Widget（顶部组件）
+`ExtensionUIContext`（`ctx.ui`）与 `ExtensionAPI` 的渲染注册方法（`packages/coding-agent/src/core/extensions/types.ts`）覆盖了交互界面的主要扩展槽位：
 
-`ctx.ui.setWidget(id, renderFn)` 在 TUI 顶部注册一个自定义界面组件。
+### 1. Widget（输入框上方/下方组件）
+
+`ctx.ui.setWidget(key, contentOrFactory, options?)` 在输入框上方（默认 `placement: "aboveEditor"`）或下方（`"belowEditor"`）放置文本行或自定义 TUI `Component`，传入 `undefined` 清除：
 
 ```typescript
-ctx.ui.setWidget("my-status", (tui, theme) => {
-    return new Text("Current task: fixing login bug", 1, 0);
+import { Text } from "@earendil-works/pi-tui";
+
+ctx.ui.setWidget("my-status", (_tui, theme) => {
+    return new Text(theme.fg("accent", "Current task: fixing login bug"), 1, 0);
 });
 ```
 
-效果：TUI 顶部显示 "Current task: fixing login bug"。
+**用例**：`.pi/extensions/prompt-url-widget.ts` 显示 PR/Issue/Advisory 标题与链接；`plan-mode` 显示待办进度。
 
-**用例**：`prompt-url-widget.ts` 显示 PR title + author + URL；plan-mode 显示步骤进度。
+### 2. Status（底部状态栏条目）
 
-### Notification（瞬态消息）
-
-`ctx.ui.notify(text, level)` 在 TUI 里显示一条不会堵塞对话的提示。
+`ctx.ui.setStatus(key, text)` 按 `key` 设置底部状态栏中的一段文字（**两个参数**，传入 `undefined` 清除该 key）：
 
 ```typescript
-ctx.ui.notify("TPS 12.3 tok/s", "info");   // 绿色提示
-ctx.ui.notify("Session full, compacting", "warning"); // 黄色警告
-ctx.ui.notify("Command failed", "error");           // 红色错误
+ctx.ui.setStatus("read-only", ctx.ui.theme.fg("warning", "READ-ONLY MODE"));
+// 清除：
+ctx.ui.setStatus("read-only", undefined);
 ```
 
-**用例**：`tps.ts` 在每个 agent 回复后显示 token 速率通知。
+### 3. Notification（瞬态提示）与工作指示器
 
-### Status（底部状态栏）
+- `ctx.ui.notify(message, type?)`：显示 `"info" | "warning" | "error"` 瞬态提示，不打断输入。
+- `ctx.ui.setWorkingMessage(message?)`、`setWorkingVisible(visible)`、`setWorkingIndicator({ frames?, intervalMs? })`、`setHiddenThinkingLabel(label?)`、`setTitle(title)`：定制流式等待动画、隐藏思考块标签与终端窗口标题。
 
-`ctx.ui.setStatus(text)` 设置底部状态栏文字。
+### 4. 对话框与自定义焦点组件 / Overlay
 
-```typescript
-ctx.ui.setStatus("READ-ONLY MODE — 10 files scanned");
-```
+- **阻塞式对话框**：`ctx.ui.select(title, options, opts?)`、`confirm(title, message, opts?)`、`input(title, placeholder?, opts?)`、`editor(title, prefill?)`，支持 `timeout` 倒计时、`AbortSignal` 取消和 `blockedKind`（上报 OSC 7501 程序阻塞状态），并触发 `ui_prompt_start` / `ui_prompt_end` 事件。
+- **自定义组件与叠加层**：`ctx.ui.custom(factory, { overlay?, overlayOptions?, onHandle?, blocked? })` 可渲染独占焦点组件或浮层。
 
-## 不可改的
+### 5. 编辑器、自动补全、Header/Footer 与主题
 
-| UI 区域 | 能否改 | 原因 |
-|---------|--------|------|
-| 对话框（对话文本区） | 否 | TUI 主渲染区，extension 不能注入假消息 |
-| 输入框 | 否 | 用户输入区，保持纯净 |
-| 消息渲染（markdown/code block） | 否 | 渲染管线是 TUI 内部的 |
-| 快捷键绑定 | 可（轴 3） | 快捷键可以注册 |
+- `ctx.ui.setEditorComponent(factory | undefined)`（继承 `CustomEditor` 实现 Vim 模式等自定义编辑器）、`ctx.ui.addAutocompleteProvider(factory)`、`getEditorText()` / `setEditorText()` / `pasteToEditor()`。
+- `ctx.ui.setHeader(factory | undefined)`、`ctx.ui.setFooter(factory | undefined)`（通过 `ReadonlyFooterDataProvider` 获取 git 分支与扩展状态）。
+- `ctx.ui.theme`、`getAllThemes()`、`getTheme(name)`、`setTheme(nameOrTheme)`、`onTerminalInput(handler)`、`getToolsExpanded()` / `setToolsExpanded(expanded)`。
+
+### 6. 消息、Entry、工具与 Markdown 渲染管线（`pi.*`）
+
+- `pi.registerMessageRenderer(customType, renderer)`：定制 `CustomMessageEntry` 的展示。
+- `pi.registerEntryRenderer(customType, renderer)`：定制 `CustomEntry`（不入 LLM 上下文）的展示。
+- `pi.registerToolRenderer(resolver)`：按责任链（`next()`）定制任意工具调用与结果的渲染，包括未注册或内置工具。
+- `pi.registerMarkdownTransformer(transformer, { messageTypes? })`：在交互渲染前变换 Markdown（默认覆盖 `"user"`、`"assistant"`、`"assistant-thinking"`，还可选 `"custom"`、`"summary"`、`"changelog"`）。
+
+## 真正的边界与运行模式守卫
+
+| 约束点 | 说明 |
+|---|---|
+| 运行模式差异（`ctx.mode` / `ctx.hasUI`） | `ctx.mode` 为 `"tui" \| "rpc" \| "json" \| "print"`。`ctx.hasUI` 在 TUI 与 RPC 模式下为 `true`（支持对话框），但自定义 TUI 组件与原始终端输入仅在 `ctx.mode === "tui"` 下有效，扩展必须先检查守卫再调用 |
+| 不能绕过会话账本伪造对话历史 | 扩展应通过 `pi.sendMessage()` / `pi.appendEntry()` / `pi.registerMessageRenderer()` 呈现自定义内容，而不是直接篡改核心 transcript 渲染状态 |
+| 键位提示不要直接 import 全局表 | 工具与消息渲染器应通过 `context.keyText()` / `context.keyHint()`（`KeybindingHints`）读取宿主实际生效的键绑定 |
 
 ## 锚点
 
-- `packages/coding-agent/src/core/extensions/types.ts`：`ui` 对象的完整 API
-- pi-mono 项目 `.pi/extensions/prompt-url-widget.ts`：完整的 widget 实现
-- pi-mono 项目 `.pi/extensions/tps.ts`：notify 的使用
-- `packages/coding-agent/examples/extensions/plan-mode/index.ts`：widget + status + notify 全用
+- `packages/coding-agent/src/core/extensions/types.ts`：`ExtensionUIContext`、`ExtensionMode`、`registerMessageRenderer`、`registerEntryRenderer`、`registerToolRenderer`、`registerMarkdownTransformer`
+- `packages/coding-agent/docs/extensions.md`：[Custom UI](../../../packages/coding-agent/docs/extensions.md#custom-ui) 与 [Mode Behavior](../../../packages/coding-agent/docs/extensions.md#mode-behavior)
+- `.pi/extensions/prompt-url-widget.ts`、`.pi/extensions/tps.ts`、`packages/coding-agent/examples/extensions/plan-mode/index.ts`
 
 ## 最小例证
 
-**例证 1（10 行加一个 widget）**：
+**例证 1（10 行加一个受守卫保护的 widget 与 status）**：
 
 ```typescript
-pi.on("before_agent_start", async (event, ctx) => {
-    if (!ctx.hasUI) return;
-    ctx.ui.setWidget("hello", (_tui, thm) => {
-        return new Text(thm.fg("accent", "Hello from extension!"), 1, 0);
-    });
-});
-```
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { Text } from "@earendil-works/pi-tui";
 
-放在 `.pi/extensions/hello-widget.ts` → 每次 agent 启动，TUI 顶部显示 "Hello from extension!"。
+export default function (pi: ExtensionAPI) {
+    pi.on("session_start", (_event, ctx) => {
+        if (ctx.mode !== "tui") return;
+        ctx.ui.setStatus("hello", ctx.ui.theme.fg("accent", "hello active"));
+        ctx.ui.setWidget("hello", (_tui, thm) => new Text(thm.fg("accent", "Hello from extension!"), 1, 0));
+    });
+}
+```

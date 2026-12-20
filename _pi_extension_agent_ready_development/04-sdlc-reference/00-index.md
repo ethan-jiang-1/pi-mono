@@ -25,7 +25,7 @@
 
 ### (a) agent 是一等参与者
 
-主仓不只允许 agent 参与，还为其定义了可执行的角色合同：`.pi/prompts/is.md` 规定诊断 agent 的行为边界（不信 issue 内分析、完整读代码、只提议不实现、CI 下不加 `inprogress` 标签）；`.github/workflows/issue-analysis.yml` 在 CI 中以真实模型运行 `pi /is`、导出 session 到 secret gist，并给出 `/ir` 本地接续指令；`.pi/extensions/import-repro.ts` 把跨机器接续实现为 cwd 重写；`.github/workflows/remove-labels-on-close.yml` 保证 issue 关闭时清理 `inprogress` 与 `untriaged` 标签。关键证据：、issue-analysis.yml 的、与、。详见 [02 页](02-issue-diagnosis-and-session-import.md)。
+主仓不只允许 agent 参与，还为其定义了可执行的角色合同：`.pi/prompts/is.md` 规定诊断 agent 的行为边界（不信 issue 内分析、完整读代码、只提议不实现、CI 下不加 `inprogress` 标签）；`.github/workflows/issue-analysis.yml` 在 CI 中以真实模型运行 `pi /is`、导出 session 到 secret gist，并给出 `/ir` 本地接续指令；`.pi/extensions/import-repro.ts` 把跨机器接续实现为 cwd 重写；`.github/workflows/remove-labels-on-close.yml` 保证 issue 关闭时清理 `inprogress` 与 `untriaged` 标签。关键证据：`.pi/prompts/is.md`、`.github/workflows/issue-analysis.yml` 的 `authorize` 与 `analyze` job、`.pi/extensions/import-repro.ts` 与 `.github/workflows/remove-labels-on-close.yml`。详见 [02 页](02-issue-diagnosis-and-session-import.md)。
 
 ### (b) 可机械判断的规则接入可执行检查
 
@@ -35,19 +35,18 @@
 
 | 事实 | v1.10.0 上的权威位置 |
 |---|---|
-| 贡献者资格（谁可发 issue/PR） | `.github/APPROVED_CONTRIBUTORS`，由  在维护者 `lgtmi`/`lgtm` 评论后自动改写，以 `github-actions[bot]` 身份提交 |
+| 贡献者资格（谁可发 issue/PR） | `.github/APPROVED_CONTRIBUTORS`，由 `.github/workflows/approve-contributor.yml` 在维护者 `lgtmi`/`lgtm` 评论后自动改写，以 `github-actions[bot]` 身份提交 |
 | coding-agent 安装依赖树 | `packages/coding-agent/install-lock/`，由生成器校验（[03 页](03-check-pipeline.md)） |
 | Nix 模型目录 pin | `nix/model-catalog.json`（`nix.yml` 注释声明 tag 不可改 pin） |
 | 每包变更记录 | `packages/*/CHANGELOG.md` 的 `[Unreleased]` 段，贡献者不得编辑（位置与段落结构见 `AGENTS.md` 的 Changelog 节；编辑禁令见 `CONTRIBUTING.md`） |
 | MCP 兼容基线 | `packages/coding-agent/test/mcp-conformance/baseline.json` |
+| 已发布版本与 latest 指针 | npm registry 与 R2 上的 `releases/v1/latest.json`（[07 页](07-release-and-recovery.md)） |
 
 [E123](../_evidence/render.md#e123)
-| 已发布版本与 latest 指针 | npm registry 与 R2 上的 `releases/v1/latest.json`（[07 页](07-release-and-recovery.md)） |
 
 一条事实只在一个位置维护，其它地方引用或派生；这使「谁改了什么」可以机械审计。
 
 ## 本卷的独立性与边界
 
 - 本卷不引用 `_faq_on_digested/` 等二手研究目录作为证据来源；一切引用回到 v1.10.0 的文件与行号。
-- 工作树 HEAD 与 tag 的机制漂移（workflow 改名/拆分、CI 步骤增删）在 [README](README.md) 的证据基线一节声明；正文不使用 HEAD 现状描述机制。
 - 本卷描述 pi-mono 的制度（**主仓要求**），不构成对扩展仓的约束；移用判断见 [08 页](08-applicability-boundary.md)。

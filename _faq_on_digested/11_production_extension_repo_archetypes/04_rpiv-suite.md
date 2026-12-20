@@ -1,3 +1,6 @@
+<!-- snapshot -->
+> **外部扩展快照（`v1.0.0` 时期）**：本文解剖外部 npm 包 `@juicesharp/rpiv-*` 套件的源码结构与状态回放实践，保留当时版本的模块路径。
+
 # 04 — TUI 交互体验标杆：`@juicesharp/rpiv-*` 套件（月下载 300K+）深度解剖
 
 `@juicesharp/rpiv-*` 套件（作者：juicesharp，包括 `rpiv-ask-user-question` 与 `rpiv-todo`）是 Pi 生态中以 **“Claude Code 经典交互体验移植”** 为核心目标的标杆扩展。它们以精湛的 TUI 覆盖层设计、跨会话压缩（Compaction）的状态存活能力著称。

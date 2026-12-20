@@ -1,3 +1,6 @@
+<!-- snapshot -->
+> **冻结快照**：本文属于 `pi-mono v0.85.1` 对比 `DSH 0.1.1-rc.1`（`528c682e…`）时点对照研究的 DSH 侧原始核对记录，保留原貌；Pi 侧后续演进统一见 [answer.md](answer.md)。
+
 # FAQ《06_pi_vs_dsh》DSH 侧断言逐条核对清单
 
 > 核对人：reviewer-dsh（任务 t2）。DSH 基线 `0.1.1-rc.1` / commit `528c682e…`。

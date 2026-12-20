@@ -1,3 +1,6 @@
+<!-- snapshot -->
+> **冻结快照（2026-09-11）**：本文基于 2026-09-11 对 `pi.dev/packages`（5,412 包）与 `pi-mono v0.85.1` 的调研；后续官方演进（`v1.0.0` 内置 MCP、`v1.5.0` `pi-schema`）见 [answer.md](answer.md)。
+
 # 4 · 趋势：生态在卷什么
 
 ## 4.1 第一驱动力：移植 Claude Code 体验

@@ -37,7 +37,7 @@ pi-mono 把「工作过程」当作可机读的一等对象：会话持久化为
 
 ## Pi 原生的会话接续命令面
 
-会话树之上，Pi 自带一整层接续命令（运行时事实，权威在 与 ，逐条锚点见下表）：
+会话树之上，Pi 自带一整层接续命令（运行时事实，权威在 `packages/coding-agent/docs/sessions.md` 与 `packages/coding-agent/docs/slash-commands.md`，逐条核对见下表）：
 
 | 动作 | 命令 |
 |---|---|

@@ -21,9 +21,41 @@ function option(name, fallback) {
 const corpus = resolve(option("corpus", process.cwd()));
 const repo = resolve(option("repo", process.cwd()));
 const quiet = args.includes("--quiet");
+const allowWeak = args.includes("--allow-weak");
 const corpusMeta = JSON.parse(readFileSync(join(corpus, "_evidence", "corpus.json"), "utf8"));
 const tag = option("tag", corpusMeta.baseline?.tag);
 const claims = JSON.parse(readFileSync(join(corpus, "_evidence", "claims.json"), "utf8"));
+
+const DEGENERATE_LOCATORS = new Set([
+	"return;",
+	"break;",
+	"continue;",
+	"default:",
+	"else {",
+	"} else {",
+	"try {",
+	"} catch {",
+	"build-check:",
+	"test:",
+	"jobs:",
+	"steps:",
+	"run:",
+]);
+
+function checkWeakSource(source) {
+	if (allowWeak || source.expect === "absent") return null;
+	const loc = source.locator;
+	if (!loc || loc.kind === "pin" || loc.kind === "heading") return null;
+	const val = String(loc.value ?? "").trim();
+	const quote = String(source.quote ?? "").trim();
+	if (DEGENERATE_LOCATORS.has(val)) {
+		return `degenerate locator "${val}" (hollow-green guard)`;
+	}
+	if ((loc.kind === "text" || loc.kind === "symbol") && val.length < 10 && quote.length < 20) {
+		return `too-short locator "${val}" without substantive quote (hollow-green guard)`;
+	}
+	return null;
+}
 
 if (!tag) {
 	console.error("no tag: pass --tag or set baseline.tag in corpus.json");
@@ -101,6 +133,8 @@ for (const entry of claims.entries ?? []) {
 			continue;
 		}
 		if (source.locator) {
+			const weak = checkWeakSource(source);
+			if (weak) failures.push(`${where}: ${weak}`);
 			const result = matchLocator(content, source.locator);
 			if (!result.ok) failures.push(`${where}: locator not found (${result.detail})`);
 		}

@@ -1,203 +1,202 @@
 # 02 进阶：架构、协议和设计原理
 
-> 本文已对照 v0.86.1 复核。
-> v1.0.0（2026-10-02 同步）增补：pi-agent-core 断崖瘦身（experimental harness/session 全删），harness 与持久会话由 `@earendil-works/pi-durable` 承接；`packages/session-backends` 整包删除。相关段落已就地更新。
-
 ## 前提
 
-读完 `01-start-here.md`，你已经知道 pi-mono 可以用 SDK（进程内）或 RPC（子进程）集成。本文讲它**为什么**这样设计，以及各种集成路径的深层架构。
+读完 [`01-start-here.md`](01-start-here.md)，你已经知道 pi-mono 提供 Track 1（`pi-coding-agent` SDK / RPC）与 Track 2（`pi-durable` + `pi-env` + `chord` v2）两条嵌入路线。本文讲它**为什么**这样分层，以及 RPC 协议、远程执行与权限模型的设计取舍。
 
-## 三层架构（从集成视角看）
+## 12 包分层与两条轨道（从集成视角看）
 
-pi-mono 的核心是三个包的明确分层，每一层都可以独立作为集成面（外围还有 `pi-tui`、`pi-telemetry`、`pi-evals` 等配套包，以及已于 v1.2.0 删除的 experimental `pi-protocol`/`pi-client`/`pi-server` 远程会话三件套（见下文"远程/server 形态"）；v1.0.0 变化：`packages/session-backends/`（npm `@earendil-works/pi-session-backend-sqlite-node`）整包删除，SQLite 会话存储由 `pi-durable` 的 `src/storage/sqlite/` 承接；新增 `pi-mcp`/`pi-codemode` 两个独立包）：
+pi-mono 的 `packages/` 共 **12** 个包（**11** 个公开 npm 包 + 私有 `packages/evals`）。从外部集成视角看，它们分成两条彼此解耦的架构栈：
 
-```
-┌──────────────────────────────────────┐
-│ pi-coding-agent                      │  ← 完整产品层：SDK、RPC、工具、扩展
-│ @earendil-works/pi-coding-agent      │     第一版集成的默认入口
-│ packages/coding-agent/src/core/      │
-│                                      │
-│ ┌──────────────────────────────────┐ │
-│ │ pi-agent-core                    │ │  ← Agent 内核：agentLoop、消息、工具执行
-│ │ @earendil-works/pi-agent-core    │ │     适合只想要循环逻辑的场景
-│ │ packages/agent/src/              │ │
-│ │                                  │ │
-│ │ ┌──────────────────────────────┐ │ │
-│ │ │ pi-ai                        │ │ │  ← LLM 抽象层：provider、stream、token
-│ │ │ @earendil-works/pi-ai        │ │ │     一般不需要直接集成
-│ │ │ packages/ai/src/             │ │ │
-│ │ └──────────────────────────────┘ │ │
-│ └──────────────────────────────────┘ │
-└──────────────────────────────────────┘
+- **Track 1（单会话 / 轻量嵌入）**：三层核心包 + 配套包（`pi-tui`、`pi-mcp`、`pi-codemode`、`pi-schema`、`pi-telemetry`）。注意 **`packages/coding-agent` 不依赖 `pi-durable` 或 `chord`**。
+- **Track 2（持久化 / 远程执行 / 多进程应用）**：`chord` v2（仅依赖 `pi-schema` + `pi-telemetry`）+ `pi-durable`（持久会话 harness 与 5 种存储后端，接管原已删除的 `session-backends` 与早期 `pi-agent-core` experimental harness）+ `pi-env`（跨平台 Rust 远程执行守护进程与 `RemoteExecutionEnv`），驱动 `apps/p2` 与 `apps/p4`。
+
+Track 1 的三层核心包结构：
+
+```text
++--------------------------------------+
+| pi-coding-agent                      |  <- 完整产品层：SDK、RPC、工具、扩展、TUI
+| @earendil-works/pi-coding-agent      |     Track 1 的默认集成入口
+| packages/coding-agent/src/core/      |
+|                                      |
+| +----------------------------------+ |
+| | pi-agent-core                    | |  <- 最小 Agent 循环内核：Agent、agentLoop、钩子
+| | @earendil-works/pi-agent-core    | |     只想要纯循环逻辑时选用
+| | packages/agent/src/              | |
+| |                                  | |
+| | +------------------------------+ | |
+| | | pi-ai                        | | |  <- LLM 抽象层：provider、stream、catalog、auth
+| | | @earendil-works/pi-ai        | | |     一般不单独集成
+| | | packages/ai/src/             | | |
+| | +------------------------------+ | |
+| +----------------------------------+ |
++--------------------------------------+
 ```
 
 ### 各层的集成价值
 
 | 层 | 集成入口 | 你会得到什么 | 你不会得到什么 |
 |---|---|---|---|
-| pi-ai | `streamSimple()` | 统一的 LLM provider 抽象、流式响应 | 工具执行、session、权限 |
-| pi-agent-core | `Agent` class（循环内核 `agentLoop`/`runAgentLoop`） | LLM + 工具循环、消息（v1.0.0：包收缩为最小核——只剩 Agent/agent-loop/proxy/stream-fn/types，exports 仅 `.` 与 `./package.json`；session、compaction、harness 全部移除） | 具体工具定义、扩展系统、session 持久化（v1.0.0 起 compaction hook 也不在了——compaction 由 coding-agent/durable 承接） |
-| pi-coding-agent | `createAgentSession()` 或 RPC | 完整产品：8 个内置工具（read/bash/edit/write/grep/find/ls/powershell，默认激活前 4 个）、扩展、session 树、bash 安全 | HTTP server、多租户、认证 |
+| `pi-ai` | `streamSimple()` / `createModels()` | 统一 LLM provider、流式响应、分类与图像生成协议、OAuth/认证 | 工具执行、session、权限 |
+| `pi-agent-core` | `Agent` class、`agentLoop` / `runAgentLoop` | 最小化 LLM + 工具循环、消息与工具前后钩子（exports 仅 `.`；无 session、无 compaction、无 harness） | 内置工具定义、扩展系统、session 持久化、compaction |
+| `pi-coding-agent` | `createAgentSession()` / `createAgentSessionRuntime()` / RPC | 8 个内置工具（read/bash/edit/write/grep/find/ls/powershell，默认激活前 4 个）、扩展系统、MCP/codemode 扩展、JSONL session 树、bash 安全执行 | 内建 HTTP server、多租户认证、跨进程热重载插件宿主 |
+| `pi-durable` + `pi-env` + `chord` v2（Track 2） | `Harness.open()`、`RemoteExecutionEnv`、`createHost()` | 事务化持久会话、可挂起/可恢复任务状态机、SSH/relay 远程执行、多进程对象与热重载插件运行时 | 与 `pi-coding-agent` 扩展 API 不通用（两套独立扩展模型） |
 
-> **同名工厂警示（v1.2.0 起在 release 内，sync 0008/0009）**：上表的 powershell 是 coding-agent 侧 Windows-only 工具（SDK `createPowerShellTool()`，自带 UTF-8 输出 shim）。durable 侧另有**同名**工厂 `createPowerShellTool()`（**v1.2.0：`packages/durable/src/tools/bash.ts:168`**；v1.0.3+ 时为 `:148`）——跨平台、以 argv exec 形式直接启动 pwsh（缺席则 Windows PowerShell）而不经 shell 解析，随 durable **1.2.0** 发布。两者不是一回事，混用两套 SDK 时注意区分。
+> **同名工厂警示**：`pi-coding-agent` 导出的 `createPowerShellTool()`（[`packages/coding-agent/src/core/tools/powershell.ts`](../../packages/coding-agent/src/core/tools/powershell.ts)）面向 Windows，基于 bash 工具定义并自带 UTF-8 输出 shim；`pi-durable` 另有同名 `createPowerShellTool()`（[`packages/durable/src/tools/bash.ts`](../../packages/durable/src/tools/bash.ts)），跨平台以 argv exec 直接启动 `pwsh`（缺席时回退 Windows PowerShell）而不经过 shell 解析。同时使用两套 SDK 时注意区分来源。
 
-第一版集成建议直接用 `pi-coding-agent`。只有在你已经有一套自己的工具/扩展系统，只想要纯循环逻辑时，才退到 `pi-agent-core`。
+Track 1 第一版集成建议直接用 `pi-coding-agent`。只有在你已经有一套自己的工具与持久层、只想要纯循环逻辑时，才退到 `pi-agent-core`。
 
-## 为什么是 library-first 而不是 server-first
+## 为什么 Track 1 是 library-first 而不是 server-first
 
-OpenCode 选择了 server-first（`opencode serve` + HTTP/SSE），pi-mono 选择了 library-first。这不是偶然，而是两种产品的设计取舍：
+OpenCode 选择了 server-first（`opencode serve` + HTTP/SSE），`pi-coding-agent` 选择了 library-first。这是两种不同的产品边界取舍：
 
-| 考量 | server-first | library-first |
+| 考量 | server-first | library-first（Track 1） |
 |---|---|---|
-| 跨语言支持 | HTTP 天然跨语言 | 需要写 JSONL 协议解析（或等 SDK 多语言移植） |
-| 宿主集成深度 | 通过网络调用，进程隔离 | 直接对象调用，零延迟 |
-| 状态管理 | Server 持有状态，宿主通过 REST/SSE 同步 | 宿主持有 Session 对象，同步调用 |
-| 多进程 | 天然支持多个 client 连接同一 server | 需要自己管理进程 |
-| 资源占用 | 常驻进程 | 宿主进程内运行，或按需 spawn |
-| 调试 | 需要查 server 日志 | 直接在宿主调试器里断点 |
+| 跨语言支持 | HTTP 天然跨语言 | 经 JSONL RPC 子进程跨语言 |
+| 宿主集成深度 | 通过网络调用，进程隔离 | 直接对象调用，零序列化开销 |
+| 状态管理 | Server 持有状态，宿主经 REST/SSE 同步 | 宿主持有 `AgentSession` / `AgentSessionRuntime` 对象 |
+| 多进程 | 天然支持多个 client 连接同一 server | 单实例归宿主管，多实例由宿主或 Track 2（Chord v2）管理 |
+| 资源占用 | 常驻服务进程 | 宿主进程内运行，或按需 spawn |
+| 调试 | 查 server 日志 | 直接在宿主调试器里断点 |
 
-pi-mono 的 library-first 使它特别适合：
+library-first 使 `pi-coding-agent` 特别适合：
 
-- **IDE 插件**：agent 跑在编辑器的 Node 扩展进程里，和编辑器共享文件系统感知。
+- **IDE 插件**：agent 跑在编辑器的 Node 扩展进程里，直接共享工作区感知。
 - **Electron/Tauri App**：agent 跑在主进程或后台 worker 里，前端通过 IPC 通信。
-- **本地脚本**：直接 `import` 然后调用，不需要先启动独立进程。
+- **本地脚本与测试 harness**：直接 `import` 调用，无需管理独立守护进程端口。
 
-如果你需要 server-first 的行为（比如 Python 前端连接），用 RPC 子进程模式 —— spawn `pi --mode rpc` 就获得了等价效果。
+如果需要跨语言或进程隔离，用 RPC 子进程模式（`pi --mode rpc`）即可获得等价边界。
 
 ## RPC 协议设计
 
-RPC 协议定义在 [`packages/coding-agent/src/modes/rpc/rpc-types.ts`](../../packages/coding-agent/src/modes/rpc/rpc-types.ts)。它使用**严格 JSONL（JSON Lines）成帧**——每条消息以 `\n` 分隔，payload 内部使用 JSON 标准。
+RPC 协议类型定义在 [`packages/coding-agent/src/modes/rpc/rpc-types.ts`](../../packages/coding-agent/src/modes/rpc/rpc-types.ts)，服务端循环在 [`packages/coding-agent/src/modes/rpc/rpc-mode.ts`](../../packages/coding-agent/src/modes/rpc/rpc-mode.ts)，TypeScript 客户端封装在 [`packages/coding-agent/src/modes/rpc/rpc-client.ts`](../../packages/coding-agent/src/modes/rpc/rpc-client.ts)。
 
-JSONL 成帧逻辑在 [`packages/coding-agent/src/modes/rpc/jsonl.ts`](../../packages/coding-agent/src/modes/rpc/jsonl.ts)。注意它**故意没有使用 Node readline**——readline 会把 Unicode 行分隔符（U+2028, U+2029）当作换行，而它们在 JSON 字符串里是合法的，所以必须用 LF-only 分割。
+成帧逻辑在 [`packages/coding-agent/src/modes/rpc/jsonl.ts`](../../packages/coding-agent/src/modes/rpc/jsonl.ts)，采用**严格 JSONL（LF-only）**——每条记录以 `\n` 结尾（读入时容忍可选前置 `\r`）。它**故意不使用 Node `readline`**：`readline` 会把 `U+2028` / `U+2029` 当作换行符，而它们在 JSON 字符串内是合法字符。
 
 ### 33 个 RPC 命令
 
-`RpcCommand` union（`rpc-types.ts`）当前有 33 个变体（v0.84.4 起，新增 `clear_queue`）——**v1.0.3→v1.2.0 区间 `modes/rpc/` 整目录零改动**，该计数与全部 RPC 结论在 v1.2.0 依然成立：
+`RpcCommand` union（`rpc-types.ts`）包含 **33** 个 stdin 命令：
 
 | 分类 | 命令 | 说明 |
 |---|---|---|
-| **Prompt** | `prompt` | 普通用户请求，可附带 images、`streamingBehavior: "steer"\|"followUp"` |
-| | `steer` | 在当前 turn 中调整方向 |
-| | `follow_up` | 启动新一轮 follow-up |
-| | `abort` | 取消当前运行的 prompt |
-| | `new_session` | 创建新 session，可指定 parent session |
-| **State** | `get_state` | 获取 `RpcSessionState` |
-| **Model** | `set_model` | 切换 provider 和 model |
+| **Prompting** | `prompt` | 提交用户输入，可附带 `images` 与 `streamingBehavior: "steer" \| "followUp"`；返回 `{ disposition: "started" \| "queued" \| "handled" }` |
+| | `steer` | 运行中注入 steering 消息，返回 `{ disposition: "queued" \| "handled" }` |
+| | `follow_up` | 排队 follow-up 消息，返回 `{ disposition: "queued" \| "handled" }` |
+| | `abort` | 取消当前运行并等待 idle |
+| | `clear_queue` | 清空 steering/followUp 队列，返回 `{ steering, followUp }`（Esc 还原编辑器输入模式） |
+| | `new_session` | 创建新 session，可指定 `parentSession` |
+| **State** | `get_state` | 获取 `RpcSessionState` 快照 |
+| **Model** | `set_model` | 切换 `provider` 与 `modelId`（仅本次 session 生效，不修改全局默认） |
 | | `cycle_model` | 循环切换可用模型 |
-| | `get_available_models` | 列出可用模型 |
-| **Thinking** | `set_thinking_level` | 设置思考深度 |
+| | `get_available_models` | 列出可用模型（返回 `{ models }`） |
+| **Thinking** | `set_thinking_level` | 设置思考深度（仅本次 session 生效，不修改全局默认） |
 | | `cycle_thinking_level` | 循环切换思考深度 |
-| | `get_available_thinking_levels` | 列出当前模型支持的思考深度 |
-| **Queue** | `set_steering_mode` | 调整 steering 队列模式 |
-| | `set_follow_up_mode` | 调整 follow-up 队列模式 |
-| | `clear_queue`（v0.84.4） | 清空 steering/followUp 队列，返回被清掉的文本（Esc 时先清队列再 abort，把文本还原进编辑器） |
-| **Compaction** | `compact` | 手动触发 compaction，可带 customInstructions |
+| | `get_available_thinking_levels` | 列出当前模型支持的思考深度（返回 `{ levels }`） |
+| **Queue** | `set_steering_mode` | 切换 steering 队列模式（`"all" \| "one-at-a-time"`） |
+| | `set_follow_up_mode` | 切换 follow-up 队列模式（`"all" \| "one-at-a-time"`） |
+| **Compaction** | `compact` | 手动触发 compaction，可带 `customInstructions` |
 | | `set_auto_compaction` | 开关自动 compaction |
 | **Retry** | `set_auto_retry` | 开关自动重试 |
 | | `abort_retry` | 取消自动重试 |
-| **Bash** | `bash` | 直接执行 shell 命令，可 excludeFromContext |
+| **Bash** | `bash` | 直接执行 shell 命令，支持 `excludeFromContext` |
 | | `abort_bash` | 取消正在运行的 bash |
-| **Session** | `get_session_stats` | 获取 session 统计（tokens, 消息数） |
-| | `export_html` | 导出 session 为 HTML |
-| | `switch_session` | 切换到另一个 session 文件 |
-| | `fork` | 从指定 entry fork 新分支 |
-| | `clone` | clone 当前 session |
+| **Session** | `get_session_stats` | 获取 session 统计（tokens、cost、消息数） |
+| | `export_html` | 导出 session 为 HTML（返回 `{ path }`） |
+| | `switch_session` | 切换到指定 session 文件 |
+| | `fork` | 从指定用户消息 `entryId` 之前 fork 新分支 |
+| | `clone` | 从当前 `leafId` 复制分支为新 session |
 | | `get_fork_messages` | 列出可 fork 的用户消息 |
-| | `get_entries` | 按 append 序返回 session entries（可带 `since`） |
-| | `get_tree` | 返回 session entry 树 + leafId |
-| | `get_last_assistant_text` | 获取最后一轮 assistant 文本 |
-| | `set_session_name` | 设置 session 名称 |
-| **Messages** | `get_messages` | 获取当前消息列表 |
-| **Commands** | `get_commands` | 列出可用 slash command（extension/prompt/skill） |
+| | `get_entries` | 按 append 序返回 session entries（支持 `since` 增量拉取） |
+| | `get_tree` | 返回 session entry 树与 `leafId` |
+| | `get_last_assistant_text` | 获取最后一条 assistant 文本 |
+| | `set_session_name` | 设置 session 显示名 |
+| **Messages** | `get_messages` | 获取当前 `AgentMessage[]` 列表 |
+| **Commands** | `get_commands` | 列出可用 slash command（`extension` / `prompt` / `skill`） |
 
-另有 `extension_ui_response` 一族 stdin 消息，用于回应 extension 发起的 UI 请求（select/confirm/input/editor/notify/setStatus/setWidget/setTitle/set_editor_text）。
+此外 stdin 还接受 `extension_ui_response` 记录，用于回应扩展发起的阻塞式 UI 对话框请求（`select`/`confirm`/`input`/`editor`）。
 
-### 命令格式
+### 命令与输出格式
 
-每条命令是一个 JSON 对象，写入 stdin 时以 `\n` 结尾：
+stdin 每条命令是一个 JSON 对象，可选 `id` 用于异步请求-响应关联：
 
 ```json
-{"type":"prompt","message":"fix the failing tests","images":[]}
+{"id":"req-1","type":"prompt","message":"fix the failing tests","images":[]}
 {"type":"steer","message":"use vitest instead of jest"}
-{"id":"req-1","type":"get_state"}
+{"id":"req-2","type":"get_state"}
 ```
 
-`id` 字段是可选的。有 `id` 时，RPC processor 会在响应中回传同一个 `id`，方便宿主做请求-响应匹配。没有 `id` 的命令是 fire-and-forget。
-
-### 输出格式
-
-stdout 上有两类 JSONL 消息：
+stdout 上共有四类顶层 JSONL 记录（注意：**会话事件直接作为顶层对象输出，没有 `{"type":"event",...}` 外层包装**）：
 
 ```json
-{"id":"req-1","type":"response","command":"get_state","success":true,"data":{"thinkingLevel":"medium","isStreaming":false}}
-{"id":"req-2","type":"response","command":"bash","success":false,"error":"exit code 1"}
-{"type":"event","event":{"type":"message_update","usage":{"totalTokens":0},"assistantMessageEvent":{"type":"text_delta","contentIndex":0,"delta":"..."}}}
-{"type":"event","event":{"type":"tool_execution_start","toolCallId":"...","toolName":"edit","args":{}}}
-{"type":"event","event":{"type":"agent_settled"}}
+{"id":"req-1","type":"response","command":"prompt","success":true,"data":{"disposition":"started"}}
+{"id":"req-2","type":"response","command":"get_state","success":true,"data":{"thinkingLevel":"medium","isStreaming":true,"sessionId":"..."}}
+{"type":"message_update","usage":{"input":100,"output":12,"cacheRead":0,"cacheWrite":0,"totalTokens":112,"cost":{"input":0,"output":0,"cacheRead":0,"cacheWrite":0,"total":0}},"assistantMessageEvent":{"type":"text_delta","contentIndex":0,"delta":"..."}}
+{"type":"tool_execution_start","toolCallId":"call_1","toolName":"edit","args":{}}
+{"type":"agent_settled","aborted":false}
 ```
 
-- `response`：对一个带 `id` 命令的应答——`{ id?, type: "response", command, success: true, data? }` 或 `{ ..., success: false, error }`（完整 union 见 `RpcResponse`，rpc-types.ts:110 起）。注意 payload 在 `data` 字段，且必须回显 `command` 名；不存在 `payload` 字段。
-- 事件：**有 `{"type":"event", ...}` 外层包装**——`rpc-mode.ts:357-358`（v1.0.3 时为 `:355-356`）是 `session.subscribe((event) => output(toJsonEvent(event)))`，`toJsonEvent()` 改写 `message_update`（剥离累积 `partial` 快照；v0.84.3 起对 `toolcall_start` delta 额外补上 `id`/`toolName`，见 `json-event.ts`）；其余事件原样放 `event` 字段（`agent_start`/`turn_start`/`tool_execution_start|update|end`/`message_end`/`agent_end`/`agent_settled`/`compaction_*`/`auto_retry_*`/`queue_update` 等）。宿主解析时按 `04-event-model.md` 的三种顶层类型（event / response）处理。
-- **没有 `ended` 消息**。一轮 prompt 的完成信号是 `{"type":"event","event":{"type":"agent_settled"}}`（`RpcClient.waitForIdle()`/`collectEvents()` 靠它判断）。
-- `extension_ui_request`（stdout）与 `extension_ui_response`（stdin）：extension 需要宿主代答的 UI 请求（select/confirm/input/editor/notify/setStatus/setWidget/setTitle/set_editor_text），宿主以 `extension_ui_response` 回复。
+- **`response`**：对命令的应答——`{ id?, type: "response", command, success: true, data? }` 或 `{ id?, type: "response", command, success: false, error }`（定义见 `RpcResponse`）。数据在 `data` 字段，不存在 `payload` 字段。JSON 解析失败返回 `command: "parse"` 的错误应答。
+- **会话事件（`JsonAgentSessionEvent`）**：`rpc-mode.ts` 通过 `session.subscribe((event) => output(toJsonEvent(event)))` 直接写到 stdout。`toJsonEvent()`（[`modes/json-event.ts`](../../packages/coding-agent/src/modes/json-event.ts)）剥离 `message_update` 的累积 `message` 与 `partial` 快照，只保留 `usage` 与单个 delta（并为 `toolcall_start` 补充 `id` 与 `toolName`）；其余事件原样顶层输出（`agent_start`、`turn_start`、`tool_execution_*`、`message_end`、`agent_end`、`agent_settled`、`compaction_*`、`auto_retry_*`、`queue_update`、`bash_execution_update` 等）。
+- **`extension_ui_request`**：扩展请求宿主展示对话框或更新 UI 状态（`select`/`confirm`/`input`/`editor`/`notify`/`setStatus`/`setWidget`/`setTitle`/`set_editor_text`）。
+- **`extension_error`**：扩展回调运行出错时的诊断记录（`{ type: "extension_error", extensionPath, event, error }`）。
+- **无 `ended` 顶级消息**：一轮 run 彻底结束的信号是顶层 `{"type":"agent_settled","aborted":...}`；若 `prompt` 应答的 `data.disposition` 为 `"handled"`，表示已被扩展命令或 `input` handler 消化，不会启动 run，也不要等待 `agent_settled`。
 
-**v0.84.4 行为备注**（宿主可感知，均无 API 变化）：① `persist` 模型默认时若带非空 `--models` scope，该 model 会同时追加进 scope 与 enabledModels（agent-session.ts:1823，见 03）；② 运行中扩展自定义消息延迟到 `turn_end` 后追加，`message_start`/`message_end` 相应推迟（见 04）；③ 上一轮 session 文件若末行无换行符，读入时自动补 `\n` 修复（session-manager.ts:579，#8345）——宿主直接读 session JSONL 时遇到残尾可按此处理。
+### 运行时关键语义备注
 
-**v0.86.0 行为备注**：① `steer` / `follow_up` RPC 命令不再绕过扩展——所有 queued 消息（含 direct RPC）都走扩展 `input` 事件管线（transform/handled 语义生效，#8718；`agent-session.ts:253-259` `PromptOptions.streamingBehavior` + `source`，emitInput 调用点 agent-session.ts:1277）。如果宿主依赖"RPC 注入的输入不触发扩展 handler"的旧行为，需要重新评估。② 扩展的 `user_bash` hook 从 fail-open 改为 **fail-closed**（`runner.ts:1056-1085`）：handler 抛错或返回非法结果时命令直接中止（不回退本地执行、不调用后续 handler），**只有返回 `undefined` 才放行**到下一 handler / 本地 shell——宿主若自带扩展宿主实现，需对齐这个语义，否则拦截类扩展可能被绕过。
+- **输入管线一致性**：`steer` 与 `follow_up` 同样经过扩展的 `input` 事件管线（支持 transform 与 handled 消费），不再绕过扩展。
+- **`user_bash` fail-closed**：扩展 `user_bash` handler 抛错或返回非法值时命令直接中止（不回退本地执行、不继续调用后续 handler），仅返回 `undefined` 才放行。
+- **有序关机**：关闭 stdin EOF，或发送 `SIGTERM`/`SIGHUP` 都会启动有序关机（等待 `runtimeHost.dispose()` 及进行中的 OAuth token 刷新落盘）。关机已启动后，单次 EOF 或单个信号不会打断收尾，二次信号才立即强制退出；扩展调用 `ctx.shutdown()` 在空闲时立即生效，运行中则等待当前命令/run 结算。
+- **stdout 背压与诊断分流**：stdout 仅承载协议 JSONL 并遵守背压，诊断与未上报警告写入 stderr（客户端必须持续消费 stdout 且不要把 stderr 当协议解析）。
 
-## 远程/server 形态：**官方路径已移除**（v1.2.0）
+## 远程执行与多进程应用形态
 
-本文早先版本描述过两条已消失的路径，都不要再引用：
+### 已删除的历史路径
 
-1. **web-ui**（把 agent 编译进浏览器、直连 LLM provider）——v0.75.3 → v0.83.0 之间移除，`apps/web-ui/` 不存在。
-2. **protocol / client / server 三件套**——`packages/protocol`（`@earendil-works/pi-protocol`，CBOR framing）、`packages/client`（`@earendil-works/pi-client`，`PiClient` + `ByteTransport` + session lease）、`packages/server`（`@earendil-works/pi-server`，`PiServer` + `PiServerService` + `createUnixServer()`）**已于 v1.2.0 整体删除**（提交 `7472cda0d`，161 文件、+32/−21,561 行），连同 `packages/coding-agent/src/experimental/` 下的 services/worker/durable-TUI 一并与 `PROTOCOL_VERSION = 8` 协议线消失。
+早先版本中存在过两条现已删除的路线，不要再引用：
 
-**上游没有替代的官方远程会话路径。** 做 web/远程产品时只剩自建方案：
+1. **纯前端 web-ui**（浏览器直连 provider）：v0.83.0 前已移除。
+2. **`protocol` / `client` / `server` CBOR 远程三件套与 `coding-agent/src/experimental` 远程原型**：原协议三包及实验性 services/durable/mini 代码均已于 v1.2.0 整体删除，不在当前仓库中。
 
-1. 用 SDK 在 Node server 中包装，暴露 HTTP/WS 给前端（最可控）
-2. 用 RPC 子进程方案，让 server 管理 spawn 的 agent 进程（JSONL 协议，`pi --mode rpc`）
-3. 纯前端直连 provider（pi-ai 本身可在浏览器跑，但没有文件/系统工具，是受限子集）
+### 当前有效方案
 
-与 JSONL RPC 的分工不变：JSONL RPC 面向**同机子进程**、人类可读、面向流式 stdout。原先"protocol/client/server 面向远程/多客户端、二进制成帧、快照一致"这一档**现在没有官方实现**——若需要，得自己按第 1 或第 2 种方式搭。
+按场景区分两条路线：
+
+1. **Track 1（自建薄服务层）**：
+   - 在 Node/Bun server 内用 SDK 创建并管理 `AgentSession` / `AgentSessionRuntime`，对外暴露你自己的 HTTP/WS API；或
+   - 由服务端管理多个 `pi --mode rpc` 子进程（适合隔离与多语言后端）。
+2. **Track 2（官方远程执行与多进程应用栈）**：
+   - **远程工作区执行**：[`@earendil-works/pi-env`](../../packages/env/README.md) 提供轻量 Rust 守护进程 `pi-env` 与 TypeScript 端 `RemoteExecutionEnv`，通过 SSH 或自定义字节流 relay 在远端 Linux/macOS/Android/Windows 上执行文件操作、命令、`listFiles`、持久 PTY 终端与子进程管道（`openProcess`），而 Durable worker、存储与凭证留在本地。
+   - **多进程服务端与插件化前端**：[`@earendil-works/pi-durable`](../../packages/durable/README.md)（`Harness.open`）叠加 [`@earendil-works/chord`](../../packages/chord/README.md) v2（`/http`、`/workers`、`/plugins`、`/app`、`/surfaces`、`/web`、`/react`），构成 `apps/p4`（"one Pi per person"）的完整后端、按 session 隔离的 worker 进程与热重载 Web/TUI 客户端栈。
 
 ## 权限模型：hook-based 而非交互弹窗
 
 pi-mono 的权限模型和 OpenCode 有根本差异：
 
-- **OpenCode**：Agent 遇到需要权限的操作时，通过 SSE 发 `permission.asked` 事件，宿主要调用 `/permission/:id/reply` API 回复。
-- **pi-mono**：权限通过 **hook 函数** 实现。`beforeToolCall` hook 可以在工具执行前阻断，外部系统注入自己的阻断逻辑。
+- **OpenCode**：Agent 遇到敏感操作时经 SSE 发出 `permission.asked`，宿主通过 `/permission/:id/reply` 回复。
+- **pi-mono**：权限通过 **hook 函数** 实现，循环内核本身不包含内置交互式权限弹窗。
 
-钩子定义在 [`packages/agent/src/types.ts`](../../packages/agent/src/types.ts) 的 `AgentLoopConfig`（`AgentOptions`，即 `new Agent(...)` 的参数，原样透出）：`beforeToolCall`（参数校验后、执行前；返回 `{ block: true }` 阻断，循环转而产出 error tool result，还可 `terminate: true` 触发批次早停）和 `afterToolCall`（工具完成之后、`tool_execution_end` 与 tool-result 消息事件发出之前；可覆写 content/details/isError/usage）。循环内核在 [`packages/agent/src/agent-loop.ts`](../../packages/agent/src/agent-loop.ts)。注意 v1.0.0 起 pi-agent-core 不再有任何 harness 层——原 `harness/agent-harness.ts`（session/lane 编排）已随 experimental harness 删除，由 `@earendil-works/pi-durable` 的 Harness 承接（`packages/durable/src/harness/`）；那层不定义工具钩子。extension 通过 coding-agent 的 extension 事件系统注册同类拦截。
+具体落在三层：
 
-对外部集成来说，这意味着：
-
-- SDK 路线：你可以在 `createAgentSession` 时注入 custom tools，在 tool 的 execute 函数中实现自己的权限逻辑。
-- RPC 路线：JSONL 事件流中包含工具调用信息（`tool_execution_start` 等），你可以实现"监听→阻断→决定"的模式。
-
-但核心循环（`agentLoop`/`runAgentLoop`）本身**不包含内置的交互式权限弹窗**。权限是扩展层关注的，不是循环层关注的。
+- **内核层（`pi-agent-core`）**：[`packages/agent/src/types.ts`](../../packages/agent/src/types.ts) 的 `AgentLoopConfig` 提供 `beforeToolCall`（参数校验后、执行前；返回 `{ block: true, reason?, terminate? }` 阻断并生成 error tool result，整批均设 `terminate: true` 时提前结束本轮）与 `afterToolCall`（执行后、`tool_execution_end` 发出前；可覆写 `content` / `details` / `structuredContent` / `isError` / `usage` / `terminate`）。
+- **产品扩展层（`pi-coding-agent`）**：扩展订阅 `tool_call` / `tool_result` 事件，可在 `tool_call` 中阻断、就地修改 `event.input` 或结合宿主 UI 弹窗（如 `ctx.ui.confirm()`，支持 `blockedKind`）实现审批。
+- **Track 2 持久层（`pi-durable`）**：`ToolTask` 的 `beforeTool` hook 除了直接 `{ block }`，还可返回 `{ kind: "sleep", signals, until? }` 将工具调用持久挂起，不占用进程，等待外部经 `harness.signal()` 送回审批结果后自动唤醒。
 
 ## 内部 harness vs 外部 harness
 
-这是理解 pi-mono 架构的关键区分：
-
-| | 内部 harness | 外部 harness |
+| 维度 | 内部 harness | 外部 harness |
 |---|---|---|
-| **位置** | v1.0.0 起：`packages/durable/src/harness/`（durable 化承接）+ `packages/coding-agent/src/core/extensions/`（原 `packages/agent/src/harness/` 已删除） | 你的产品代码 |
-| **角色** | 让扩展/Skill/工具进入 Agent 循环 | 让宿主系统使用 Agent 能力 |
-| **接口** | durable `Harness` events、`ExtensionAPI`、`ToolDefinition` | `createAgentSession()`、`RpcClient` |
-| **文档** | `agent/04-Harness/`（锚点已迁 durable）、本目录 | 本目录 |
+| **位置** | Track 1：`packages/coding-agent/src/core/extensions/`；Track 2：`packages/durable/src/harness/` | 你的产品代码 |
+| **角色** | 让扩展、Skill、工具与系统提示词进入 Agent 循环 | 让宿主系统驱动 Agent、消费事件、渲染 UI 与管理生命周期 |
+| **接口** | `ExtensionAPI`、`ToolDefinition`（Track 1）；Durable `Harness`、`defineExtension`/`defineTool`/`defineTask`（Track 2） | `createAgentSession()`、`AgentSessionRuntime`、`RpcClient`（Track 1）；`Harness.open()`、`WatchHandle`（Track 2） |
 
-外部 harness 不直接操作 ExtensionRunner 或 AgentHarness——它通过 SDK 或 RPC 间接使用这些能力。
+外部 harness 不直接操作 `ExtensionRunner` 内部状态，而是通过 SDK、RPC 或公开扩展工厂接入。
 
 ## 源码阅读路线
 
-如果要从源码验证本文的结论：
-
-1. SDK 入口 → [`packages/coding-agent/src/core/sdk.ts`](../../packages/coding-agent/src/core/sdk.ts)
-2. AgentSession 编排器 → [`packages/coding-agent/src/core/agent-session.ts`](../../packages/coding-agent/src/core/agent-session.ts)
-3. RPC 协议 → [`packages/coding-agent/src/modes/rpc/rpc-types.ts`](../../packages/coding-agent/src/modes/rpc/rpc-types.ts)
-4. RPC 客户端 → [`packages/coding-agent/src/modes/rpc/rpc-client.ts`](../../packages/coding-agent/src/modes/rpc/rpc-client.ts)
-5. JSON 事件改写 → [`packages/coding-agent/src/modes/json-event.ts`](../../packages/coding-agent/src/modes/json-event.ts)
-6. 循环内核 → [`packages/agent/src/agent-loop.ts`](../../packages/agent/src/agent-loop.ts)；工具钩子 → [`packages/agent/src/types.ts`](../../packages/agent/src/types.ts)
-7. Harness（session/lane 编排，v1.0.0 起在 durable） → [`packages/durable/src/harness/harness.ts`](../../packages/durable/src/harness/harness.ts)（`packages/agent/src/harness/` 已删除）
-8. ~~远程会话三件套~~ → **v1.2.0 已删除**（`packages/protocol`、`packages/client`、`packages/server` 均不存在；见提交 `7472cda0d`）
+1. SDK 工厂 → [`packages/coding-agent/src/core/sdk.ts`](../../packages/coding-agent/src/core/sdk.ts)
+2. 会话运行时与替换 → [`packages/coding-agent/src/core/agent-session-runtime.ts`](../../packages/coding-agent/src/core/agent-session-runtime.ts)
+3. AgentSession 编排器 → [`packages/coding-agent/src/core/agent-session.ts`](../../packages/coding-agent/src/core/agent-session.ts)
+4. RPC 协议与服务端/客户端 → [`packages/coding-agent/src/modes/rpc/rpc-types.ts`](../../packages/coding-agent/src/modes/rpc/rpc-types.ts)、[`rpc-mode.ts`](../../packages/coding-agent/src/modes/rpc/rpc-mode.ts)、[`rpc-client.ts`](../../packages/coding-agent/src/modes/rpc/rpc-client.ts)
+5. JSON 事件裁剪 → [`packages/coding-agent/src/modes/json-event.ts`](../../packages/coding-agent/src/modes/json-event.ts)
+6. 循环内核与工具钩子 → [`packages/agent/src/agent-loop.ts`](../../packages/agent/src/agent-loop.ts)、[`packages/agent/src/types.ts`](../../packages/agent/src/types.ts)
+7. Track 2 持久 Harness、远程环境与 Chord v2 → [`packages/durable/src/harness/harness.ts`](../../packages/durable/src/harness/harness.ts)、[`packages/env/README.md`](../../packages/env/README.md)、[`packages/chord/README.md`](../../packages/chord/README.md)

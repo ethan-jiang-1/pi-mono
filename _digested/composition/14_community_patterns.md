@@ -6,15 +6,15 @@
 
 ## 模式 1：讨论优先模式
 
-**来源**：esc.sh、Armin（`_faq_on_digested/07/06_field_usage.md` C1、C4）
+**来源**：esc.sh、Armin（`_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md` C1、C4）
 
 **做法**：把 pi 的 ~500 token 的默认 system prompt 换成"thinking partner——默认只讨论，不动文件不跑命令，除非明确要求"。
 
 ```typescript
-pi.on("before_agent_start", async (event, ctx) => {
-    event.setActiveTools(["read", "grep", "find", "ls"]);
+pi.on("before_agent_start", async (event, _ctx) => {
+    pi.setActiveTools(["read", "grep", "find", "ls"]);
     return {
-        message: "You are a thinking partner. Default: Discussion. Don't touch anything unless asked.",
+        systemPrompt: `${event.systemPrompt}\n\nYou are a thinking partner. Default: Discussion. Don't touch anything unless asked.`,
     };
 });
 ```
@@ -25,7 +25,7 @@ pi.on("before_agent_start", async (event, ctx) => {
 
 ## 模式 2：`.scratch/` + `n2c:` 标注回路
 
-**来源**：esc.sh（`_faq_on_digested/07/06_field_usage.md` C2）
+**来源**：esc.sh（`_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md` C2）
 
 **做法**：
 
@@ -50,7 +50,7 @@ pi.on("before_agent_start", async (event, ctx) => {
 
 ## 模式 3：自扩展优先
 
-**来源**：Armin（`_faq_on_digested/07/06_field_usage.md` C4）
+**来源**：Armin（`_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md` C4）
 
 **做法**：
 
@@ -66,7 +66,7 @@ pi.on("before_agent_start", async (event, ctx) => {
 
 ## 模式 4：DX > AGENTS.md
 
-**来源**：Mario + HN 高赞评论（`_faq_on_digested/07/06_field_usage.md` E6、C10）
+**来源**：Mario + HN 高赞评论（`_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md` E6、C10）
 
 **做法**：不要把类型检查/lint 诊断写进 AGENTS.md 或上下文中——把它做成 commit hook/CI 强制，让 agent 自己修。
 
@@ -78,7 +78,7 @@ pi.on("before_agent_start", async (event, ctx) => {
 
 ## 模式 5：上下文交接（/continue 式）
 
-**来源**：社区共识（`_faq_on_digested/07/06_field_usage.md` C3、`07_cross_harness.md` #7）
+**来源**：社区共识（`_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md` C3、`07_cross_harness.md` #7）
 
 **做法**：
 1. 到 100-150k token 时，停止
@@ -98,7 +98,7 @@ pi -c "read .scratch/sessions/auth-refactor.md and continue"
 
 ## 模式 6：tmux 编排
 
-**来源**：pi-agent-hub、pi-tmux（`_faq_on_digested/07/06_field_usage.md` C6）
+**来源**：pi-agent-hub、pi-tmux（`_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md` C6）
 
 **做法**：用 tmux pane 做多会话编排。
 
@@ -109,7 +109,7 @@ pi -c "read .scratch/sessions/auth-refactor.md and continue"
 
 ## 模式 7：信息加工 = 小脚本流水线
 
-**来源**：Mario 的实证案例（`_faq_on_digested/07/06_field_usage.md` A5）
+**来源**：Mario 的实证案例（`_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md` A5）
 
 **做法**：18,000 行数据不用 agent 一次处理完——让它搭一条 file-in/file-out 的脚本链（转换 → 拆分 → 过滤 → 分析 → 统计 → 可视化）。每段独立运行、独立验证。上游改错后重跑对应段即可。
 
@@ -128,8 +128,8 @@ pi -c "read .scratch/sessions/auth-refactor.md and continue"
 
 ## 锚点
 
-- `_faq_on_digested/07/06_field_usage.md`（全部社区来源）
-- `_faq_on_digested/07/07_cross_harness.md`（跨 harness 新实践）
+- `_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md`（全部社区来源）
+- `_faq_on_digested/07_pi_usage_scenarios/07_cross_harness.md`（跨 harness 新实践）
 
 ## 最小例证
 

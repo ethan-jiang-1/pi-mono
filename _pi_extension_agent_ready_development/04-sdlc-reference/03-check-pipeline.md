@@ -9,7 +9,7 @@
 > "check": "node scripts/biome-check.mjs --write && npm run check:pinned-deps && npm run check:runtime-deps && npm run check:ts-imports && npm run check:entry-graphs && npm run check:install-lock:coding-agent && tsc --noEmit && tsc --noEmit -p packages/coding-agent/examples/tsconfig.json && npm run check:browser-smoke"
 
 
-按顺序逐项（脚本实体见  的各 `check:*` 定义）：
+按顺序逐项（脚本实体见根 `package.json` 的各 `check:*` 定义）：
 
 [E048](../_evidence/render.md#e048)
 
@@ -51,12 +51,12 @@
 1. 无条件跑 `node scripts/check-lockfile-commit.mjs`（见下节）；
 2. 无条件跑 `npm run check`；
 3. 若存在 `apps/p2` 目录且 staged 文件命中 `apps/p2/*`、`packages/*`、`package.json`、`package-lock.json`、`tsconfig*.json`，额外跑 `npm --prefix apps/p2 run check`（因 `apps/` 在根配置之外）；
-4. **仅当** staged 文件命中 `packages/ai/*`、`packages/web-ui/*`、`package.json`、`package-lock.json` 时，额外跑 `npm run check:browser-smoke`；
+4. 若 staged 文件命中 `packages/ai/*`、`packages/web-ui/*`、`package.json`、`package-lock.json`，还会再跑一次 `npm run check:browser-smoke`；
 5. 把此前 staged 的文件（可能被 biome 改写）重新 `git add`。
 
 [E055](../_evidence/render.md#e055)
 
-注意：普通 CI 不调用这个 hook——CI 里 browser smoke 永远随 `check` 执行（第 9 项），hook 的条件化只是为本地省时间。
+注意：普通 CI 不调用这个 hook；另外上述第 4 项属于历史遗留冗余，而非「为本地省时间」——第 2 项无条件执行的 `npm run check` 已在其末尾（第 9 步）跑过 `check:browser-smoke`，命中上述路径时本地 pre-commit 实际上会把 `check:browser-smoke` 连跑两遍。
 
 ## lockfile gate 的人工豁免面
 
@@ -77,7 +77,7 @@
 > If this lockfile change is intentional, commit with:
 >   PI_ALLOW_LOCKFILE_CHANGE=1 git commit ...
 
-—— （引文省略了清单与结尾提示之间条件性打印的包版本变化摘要）
+—— `scripts/check-lockfile-commit.mjs`（引文省略了清单与结尾提示之间条件性打印的包版本变化摘要）
 
 ## 边界与反例
 

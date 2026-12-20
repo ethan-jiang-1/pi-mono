@@ -32,7 +32,7 @@ skill 的加载分两级（运行时事实）：启动时只有名字、描述�
 >
 > —
 
-步骤链是：核心类型（`Api` 联合、options 接口、`ApiOptionsMap`、`KnownProvider`）→ provider 实现（`stream*` 事件标准化）→ 子路径导出与**懒注册**（`register-builtins.ts` 用 lazy loader 包装，禁止静态导入）→ 模型生成脚本 → 测试矩阵 → coding-agent 接线（默认模型、登录显示名、env 文档、README、`docs/providers.md`）→ 文档与 changelog。
+步骤链是：1. 核心类型（`packages/ai/src/types.ts`：`KnownProvider`，仅新增 API 时加 `KnownApi` 与 `ApiOptionsMap`）→ 2. API 实现（仅新增 API：`packages/ai/src/api/<api-id>.ts` 与基于 `lazyApi()` 的 `.lazy.ts` 懒包装器，并在 `src/compat.ts` 注册）→ 3. 模型目录（`packages/ai/catalog/providers/<id>.ts` 用 `defineProvider()` 定义并运行 `npm run generate-models`）→ 4. Provider 工厂与认证（`packages/ai/src/providers/<id>.ts` 调 `createProvider({ id, name, baseUrl, auth, models, api })`，禁止静态导入 API 实现，注册到 `src/providers/all.ts` 并在 `src/env-api-keys.ts` 补环境变量）→ 5. 测试矩阵（`packages/ai/test/`）→ 6. Coding Agent 接线（`packages/coding-agent/` 的 `src/core/model-resolver.ts`、`src/cli/args.ts`、`docs/providers.md`）→ 7. 文档（`packages/ai/README.md` 与 `packages/ai/CHANGELOG.md`）。
 
 测试矩阵是检查单里最「专家」的部分（主仓要求）：除至少一个代表模型的 `stream.test.ts` 外，还要加入 `tokens`、`abort`、`empty`、`context-overflow`、`unicode-surrogate`、`tool-call-without-result`、`image-tool-result`、`total-tokens` 各测试，以及：
 
@@ -64,7 +64,11 @@ release skill 固定了版本纪律与验证顺序（主仓要求）：
 >
 > —
 
-流程为：先确认跑过 `/cl`（changelog 审计，见 [02](./02-prompts-as-procedural-contracts.md)）→ 在仓库外做本地 smoke——「build an unpublished release and smoke test from outside the repo (so it can't resolve workspace files)」→ 跑 release 脚本（版本、changelog、`npm run check`、提交、tag、推送一条龙，且「tag 推送后不得重跑 release 脚本」）→ CI 经 npm trusted publishing 发布并验证 → Nix 构建并 fast-forward `stable`。失败恢复纪律是幂等重试失败任务而不是重跑发布：
+「`patch` = 修复 + 新增、`minor` = Breaking」是**发布约定**，不是上游严格遵守的保证（例如 `packages/chord` 在 v1.9.1 patch 版本中就带过 Breaking 变更）；读 changelog 时不要仅靠版本号推断是否存在 Breaking（详见 [卷四 07 页](../04-sdlc-reference/07-release-and-recovery.md)）。
+
+流程为：先确认跑过 `/cl`（changelog 审计，见 [02](./02-prompts-as-procedural-contracts.md)）→ 在仓库外做本地 smoke——「build an unpublished release and smoke test from outside the repo (so it can't resolve workspace files)」→ 跑 release 脚本（版本、changelog、`npm run check`、提交、tag、推送一条龙，且「tag 推送后不得重跑 release 脚本」）→ CI 经 npm trusted publishing 发布并验证 → Nix 构建并 fast-forward `stable`。
+
+发布后还有一步人工动作（release skill 第 4 步注记）：`@earendil-works/pi-env@X.Y.Z` 登上 npm 后，在 Mac 上按 `apps/p4-mac/scripts/pi-env-daemons.txt` 头部说明把 p4-mac 打包的 daemon pin 移至新版本并提交（在此之前 p4-mac 继续打包上一个 release 的 daemon，不会失败）。失败恢复纪律是幂等重试失败任务而不是重跑发布：
 
 > Do not rerun `npm run release:patch` or `npm run release:minor` for the same version.
 >

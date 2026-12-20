@@ -1,127 +1,127 @@
-# 04 · codemode:模型写代码编排工具调用
+# 04 · codemode：模型写代码编排工具调用
 
-codemode 是 v1.0.0 新增的官方包与 coding-agent 内置扩展能力。模型写 JS，在 QuickJS-WASM 中调用宿主注入能力；它编排的是工具调用，不是专用子代理原语。
+codemode 是官方包 `@earendil-works/pi-codemode` 与两套宿主集成共同构成的编排原语：模型写 JavaScript，在 QuickJS-WASM 沙箱中调用宿主注入的工具与非 LLM 模型能力。它编排的是**工具调用与数据流**，不是专用子代理原语。
 
-## 为什么是这个形状:设计考量
+## 为什么是这个形状：设计考量
 
-独立包 README 开篇概括基础能力边界，不是全部应用合同："Runs model-written JavaScript in a QuickJS VM (compiled to WebAssembly) where the only capability is calling injected tools. **Nested tool calls never enter the LLM context; only the script's output and return value do.**"(`packages/codemode/README.md:3`)。
+独立包 README 开篇概括基础能力边界：“Runs model-written JavaScript in a QuickJS VM (compiled to WebAssembly) where the only capability is calling injected tools. **Nested tool calls never enter the LLM context; only the script's output and return value do.**”（`packages/codemode/README.md`）。
 
-这条合同回答的是扇出型工具工作(批量读文件、聚合多个来源、多步数据变换)的上下文经济学:逐轮委派时,每个中间工具结果都要付一次 LLM 上下文的钱;把循环搬进代码,中间结果留在 VM 里,**只有脚本吐出的 output 和返回值进上下文**。与 DSH workflow 的对照:`agent()` 钩子让脚本扇出子代理(隔离的是整个 agent 上下文);codemode 让脚本扇出工具调用(隔离的是工具结果的上下文)——**同一思想("脚本而不是对话持有循环、分支与中间结果"),作用在更轻的一级**。
+这条合同回答的是扇出型工具工作（批量读文件、聚合多个来源、多步数据变换）的上下文经济学：逐轮委派时，每个中间工具结果都要付一次 LLM 上下文的钱；把循环搬进代码，中间结果留在 VM 里，**只有脚本吐出的 output 和返回值进上下文**。与 DSH workflow 的对照：`agent()` 钩子让脚本扇出子代理（隔离的是整个 agent 上下文）；codemode 让脚本扇出工具调用（隔离的是工具结果的上下文）——**同一思想（“脚本而不是对话持有循环、分支与中间结果”），作用在更轻的一级**。
 
-## `packages/codemode` 的三种沙箱后端（v1.2.0 新增，硬事实）
+## `packages/codemode` 的沙箱后端与 Cloudflare 导出
 
-前两节讲的是"谁在用 codemode"。这一节讲**沙箱本身跑在哪**——v1.2.0 把单一沙箱模型扩成了三种后端 + 一个共享基类：
+`packages/codemode` 提供 8 个子路径导出（`.`、`./declarations`、`./names`、`./discovery`、`./source`、`./portable`、`./cloudflare`、`./worker`），将沙箱抽象为一个共享基类与三种执行后端：
 
 | 后端 | 实现文件 | 形态 |
-|---|---|---|
-| `CodemodeSandboxBase` | `src/runtime/execution.ts` | **共享基类**，其余后端继承它；桥校验与错误类型也在这里 |
-| `InlineCodemodeSandbox` | `src/runtime/inline.ts` | 不另起 worker 线程，在同一 runtime 内跑；带 `interruptBudget`（默认 `DEFAULT_INTERRUPT_BUDGET`） |
-| `RemoteCodemodeSandbox` | `src/runtime/remote.ts` | VM 在**另一个 isolate**，工具调用回到调用方；配套 `serveCodemodeRemote` 与 `CodemodeRemote*` 消息类型 |
-| `CodemodeSandbox` | `src/runtime/host.ts` | 宿主侧封装（原有的那条路径） |
+|------|---------|------|
+| `CodemodeSandboxBase` | `packages/codemode/src/runtime/execution.ts` | **共享基类**，统一桥协议校验（`BridgeError`）与确定性运行接口 `start()` |
+| `CodemodeSandbox` | `packages/codemode/src/runtime/host.ts` | 本机 Node / Bun worker 线程宿主封装（包根 `.` 导出） |
+| `InlineCodemodeSandbox` | `packages/codemode/src/runtime/inline.ts` | 不起 worker 线程，在调用线程运行 VM；受 `DEFAULT_INTERRUPT_BUDGET` 限制 |
+| `RemoteCodemodeSandbox` | `packages/codemode/src/runtime/remote.ts` | VM 运行在**另一个 isolate**，工具调用经 RPC 回调至调用方；配套 `serveCodemodeRemote` |
 
-新增**子路径导出**（`packages/codemode/package.json` 的 `exports`）：`./portable`（不引 Node 内建，供非 Node 宿主）、`./cloudflare`（`CodemodeSandboxDurableObject`）、`./worker`；加上原有的 `.`、`./declarations`、`./source`。仓库内附 `examples/cloudflare`。
+**便携与 Cloudflare 入口**：
 
-这条线意味着：**codemode 的沙箱不必然是本机的一个 worker 线程**。在 Cloudflare 上它可以是一个 Durable Object，在远端场景是另一个 isolate——这对"脚本在哪执行、工具副作用落在哪"的判断是决定性的。
+- **`@earendil-works/pi-codemode/portable`**（`packages/codemode/src/portable.ts`）：零 `node:*` 内建依赖，导出 `CodemodeSandboxBase`、`InlineCodemodeSandbox`、`RemoteCodemodeSandbox`、`serveCodemodeRemote` 以及名称匹配工具，可直接运行在 Cloudflare Workers、Durable Objects 与浏览器中。
+- **`@earendil-works/pi-codemode/cloudflare`**（`packages/codemode/src/cloudflare.ts`）：面向 Wrangler（通过 `CompiledWasm` 静态导入 `quickjs-wasi/quickjs.wasm`），在重导出 `./portable` 之外提供 `createInlineCodemodeSandbox` 与 **`CodemodeSandboxDurableObject`**。后者是无状态 Durable Object（不落存储，默认 `DEFAULT_REMOTE_MEMORY_LIMIT_BYTES = 32 MiB`、`maxInterruptBudget = DEFAULT_INTERRUPT_BUDGET`，子类可覆写上限），部署为独立 Worker 并通过 `script_name` 绑定后，可将脚本 VM 与 agent 所在 Worker 线程彻底隔离。仓库附完整示例 `packages/codemode/examples/cloudflare`。
 
-**确定性重放 API（`sandbox.start()`）**：v1.2.0 的沙箱启动面支持按记录重放——`onCall`、`run.deliver()`、`seed`、虚拟时钟（由 `startedAt` 起算）、`onStarted`（指纹）、`onIdle`、`run.finished`；契约要求 UTC、不得依赖 `WeakRef`/`FinalizationRegistry`。这是 durable 侧 `pi.codemode.journal` 那套确定性重放能成立的前提。
+**确定性重放 API（`sandbox.start()`）**：沙箱启动面支持按记录重放——`onCall`、`run.deliver()`、`seed`、由 `startedAt` 起算的虚拟时钟、`onStarted`（VM 指纹）、`onIdle`、`run.finished`；契约要求 UTC、不得依赖 `WeakRef` / `FinalizationRegistry`。这是 durable 侧 `pi.codemode.journal` 确定性重放成立的前提。
 
-## 两份实现的分工（v1.2.0）
+## 两份平行实现的分工
 
-| | coding-agent 侧 | durable 侧（v1.2.0 新增） |
-|---|---|---|
-| 包 | `packages/codemode`（独立）+ `packages/coding-agent/src/extensions/codemode/` | `packages/durable/src/codemode/`（5 个文件：`codemode.ts` 1,044 行、`describe.ts`、`index.ts`、`models.ts`、`output.ts`） |
-| 入口 | 扩展 `index.ts` → `tool.ts`，依赖 `@earendil-works/pi-codemode` | `createCodemodeExtension` / `createCodemodeTool`（`index.ts` 导出） |
-| 状态 | 成功 `store` 写会话 `codemode-store` custom entry | 每次投递结果写 **`pi.codemode.journal`**（kind 常量 `codemode.ts:149`），按投递顺序 |
-| 核心差异 | 沙箱只管执行，持久化由宿主扩展实现 | **journal + 时钟值重放**：给定同样的脚本、`startedAt`、`seed`、工具与 store，在同一 fingerprint 的 VM 上重放出同样的调用、参数与输出（确定性重放，`codemode.ts:10-29` 有完整说明） |
-| 版本/名 | — | `CODEMODE_MODULE_VERSION = 2`（`codemode.ts:86`）、`CODEMODE_TOOL_NAME = "codemode"`（`:88`）、`DEFAULT_CODEMODE_INLINE_BUDGET`（`describe.ts` 导出） |
+codemode 在仓库中有 **coding-agent 侧**与 **durable 侧**两份并存实现，互不替代：
 
-**为什么值得记**：这是"同一问题域、两种正当解法"的实例——coding-agent 需要的是**会话内可恢复的 store**；durable 是持久任务运行时，需要的是**可确定性重放的执行记录**（崩溃后重放要产出逐字相同的结果）。把一者描述成另一者的迁移是错的。
+| 维度 | coding-agent 侧 | durable 侧 |
+|------|----------------|------------|
+| 包位置 | `packages/codemode` + `packages/coding-agent/src/extensions/codemode/` | `packages/durable/src/codemode/`（5 文件：`codemode.ts`、`describe.ts`、`index.ts`、`models.ts`、`output.ts`） |
+| 入口 | `createCodemodeToolDefinition` / `createCodemodeTool`（`tool.ts`）+ 懒加载执行器 `execute.ts` | `createCodemodeExtension` / `createCodemodeTool`（`index.ts`） |
+| 持久化语义 | 成功脚本的 `store()` 写会话 `codemode-store` custom entry，随分支路径重建 | 每次投递结果写任务文档 **`pi.codemode.journal`**（配合 `pi.codemode.run` 与对话文档 `pi.codemode.store`），按投递顺序记录 |
+| 崩溃/重放 | 一次性执行，不重放；`store` 仅在成功时落盘 | **journal + 虚拟时钟确定性重放**：给定相同脚本、`startedAt`、`seed`、工具集与 store，在相同 VM fingerprint 下重放得到完全相同的调用序列，已发嵌套调用按 `c<VM call id>` 键重新挂载 |
+| 模块版本 | — | **`CODEMODE_MODULE_VERSION = 3`**（`packages/durable/src/codemode/codemode.ts`）；版本或 fingerprint 变化时拒绝重放并以错误结束 |
+| 语法约束 | `constrainedSampling`（`openai_lark` 使用 `CODEMODE_SOURCE_GRAMMAR`）让支持模型直接输出原始 JS 源码 | 同上 |
+
+**为什么值得记**：这是“同一问题域、两种正当解法”的实例——coding-agent 需要的是**会话内可恢复的 store**；durable 是持久任务运行时，需要的是**可确定性重放的执行记录**。把一者描述成另一者的迁移是错的。
 
 ## 机制
 
-### 独立包的基础能力（应用层另有注入）
+### 发现协议：`api()`、`DiscoveryCatalog` 与 `inlineBudget = 0`
 
-- `tools.<name>(args)`:调用注入工具,参数与结果做 JSON 往返;非法标识符字符转 `_`(`README.md:40`；v1.2.0 未变);
-- `ALL_TOOLS`:列出全部注入工具的 `{ name, description }`(v1.2.0：`README.md:50`);脚本可以**先发现再调用**——这是沙箱内的自省面;
-- `text(value)` / `image(...)` / `console.*`:向 `result.output` 追加内容(v1.2.0：`README.md:51`);
-- `store(key, value)` / `load(key)`:跨次执行的 JSON 状态,单值上限 256 Ki、总量 1 Mi(v1.2.0：`README.md:74`);
-- `exit()`:立即成功结束,保留 output 与 store 写入(v1.2.0：`README.md:53`);
-- **可注入 globals**：独立包支持宿主 globals，应用用它提供 `models`、工具搜索/声明等，见 [包合同](../../packages/codemode/README.md#usage-on-node-and-bun)与[应用 Globals](../../packages/coding-agent/docs/codemode.md#globals)。没有原生 timers、`fetch`、`process`、`require`、modules、`WebAssembly`；可通过宿主提供的工具触及外部世界。
+早期版本在 system prompt 中预内联工具声明，容易随 MCP 工具膨胀消耗上下文。现行设计将发现契约收敛进 `packages/codemode/src/discovery.ts`、`ranking.ts` 与 `names.ts`，并被 coding-agent 与 durable 两侧共同消费：
 
-### 资源与终止
+- **默认不内联声明（`inlineBudget = 0`）**：coding-agent 的 `SETTINGS_DEFAULTS.codemode.inlineBudget`（`packages/coding-agent/src/core/settings-defaults.ts`）与 durable 的 `DEFAULT_CODEMODE_INLINE_BUDGET`（`packages/durable/src/codemode/describe.ts`）默认均为 **`0`**。`codemode` prompt section 只列无命名空间工具名与各命名空间的一行摘要（总字符上限 `NAMESPACE_LINES_CHARS = 4096`），不内联大段工具声明；仅当 `codemode.mode === "only"` 时，被隐藏的活跃 `direct` 工具不受预算限制仍会内联，且 `offeredToolsLine()` 会用一句话告知模型“已声明工具在脚本里哪些不返回纯文本”。
+- **统一目录与 `api(...args)`**：`DiscoveryCatalog`（`tools` + `namespaces`）驱动 `DISCOVERY_GLOBALS = ["api", "searchTools", "describeTool", "describeNamespace"]`（统一分发入口 `discover(catalog, global, args)`）。向模型主推 **`await api(...args)`**，返回紧凑单行 TypeScript 签名（参数注释以 `/* ... */` 展示）：
+  - 传入命名空间名（任意拼写，如 `mcp__github` / `github` / `GitHub`）：低于 6,000 字符返回全量或摘要签名，超出则退化为工具名索引；
+  - 传入工具名（`mcp__github__get_me`、`github.get_me` 或短名 `get_me`）：返回完整文档与类型签名；
+  - 传入 `{ query, namespace?, limit? }`（或未命中的裸字符串）：执行排序检索，前两条给完整摘要签名，其余单行简表；
+  - `searchTools()`、`describeTool()`、`describeNamespace()` 与 `ALL_TOOLS` 保留兼容。durable 侧通过 `discoveryCatalog(agent)`（`packages/durable/src/codemode/describe.ts`）构建目录，且 `api()` 返回值作为 global 记入 journal 保证重放一致。
+- **BM25 排序与名称归一化**：
+  - `packages/codemode/src/ranking.ts` 实现 Okapi BM25（`k1 = 1.2`、`b = 0.75`），支持 `Intl.Segmenter` Unicode 分词（纯 ASCII 走快路径，中文等非空格文本走分词器），按字段加权（工具名权重 `3`、命名空间文本 `0.5`，精确工具名最优先，其次按命中查询词覆盖数与本地完整名加分）；
+  - `packages/codemode/src/names.ts` 提供 `toCodemodeIdentifier`、`comparableName`（大小写与标点不敏感匹配，如 `tools.Bash` 命中 `tools.bash`）、`findToolNamed`、`pendingNamespaceOf`。
 
-- `timeoutMs` 默认有期限,`Infinity` 显式免除;**"等一个永远无法 settle 的 promise"会立即失败而不是挂死**——VM 无 timer 无 I/O,宿主能识别这种死态(v1.2.0：`README.md:58`);
-- `memoryLimitBytes` 封顶 VM 堆,超限在脚本内部抛 `InternalError: out of memory`(v1.2.0：`README.md:60`);
-- 输出封顶(v1.0.1,#10283):`text()`/`image()`/`console.*` 桥接到宿主的输出也有限额——超过 `MAX_OUTPUT_CHARS`(16 Mi 字符,含 base64 图像数据)或 `MAX_OUTPUT_ITEMS`(10 万条)即以 `RangeError` 失败脚本(**v1.2.0：`packages/codemode/src/runtime/prelude-source.ts:42-43`**)。此前 VM 堆有 `memoryLimitBytes` 但宿主侧留存无限额:一个死循环 `console.log` 能把**宿主进程**内存耗到崩溃;item 上限正是堵"循环打印空串"的绕过。
+### `pendingNamespaces` 与 `reachesTools: () => []`
 
-### worker 生命周期与准入（v1.3.0/v1.4.0）
+异步连接中的外部工具来源（典型如启动时后台连接的 MCP server）不再阻塞 codemode 工具启动：
 
-**这是本区间 codemode 唯一的 Breaking**（1.3.0）：worker 支撑的结果与 `close()` 现在表示"**已请求关停**"，不再等 worker 真正退出（`execution.ts:17-20`、`VmChannel.stop`、`runtime/host.ts:20-75`）。如果宿主需要"worker 真的没了"才释放容量，必须自己跟踪：
+- **声明 pending namespace**：coding-agent 侧扩展通过 `pi.registerPendingNamespace(namespace, ready)` 注册（`codemode` 通过 `getPendingNamespaces` 读取）；durable 侧扩展在 `ToolNamespace` 上标记 `pending: true`，由 `packages/durable/src/harness/namespaces.ts` 的 `pendingNamespaces()` 收集。
+- **脚本按需等待**：尚无工具落位的 pending namespace 在 `codemode` section 中标注为 `connecting`。脚本可以提前按任意拼写调用其工具（如 `tools.mcp__blender__render(...)` / `tools.MCP.Blender.Render(...)`）或经 `api("blender")` / `describeNamespace("blender")` 查询，宿主会等待该命名空间就绪（最长 1 分钟）；跨命名空间搜索则立即返回已有结果并附注未搜索的连接中命名空间。
+- **`reachesTools: () => []`**：coding-agent 侧 `createCodemodeToolDefinition`（`packages/coding-agent/src/extensions/codemode/tool.ts`）显式声明 `reachesTools: () => []`——与 `tool_search` 的 `reachesTools: () => "all"` 形成对比：MCP 扩展在 `codemode` 启动前不必等待全部 server 连完，而是把等待粒度下沉到脚本实际触及的命名空间。
 
-- `acquireWorker?(): () => void`：wasm 加载后、`new Worker` 前同步调用；构造失败立刻 release，成功则在 `exit` 时 release（`runtime/host.ts:30-38`）。
-- `onWorkerStarted?(exited: Promise<void>)`：每次 `execute()`/`start()` 的 worker 调一次，`exited` 在真退出时 resolve（`:68`）。
-- `stop()` 的路径：置中断位 → `void worker.terminate()`（不等）→ `worker.unref()`（`:59-66`）。Bun 上不可中断的内建会拖住进程退出。
+### `models.*`：非 LLM 决策模型与图像生成
 
-**coding-agent 侧另有一套准入**（v1.4.0，不在包里）：全进程最多 **2** 个 codemode worker，超出的脚本按到达顺序排队、最多等 **60 s**；`PI_CODEMODE_MAX_WORKERS` 可调（每次调用重读）；取消的 worker 占槽到真正退出；**排队时间计入脚本的 `timeout_ms`**（`packages/coding-agent/src/extensions/codemode/execute.ts:58-116,557-568,596-600`）。durable 侧没有这套——它只接收宿主传进来的 sandbox，多个会话共享上限要宿主自己接。
+两侧宿主均向脚本注入 `models` 命名空间（durable 侧可通过 `models: false` 关闭），使脚本在沙箱内直接驱动分类器与生图模型而不把中间数据灌进主对话上下文：
 
-> 易混点：`MAX_CONCURRENT_MODEL_CALLS = 4` 是 `models.*` 嵌套调用的并发上限，与 worker 上限无关。
+- **目录查询**：`models.getModelsOfType(type, provider?)`、`models.getAvailableOfType(type, provider?)`、`models.getModelOfType(type, provider, id)`（`type` 为 `"chat" | "image" | "classifier"`；返回给脚本前剥离可能携带凭据的 `headers`；chat 模型只列不可在脚本中调用）。
+- **决策分类**：`models.classify(model, { state, images?, questions })` 支持 `choice` / `score` / `bool` 三类问题与可选多模态图片输入（可直接接 `tools.read()` 返回的图像块）。
+- **图像生成**：`models.generateImages(model, { input, ... }, options?)` 生成图像块列表，脚本可用 `image(block)` 直接输出给模型并落盘。
+- **安全与并发**：模型仅按 `{ provider, id }` 从宿主注册表解析，防止脚本构造恶意 `baseUrl` / `headers` 窃取凭据；单脚本同时在途的 `classify` / `generateImages` 上限为 **`MAX_CONCURRENT_MODEL_CALLS = 4`**（与 worker 上限无关）。
+- **durable 侧实现差异**（`packages/durable/src/codemode/models.ts`）：目录函数作为宿主 global 记入 journal；而付费副作用 `models.classify()` / `models.generateImages()` 映射为内部隐藏工具（`pi.codemode.models.classify` 与 `pi.codemode.models.generateImages`，`callers: ["tools"]`），作为**嵌套 durable 工具调用**执行，从而天然获得独立 task、live 进度、abort、usage 记账与重放治理。
 
-### 状态语义
+### 独立包的基础能力、资源与 lockdown
 
-独立沙箱自己不持久化：宿主传入 `options.store`，成功结果返回 `storeWrites`，失败结果不报告写入，见 [独立包 Store 合同](../../packages/codemode/README.md#store)。coding-agent 已实现宿主持久化：成功 store 写 `codemode-store` custom entry，恢复和分支按会话路径重建，见 [应用 Store values](../../packages/coding-agent/docs/codemode.md#store-values)。**不提交 store 不等于撤销脚本已调用工具的副作用**；工具操作真实发生，失败前的文件/网络操作不会自动回滚。
-
-### lockdown:built-ins 冻结与桥校验(b223082bb，v1.2.0 起在 tag 内)
-
-"唯一能力是注入工具"的合同此前有一个软肋:prelude 与模型脚本**共享同一套 VM built-ins**,prelude 用 `JSON.stringify` 把返回值、store 写入、错误描述序列化后经 bridge 发给宿主。脚本若改写 `Array.prototype.toJSON` 或整个替换 `globalThis.JSON`,序列化桥即被劫持——prelude 发出的 payload 畸形,宿主在 worker message listener 里同步 `JSON.parse` 抛错,直接变成宿主进程的未捕获异常且 `execute()` 永不 settle(注入工具的调用结果同样经这条桥往返,payload 一坏整条执行链失效,#10444)。
-
-修复落在两侧:
-
-- **VM 侧冻结**:prelude 最前面的 `lockdown()` IIFE(**v1.2.0：`packages/codemode/src/runtime/prelude-source.ts:58`起**（v1.0.1 时为 `:56-135`；文件 512→522 行）)BFS 遍历 `globalThis` 自有键与从实例够到的 intrinsics,逐个 `Object.freeze`;built-in global 的数据属性改只读不可配置。freeze 的经典坑"override mistake"(原型上只读数据属性会让实例赋值也抛)用 accessor 化化解:`OVERRIDABLE` 集合(`constructor`/`name`/`message`/`toString`/`toLocaleString`/`valueOf`/`toJSON`)与 `Object.prototype` 全部成员转 getter/setter——实例上定义自有属性仍可用(`class MyError extends Error` 里 `this.name = "MyError"` 照常工作),对原型本身赋值抛 `TypeError`。
-- **宿主侧校验**:每个 worker payload 经 `parseBridgeJson`/`parseStoreWrites`/`parseScriptError` 严格校验形状,不合法即 `BridgeError`(**v1.2.0 已迁移：`packages/codemode/src/runtime/execution.ts:102`=`BridgeError`、`:104`=`parseBridgeJson`、`:112`=`parseStoreWrites`、`:131`=`parseScriptError`**);message listener 包 try/catch,`BridgeError` 以 sandbox 错误收场("Sandbox bridge broken: ... The script may have modified built-ins",**v1.2.0：`execution.ts:324`**);`finish()` 本身不再解析 JSON,返回值在 finish 之前解码完毕——"worker 消息 = 可信输入"的假设废除。
-
-这对 :9 "中间结果留在 VM 里"的可靠性边界是实质加固:脚本不能再借原型改写污染序列化桥。但它不触及进程边界——冻结的是 **VM 能力面**,注入工具仍以宿主权限执行("无进程级隔离"结论保留,见下节)。
-
-### 图像:输出落盘与读图返回 image block(coding-agent 侧)
-
-- **出**:`image()` 的输出此前无法再次引用——脚本不能写文件、`write` 工具只收文本。v1.0.3 起 codemode 结果里的每个 image item 在截断**之后**统一落盘,前面插入 `[Image saved to <path> (…)]` 文本标签(`saveImages`,**v1.2.0：`packages/coding-agent/src/extensions/codemode/execute.ts:359`**（标签在 `:370`）;截断后执行,路径永不与图片分离);输出文件统一经 `src/utils/output-files.ts` 创建,权限 **0o600**、`wx` flag 防符号链接抢占,写盘失败降级为标签文本而非丢结果(#10310)。
-- **进**:`tools.read()` 读图片文件返回 image block 而非 resize 提示文本——read 工具新增 outputSchema(`string | {type:"image", data, mimeType, note}` 联合,`packages/coding-agent/src/core/tools/read.ts:33`),结果包成 `structuredContent`(`:216`),脚本可直接把它喂给 `image()` 展示(#10251)。
-- **guidelines 随声明走**:codemode 的工具声明现在把 prompt guidelines 渲染成 bullet 追加到 description(`toCodemodeDeclaration`,**v1.2.0：`packages/coding-agent/src/extensions/codemode/tool.ts:145`**)——隐藏工具的 guidelines 从 system prompt rules 迁到工具声明,脚本自省面(`ALL_TOOLS`)拿到的描述自带使用约束(#10343)。
+- **脚本封闭面**：`tools.<name>(args)`、`ALL_TOOLS`、`text(value)`、`image(...)`、`console.*`、`store(key, value)` / `load(key)`（单值上限 256 KiB、总量 1 MiB）、`exit()` 与宿主注入 globals；无原生 timers、`fetch`、`process`、`require`、`WebAssembly`。首行可选 `// @options: {"max_output_tokens": 10000, "timeout_ms": 60000}`。
+- **资源封顶与死锁检测**：`timeoutMs` 设硬期限（coding-agent 默认不设超时；图像生成可能耗时数分钟）；等待永不 settle 的 promise 立即失败；`memoryLimitBytes`（coding-agent 默认 256 MB）超限抛 `InternalError: out of memory`；输出超出 `MAX_OUTPUT_CHARS`（16 Mi 字符）或 `MAX_OUTPUT_ITEMS`（10 万条，`packages/codemode/src/runtime/prelude-source.ts`）以 `RangeError` 终止，防止宿主内存被死循环日志打爆。
+- **lockdown 与桥校验**：`prelude-source.ts` 顶部的 `lockdown()` IIFE BFS 冻结 `globalThis` 与内建 intrinsics（通过 `OVERRIDABLE` accessor 化解原型 override mistake）；宿主侧 `packages/codemode/src/runtime/execution.ts` 用 `parseBridgeJson` / `parseStoreWrites` / `parseScriptError` 严检全部 worker payload，畸形消息以 `BridgeError` 优雅失败，不再假设 worker 消息可信。
+- **worker 生命周期与准入**：`CodemodeSandbox` 的 `close()` 与 `stop()` 仅表示“已请求关停”而不等待 worker 真退出（防 Bun 上不可中断内建卡住进程）；宿主如需容量跟踪须接 `acquireWorker` 与 `onWorkerStarted(exited)`（`packages/codemode/src/runtime/host.ts`）。coding-agent 侧另设进程级准入（`packages/coding-agent/src/extensions/codemode/execute.ts`）：最多 **2** 个活 worker（`PI_CODEMODE_MAX_WORKERS` 可覆写），超出按到达顺序排队最多 **60 s**，**排队时间计入 `timeout_ms`**；durable 侧不内置全局池，由宿主传入共享 sandbox 自行治理。
+- **图像与 guidelines**：coding-agent 侧 `saveImages`（`execute.ts`）在输出截断**之后**将每个 `image()` 落盘（权限 `0o600`、`wx` 经 `packages/coding-agent/src/utils/output-files.ts`）并前置 `[Image saved to <path> (...)]` 标签；`tools.read()` 读图直接返回 `structuredContent` 图像块；`toCodemodeDeclaration`（`tool.ts`）把工具的 `promptGuidelines` 拼入声明，确保未直接声明的工具仍把使用约束传递给脚本。
 
 ## 边界与上限
 
-- **编排的是工具,不是 agent**:脚本里没有"起一个子代理"的原语;要委派,得把 subagent 之类做成注入工具(内置组合未提供)。
-- **无进程级隔离**:QuickJS 隔离的是 VM 能力面,不是操作系统权限;脚本调用的工具以宿主权限执行——与 pi"无沙箱、边界在进程外"的一贯立场一致([`harness/02-Boundaries/2.1`](../harness/02-Boundaries/2.1_no_sandbox.md))。lockdown 冻结的同样是 VM 能力面(见上),不改变本条结论。
-- **一次性执行**:脚本跑完即结束,没有跨 run 的恢复点;`store` 是唯一的跨执行状态,且要宿主配合保存。
-- 结果是否进上下文、以什么预算截断,由 coding-agent 的内置工具层决定,不在本包合同内。
+- **编排的是工具，不是 agent**：脚本里没有“起一个子代理”的内置原语，且脚本不能递归启动新的 `codemode`（`exposure: "model-only"` / `callers: ["model"]`）；要委派须把 subagent 做成注入工具。
+- **无进程级隔离**：QuickJS 隔离与 `lockdown` 冻结的都是 **VM 能力面**，不是操作系统权限；脚本调用的工具以宿主权限执行，与 pi “无沙箱、边界在进程外”的一贯立场一致（[`harness/02-Boundaries/2.1`](../harness/02-Boundaries/2.1_no_sandbox.md)）。
+- **副作用不回滚**：脚本失败时不提交 `store` 写入，但失败前已调用工具产生的文件/网络副作用真实发生，不会撤销。
 
 ## 与相邻原语的关系
 
-- 比 [03](./03-subagent.md) 轻:同一"隔离执行"需求,委派整 agent 用 subagent,聚合工具调用用 codemode;
-- MCP server 的工具可以作为注入工具进脚本——`README.md:5` 明说本包可独立用于"remote APIs, MCP servers, application services",与 [05](./05-ecosystem-tools.md) 天然组合;
-- DSH 侧的完整对照(脚本如何托管模型写的代码、meta 为何不进脚本头、schema 为何手写子集校验)见 DSH `_digested/orchestration-ladder/01`;pi 侧对应的取舍记录在 codemode 包内(无 pi 依赖、独立可用)。
+- 比 [03](./03-subagent.md) 轻：同一“隔离执行”需求，委派整 agent 用 subagent，聚合工具调用与非 LLM 模型调用用 codemode；
+- 是 [05](./05-ecosystem-tools.md) MCP 工具的高吞吐消费方，也是 `isMcpInputSchemaDeclarable` 不通过的 MCP 工具的回退入口；
+- durable 侧通过 `pi.codemode.journal` 与嵌套 `pi.tool` 任务将脚本纳入可崩溃重放的持久边界（[07](./07-durable-tasks.md)）。
 
 ## 源码入口
 
-| 路径 | 一句话 |
-|------|--------|
-| `packages/codemode/README.md:3` | 核心合同:唯一能力是注入工具;嵌套调用不进 LLM 上下文 |
-| `packages/codemode/README.md:5` | 脚本词汇表与内置 `codemode` 工具 |
-| `packages/codemode/README.md:40-47` | 脚本能力封闭清单 |
-| **`packages/codemode/README.md:58,60`** | 超时与内存上限;死态立即失败（v1.0.1 时为 `:49-51`） |
-| **`packages/codemode/README.md:74`** | store/load:宿主持久、失败无写入、容量上限（v1.0.1 时为 `:55-65`） |
-| **v1.2.0：`packages/codemode/src/runtime/prelude-source.ts:42-43`** | 输出封顶常量 MAX_OUTPUT_CHARS / MAX_OUTPUT_ITEMS |
-| **v1.2.0：`packages/codemode/src/runtime/prelude-source.ts:58`起**（v1.0.1 时为 `:56-135`；文件 512→522 行） | lockdown:built-ins 冻结与 OVERRIDABLE accessor 化 |
-| **`packages/codemode/src/runtime/execution.ts:102-131,324`** | 宿主侧 BridgeError 严格校验与 sandbox 错误收场（**v1.2.0 从 `host.ts` 迁出**；`host.ts` 416→88 行（v1.4.0）） |
-| **`packages/coding-agent/src/extensions/codemode/execute.ts:359`** | image() 输出落盘与 `[Image saved to ...]` 前置标签（`:370`） |
-| `packages/coding-agent/src/core/tools/read.ts:33,216` | tools.read() 读图返回 image block |
-| **`packages/coding-agent/src/extensions/codemode/tool.ts:145`** | 工具声明附 guidelines(toCodemodeDeclaration)（渲染在 `:149`） |
+| 路径 | 符号 / 一句话 |
+|------|--------------|
+| `packages/codemode/README.md` | 独立包合同：沙箱能力封闭、资源封顶、Cloudflare 用法、确定性重放 |
+| `packages/codemode/src/discovery.ts` | `DiscoveryCatalog`、`DISCOVERY_GLOBALS`、`discover()`、`codemodeSection()`、`namedNamespaces()`、`offeredToolsLine()` |
+| `packages/codemode/src/ranking.ts` | `rankDocuments()`（Okapi BM25 + `Intl.Segmenter` Unicode 分词）、`toolSearchText()` |
+| `packages/codemode/src/names.ts` | `toCodemodeIdentifier()`、`comparableName()`、`findToolNamed()`、`pendingNamespaceOf()` |
+| `packages/codemode/src/portable.ts` | 零 Node 依赖沙箱导出（`CodemodeSandboxBase`、`InlineCodemodeSandbox`、`RemoteCodemodeSandbox`） |
+| `packages/codemode/src/cloudflare.ts` | `CodemodeSandboxDurableObject`、`createInlineCodemodeSandbox`、`DEFAULT_REMOTE_MEMORY_LIMIT_BYTES` |
+| `packages/codemode/src/runtime/prelude-source.ts` | `MAX_OUTPUT_CHARS` / `MAX_OUTPUT_ITEMS`、`lockdown()` 内建冻结 |
+| `packages/codemode/src/runtime/execution.ts` | `CodemodeSandboxBase`、`BridgeError` 与宿主侧桥消息校验 |
+| `packages/codemode/src/runtime/host.ts` | Node/Bun worker 宿主、`acquireWorker` / `onWorkerStarted` 生命周期钩子 |
+| `packages/coding-agent/src/extensions/codemode/tool.ts` | `createCodemodeToolDefinition`（`reachesTools: () => []`）、`createCodemodeSection`、`toCodemodeDeclaration` |
+| `packages/coding-agent/src/extensions/codemode/execute.ts` | coding-agent worker 准入队列（上限 2 / 60 s）、`saveImages` 落盘 |
+| `packages/coding-agent/src/core/settings-defaults.ts` | `SETTINGS_DEFAULTS.codemode`（`mode: "on"`、`inlineBudget: 0`） |
+| `packages/durable/src/codemode/codemode.ts` | `CODEMODE_MODULE_VERSION = 3`、`CodemodeRunDoc`、`CodemodeJournalDoc`、`CodemodeStoreDoc` 确定性重放 |
+| `packages/durable/src/codemode/describe.ts` | `DEFAULT_CODEMODE_INLINE_BUDGET = 0`、`discoveryCatalog()`、`codemodeSection()` |
+| `packages/durable/src/codemode/models.ts` | `CATALOG_GLOBALS`、`MODEL_CALLS`、`createModelTools()`（内部嵌套工具 `pi.codemode.models.*`）、`MAX_CONCURRENT_MODEL_CALLS = 4` |
 
 ---
 
+<!-- archive -->
 ## 版本史
 
-> **⚠️ v1.2.0：codemode 有**两份平行实现**，不是一次迁移。** 本页主体描述的是 **coding-agent 侧**（`packages/codemode` 独立包 + `packages/coding-agent/src/extensions/codemode/` 内置扩展）。v1.2.0 在 **durable 侧**又**独立新增**了一套 `packages/durable/src/codemode/`——它**不是**上述实现的下移或替代，两者并存、互不继承。差异见下节。
->
-> **v1.3.0/v1.4.0 增量**：worker 生命周期语义变了（`acquireWorker`/`onWorkerStarted`；`close()` 与实际退出解耦），coding-agent 侧加了"等空闲 worker"的准入（上限 2 / 60 s / `PI_CODEMODE_MAX_WORKERS`）。详见 [worker 生命周期与准入](#worker-生命周期与准入v130v140)。
-
-> **应用合同局部复核**：`cb18c7cbc89d5becbb4ea2e490a6e7ad0e989f04`。下文部分细节属于独立 `CodemodeSandbox` 包，不能直接当 coding-agent 默认值：应用 `codemode` 工具默认 inactive，需显式启用；成功的 `store` 写会话 custom entry，失败写入不保留；应用还注入 `models`、工具搜索等能力，脚本未指定超时则无默认期限。见 [应用 codemode 文档](../../packages/coding-agent/docs/codemode.md)、[启用设置](../../packages/coding-agent/docs/settings.md#tools)。
+- **v1.0.0–v1.0.3**：引入 `@earendil-works/pi-codemode` 与 coding-agent 内置扩展；补充输出上限（`MAX_OUTPUT_CHARS` / `MAX_OUTPUT_ITEMS`）、`lockdown()` 原型冻结与宿主 `BridgeError` 校验、`image()` 截断后落盘与 `tools.read()` 图像返回。
+- **v1.2.0**：`packages/codemode` 扩展为三种沙箱后端（`CodemodeSandbox` / `InlineCodemodeSandbox` / `RemoteCodemodeSandbox`）与 `./portable`、`./cloudflare` 入口，并引入确定性重放 `sandbox.start()`；durable 侧独立新增 `packages/durable/src/codemode/`（与 coding-agent 平行并存）。
+- **v1.3.0–v1.4.0**：worker 退出语义解耦（`acquireWorker` / `onWorkerStarted`）；coding-agent 侧新增全局 worker 准入池（默认上限 2 / 60 s / `PI_CODEMODE_MAX_WORKERS`）。
+- **v1.6.0–v1.10.0**：引入统一发现协议 `api()` / `DiscoveryCatalog` 与 BM25 排序（`discovery.ts` / `ranking.ts` / `names.ts`）；`inlineBudget` 默认降至 `0`；加入 `pendingNamespaces` 与 `reachesTools: () => []`；完善 `models.classify()` / `models.generateImages()`（durable 侧映射为嵌套内部工具）；durable 模块版本升至 `CODEMODE_MODULE_VERSION = 3`。
+<!-- /archive -->

@@ -1,3 +1,6 @@
+<!-- snapshot -->
+> **冻结快照（2026-09-11）**：本专题（`09_package_ecosystem/`）基于 2026-09-11 对 `pi.dev/packages`（5,412 包）与 `pi-mono v0.85.1` 的全量抓取，保留当时的生态结构与下载数据。后继主线变化：Pi 已于 `v1.0.0` 新增官方内置 MCP（`packages/mcp` + `builtin:mcp`），并于 `v1.5.0` 引入 `@earendil-works/pi-schema` 承接校验。
+
 # A09: pi 包生态全景（2026-09 快照）
 
 > 数据：全量抓取 pi.dev/packages（5412 包）+ GitHub API + pi.dev/news + 社区 writeup。快照 2026-09-11，pi 0.85.1。方法与口径见 [7-method.md](7-method.md)。
@@ -12,7 +15,9 @@
 - **本质**：官方把核心收得很窄（4 工具 + 运行时），把扩展 API 开得很宽（~30 事件 + 全套注册面），于是"CC 有什么交互原语，pi 生态就长什么品类"。
 - **机会**：信任层（包审计）、发现层（搜索）、标准件（包间依赖、cron、评测）全部空缺——官方明确说"不做"的位置就是生态的位置。
 
-> **v1.0.0 更正（2026-10-02 同步）**：上面对 MCP 品类的判断建立在"官方无 MCP 支持"的前提上，该前提已失效——v1.0.0 官方落地了 MCP 客户端（独立包 `packages/mcp` + 内置 `mcp` 扩展，`/mcp` 与 `pi mcp list|login|logout`、`mcp.json`、OAuth）。`pi-mcp-adapter` 的垄断地位与"MCP 17% 品类是生态补位"的结论需按"官方一级能力落地后的增值层"重新解读；详见 [`_digested/harness/02-Boundaries/2.2_no_interop_protocol.md`](../../_digested/harness/02-Boundaries/2.2_no_interop_protocol.md) 的 v1.0.0 再评价。本篇其余快照数字与结论仍为 0.85.1 时点，未随 1.0.0 重新研究。
+> **快照后官方演进提示**：本专题其余统计与结论保持 2026-09-11（`v0.85.1`）快照不变，但有两项官方演进会影响解读：
+> 1. **内置 MCP（自 `v1.0.0` 起）**：官方落地了独立包 `packages/mcp`（`@earendil-works/pi-mcp`）与内置 `builtin:mcp` 扩展（`mcp.json`、`/mcp`、`pi mcp`、`--no-mcp`、OAuth 及 MCP `2026-07-28`）。原“官方无 MCP、由 `pi-mcp-adapter` 唯一补位”的前提已变化，`pi-mcp-adapter` 现作为注册 `/mcp` 的可选替换件存在；详见 [`_digested/harness/02-Boundaries/2.2_no_interop_protocol.md`](../../_digested/harness/02-Boundaries/2.2_no_interop_protocol.md)。
+> 2. **Schema 校验切换（自 `v1.5.0` 起）**：官方新增 `@earendil-works/pi-schema` 作为内部校验层；扩展侧 `registerTool` 的 TypeBox schema 写法仍兼容，底层校验走 `pi-schema`。
 
 ## 阅读顺序
 

@@ -1,64 +1,94 @@
-# 10f. 轴 6：跨会话持久化
+# 10f. 轴 6：会话内与分支持久化
 
 ## 用户问题
 
-Agent 运行在一个 session 里。`/new` 开新 session，旧 session 的历史就没了。但有些状态（"这个任务做到第几步了""今天已经花了多少 token"）需要跨会话活着。怎么做到？
+Agent 运行在树形会话文件（JSONL）里。如果扩展维护了内部状态（例如计划模式的待办进度、`codemode` 的 `store()` 键值或外部子代理调用的 token 费用），怎样让这些状态在 `/compact`、`/reload`、`/tree` 分支导航、`/fork` 和 `--resume` / `-c` 恢复后不丢失，又不污染发给 LLM 的上下文？
 
 ## 是什么
 
-`pi.appendEntry(namespace, data)` 把数据写入当前 session，持久化到磁盘。
+`ExtensionAPI` 提供两类写入会话树且**不发给 LLM** 的持久化接口（定义于 `packages/coding-agent/src/core/extensions/types.ts` 与 `packages/coding-agent/src/core/session-manager.ts`）：
 
-读取方式：`on("session_start")` 事件触发时通过 `sessionManager.getEntries()` 遍历之前的 entry 恢复状态。
+1. **`pi.appendEntry(customType, data?)`**：向当前会话分支追加一条 `CustomEntry`（`{ type: "custom", customType, data, id, parentId, timestamp }`）。`buildSessionContext` 会忽略它，因此不占用模型输入 token。
+2. **`pi.appendUsage(record)`**：向当前会话追加一条 `UsageEntry`（`{ type: "usage", kind, provider, model, usage, note? }`），用于记录会话消息本身未携带的模型消耗（例如子代理独立会话或外部模型调用），汇总进 `/session` 和 footer 总费用而不进入模型上下文。
 
-## 典型模式
+此外，若扩展需要把状态同时展示给模型或作为用户可见卡片，可用 `pi.sendMessage({ customType, content, display, details })` 写入 `CustomMessageEntry`，或用 `pi.setSessionName()` / `pi.setLabel()` 管理会话与节点元数据。
+
+## 典型模式：写入并在 `session_start` / `session_tree` 重建
+
+注意两点关键细节：
+- `CustomEntry` 的字段是 `entry.type === "custom"` 和 `entry.customType`（不是 `type === "extension"` / `namespace`）。
+- 推荐读取 **`ctx.sessionManager.getBranch()`**（当前活动分支路径），而不是 `getEntries()`（整棵树包含其他分支），这样 `/tree` 切分支或 `/fork` 时每个分支都能准确看到本分支自己的状态。
 
 ```typescript
-// 写入持久状态
-pi.registerCommand("progress", {
-    description: "Record current progress",
-    handler: async (args, _ctx) => {
-        pi.appendEntry("my-tracker", {
-            step: args,
-            timestamp: Date.now(),
-        });
-    },
-});
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-// 启动时恢复状态
-pi.on("session_start", async (_event, ctx) => {
-    const entries = ctx.sessionManager.getEntries();
-    const lastProgress = entries
-        .filter(e => e.type === "extension" && e.namespace === "my-tracker")
-        .pop();
-    if (lastProgress) {
-        ctx.ui.notify(`Resuming from step: ${lastProgress.data.step}`, "info");
+interface TrackerState {
+    step: string;
+    timestamp: number;
+}
+
+export default function (pi: ExtensionAPI) {
+    let latest: TrackerState | undefined;
+
+    function restore(ctx: ExtensionContext) {
+        latest = undefined;
+        for (const entry of ctx.sessionManager.getBranch()) {
+            if (entry.type === "custom" && entry.customType === "my-tracker") {
+                latest = entry.data as TrackerState;
+            }
+        }
+        if (latest && ctx.hasUI) {
+            ctx.ui.notify(`Current step: ${latest.step}`, "info");
+        }
     }
-});
+
+    pi.registerCommand("progress", {
+        description: "Record current progress on this session branch",
+        handler: async (args, ctx) => {
+            const data: TrackerState = { step: args.trim(), timestamp: Date.now() };
+            latest = data;
+            pi.appendEntry("my-tracker", data);
+            ctx.ui.notify(`Saved step: ${data.step}`, "info");
+        },
+    });
+
+    pi.on("session_start", (_event, ctx) => restore(ctx));
+    pi.on("session_tree", (_event, ctx) => restore(ctx));
+}
 ```
 
-## 为什么需要它
+## 生存边界：什么情况下存活，什么情况下不存活
 
-Pi 没有内置的"持久化状态"概念。Session 是会话层的，compact 会压缩中间消息但保留 `appendEntry` 的内容。这是 plan-mode 的进度跟踪、todo 状态、token 统计的底层机制。
+| 操作 | `appendEntry` 状态是否保留 | 说明 |
+|---|---|---|
+| `/compact`（自动或手动压缩） | **保留** | 压缩只总结消息，不删除会话文件中的 `custom` entry |
+| `/reload`（热重载扩展） | **保留** | 重载后触发 `session_start`（`reason: "reload"`），扫 `getBranch()` 恢复 |
+| `pi -c` / `pi -r`（恢复同一会话） | **保留** | 触发 `session_start`（`reason: "resume"`），从 JSONL 重放恢复 |
+| `/fork` 与 `/tree`（分叉与分支导航） | **按分支保留** | 每条分支只看到本分支路径上的 `custom` entry |
+| `/new`（新建全新会话文件） | **不继承** | `/new` 开启独立会话文件；若需跨完全独立会话共享，请写磁盘文件（如 `TODO.md`、`PROGRESS.md` 或扩展自有数据文件） |
 
-**和文件的区别**：
+## 和磁盘文件（`TODO.md` / `PROGRESS.md`）的分工
 
-| | `appendEntry` | TODO.md 文件 |
-|---|-------------|-------------|
-| 存储位置 | session JSONL 文件 | 磁盘 Markdown 文件 |
-| 读写方式 | 代码（extension 内） | 代码或人直接编辑 |
-| 可见性 | 只有 extension 能读 | 人/agent/其他工具都能读 |
-| 抗 compaction | 是（entry 保留） | 是（文件在磁盘） |
+| 维度 | `pi.appendEntry()` | 磁盘 Markdown 文件 |
+|---|---|---|
+| 存储位置 | 当前会话 JSONL 文件 | 工作区或项目磁盘文件 |
+| 读写者 | 扩展代码 | 人、agent、git 与其他工具共同读写 |
+| 分支感知 | 天然随 `/tree` 与 `/fork` 隔离 | 工作区共享一份文件，不随会话分支自动切换 |
+| 跨独立会话（`/new` 后） | 否（属于当前会话树） | 是（留在磁盘上，新会话可直接 `read`） |
+| 抗 compaction | 是 | 是（但需模型重新 `read` 才能进入上下文） |
 
-**选择判据**：如果状态只需要 extension 能读（如 plan-mode 的步骤索引），用 `appendEntry`。如果需要人和 agent 都能读能改，用文件（TODO.md、PROGRESS.md）。
+**选择判据**：属于某条会话分支的机器状态（plan-mode 步骤状态、`codemode-store`、路由阶段）用 `appendEntry`；需要人和 agent 共同编辑、git 版本化或跨 `/new` 会话交接的资料用磁盘文件（见 [9_session_and_file_ui.md](../9_session_and_file_ui.md)）。
 
 ## 锚点
 
-- `packages/coding-agent/src/core/extensions/types.ts`：`appendEntry` 签名
-- `packages/coding-agent/examples/extensions/plan-mode/index.ts`：步骤跟踪的持久化实现
-- `extensions/02-Expansion/2.4_persistence.md`：持久化的扩充思路
+- `packages/coding-agent/src/core/extensions/types.ts`：`appendEntry`、`appendUsage`、`setSessionName`、`setLabel`
+- `packages/coding-agent/src/core/session-manager.ts`：`CustomEntry`、`UsageEntry`、`getBranch()`
+- `packages/coding-agent/docs/extensions.md`：[State Management](../../../packages/coding-agent/docs/extensions.md#state-management)
+- `packages/coding-agent/examples/extensions/plan-mode/index.ts`：`appendEntry` + `session_start` 重建实现
+- `extensions/02-Expansion/2.4_persistence.md`：持久化扩充轴分析
 
 ## 最小例证
 
-**例证 1（持久化的生存性）**：在会话 1 里调用 `/progress step1`（`appendEntry` 写进去）。`/new` 开新会话。在 `session_start` 事件里读旧 entries → 看到 "step1"。状态跨会话存活。
+**例证 1（分支与压缩存活）**：在会话中执行 `/progress step1`，经历自动 `/compact` 后退出，再用 `pi -c` 恢复——`session_start` 扫描 `ctx.sessionManager.getBranch()` 仍能读到 `customType === "my-tracker"` 的 `"step1"`，且该条目从未占用 LLM prompt token。
 
-**例证 2（compaction 不丢 entry）**：长会话累积 100k token → 触发自动 compaction（中间消息被压缩成摘要）。`appendEntry` 的内容在 compaction 后仍在 session 文件中。
+**例证 2（`codemode` 内置使用同一机制）**：`codemode` 脚本调用 `store(key, value)` 成功退出时，Pi 会自动追加一条 `customType: "codemode-store"` 的 `CustomEntry`，因此不同分支与恢复后的会话各自保持独立的脚本状态。

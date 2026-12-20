@@ -32,7 +32,7 @@
 - **agent dir**：个人资源在 `~/.pi/agent/`（extensions/skills/prompts/themes 子目录）；项目资源在仓库 `.pi/` 下，project trust 授予后才加载。
 - **ResourceLoader**：负责发现与加载资源。SDK 允许整体替换（host 完全自持资源存储时）。
 - **project trust**：项目扩展、skills、templates、packages 可以指示模型运行程序或改文件，所以信任授予前不加载。评审第三方 package 源码与项目 package 声明是使用者的责任（运行时事实）。
-- **host 提供包**：`@earendil-works/pi-ai`、`@earendil-works/pi-agent-core`、`@earendil-works/pi-coding-agent`、`@earendil-works/pi-tui`、`typebox` 由 Pi 提供给扩展和 skills，声明在 `peerDependencies` 用 `"*"`。
+- **host 提供包**：`@earendil-works/pi-ai`、`@earendil-works/pi-agent-core`、`@earendil-works/pi-coding-agent`、`@earendil-works/pi-tui`、`typebox` 由 Pi 提供给扩展和 skills，声明在 `peerDependencies` 用 `"*"`。注意 `@earendil-works/pi-schema` **不在**扩展运行时的 `VIRTUAL_MODULES` 与上述五个宿主提供包清单中（与 `typebox` 不同），独立扩展若直接导入 `@earendil-works/pi-schema`，必须将其声明在自己的 `dependencies`。
 
 ## 四、事件与生命周期
 
@@ -46,15 +46,15 @@ handler 按扩展加载与注册顺序运行；不同事件的能力不同（通
 
 ## 五、工具词汇
 
-- **exposure**：模型触达工具的方式。`direct`（默认，声明且可调用）、`model-only`（声明不可调用）、`codemode`（注册即可被 codemode 脚本调用，不声明）、`deferred`（可被 tool_search 找到激活）、`hidden`（注册但不可达，用于收回）。
+- **exposure**：模型与其它工具触达该工具的方式（`extensions.md` 中 "callable" 指可被其它工具通过 `ctx.executeTool()` / `ctx.tools` 调用，如 `codemode` 脚本）。`direct`（默认，活跃时声明给模型且可被嵌套调用）、`model-only`（活跃时仅模型直调，不可被其它工具通过 `ctx.executeTool()` 调用，用于编排工具或向用户提问的工具）、`codemode`（注册即可被 codemode 脚本调用并在 `codemode` 提示段列出，除非显式激活否则不直接声明给模型）、`deferred`（与 `codemode` 类似，但 `codemode` 提示段仅列其命名空间，可被 `tool_search` 找到并激活）、`hidden`（注册但不可达，用于收回）。
 - **active set**：声明给模型的工具集合；`pi.setActiveTools()` 动态切换，名字必须已注册。
 - **annotations**：MCP 语义的工具提示（readOnly/destructive/idempotent/openWorld），未被验证，供权限类扩展决策。
 - **嵌套执行**：`ctx.executeTool()` 经过与模型调用相同的校验与事件，id 由 Pi 派生，不进 transcript；调用方工具自行上报结果与 usage。
 
-- **参数 schema**：工具的 `parameters` 现在接受**任意 JSON Schema 对象**。**本基线起校验底座换了**，正确的说法分三层，缺一层就误导：
-  1. **写法**：新代码推荐 `import { Type } from "typebox"`（已发布的 `@earendil-works/pi-ai` 不再重导出 `Type`/`Static`/`TSchema`；在 Pi 扩展运行时内部仍会映射兼容），内置工具工厂返回 `TypeBoxAgentTool`。
-  2. **校验**：一律走 `@earendil-works/pi-schema`（`compile(schema, { coerce: true }).parse()`）。JSON Schema 之外的 TypeBox 特性**不生效**：`Format.Set()` 注册的**自定义** format 不检查（**标准 format 仍校验**）、`Type.Refine()` 不跑、codec 不解码。
-  3. **新代码建议**：用 pi-schema builders（`obj`/`str`/`num`/`arr`/`oneOf`），`obj()` **默认 closed**，要开放需 `{ open: true }`。
+- **参数 schema**：工具的 `parameters` 接受**任意 JSON Schema 对象**。自 v1.5.0 起运行时校验底座换为 `@earendil-works/pi-schema`，正确的说法分三层，缺一层就误导：
+  1. **写法**：独立扩展新代码推荐 `import { Type } from "typebox"`（已发布的 `@earendil-works/pi-ai` 不再重导出 `Type`/`Static`/`TSchema`；在 Pi 扩展运行时内部仍会映射兼容），内置工具工厂返回 `TypeBoxAgentTool`。
+  2. **校验**：一律走 `@earendil-works/pi-schema`（`compile(schema, { coerce: true }).parse()`）。JSON Schema 之外的 TypeBox 特性**不生效**：`Format.Set()` 注册的**自定义** format 不检查（**标准 format 及 `url`、`json-pointer-uri-fragment` 仍校验**）、`Type.Refine()` 不跑、codec 不解码。
+  3. **直接导入 `pi-schema` 的边界**：仓库内或直接选用 `pi-schema` builders（`obj`/`str`/`num`/`arr`/`oneOf`，`obj()` **默认 closed**，要开放需 `{ open: true }`）时须注意：`@earendil-works/pi-schema` **不在** `VIRTUAL_MODULES` 与五个宿主提供 `peerDependencies` 清单中（不像 `typebox`），独立扩展若直接导入 `pi-schema`，必须写入自身 `dependencies`。
   反向是放宽：纯 JSON Schema 工具（含 MCP）现在也获得强制转换。所以**"TypeBox 被删除了"是错的**——它只是离开了校验器的位置。
 
 ## 六、会话词汇

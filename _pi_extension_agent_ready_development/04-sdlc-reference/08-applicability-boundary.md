@@ -13,7 +13,7 @@
 | issue/PR 默认自动关闭、`lgtmi`/`lgtm` 解锁、`.github/APPROVED_CONTRIBUTORS` | 这是维护者带宽下的流量策略；扩展仓的贡献者规模与风险面不同 | [01](01-contribution-gates.md) |
 | `@issuron analyze` 的 CI 诊断链（org 成员 + 仓库写权限双重授权、专用 auth.json、secret gist） | 依赖 pi-mono 自己的组织成员、environment secret 与专用登录 | [02](02-issue-diagnosis-and-session-import.md) |
 | `npm run check` 的具体条目（pinned-deps、entry-graphs 预算、browser-smoke、install-lock 等） | 每条都针对 pi-mono 的包结构、浏览器目标与发布形态 | [03](03-check-pipeline.md) |
-| 主 CI 的 `build-check`、`test`（四档矩阵）与 `mcp-conformance` 三个 job、env 工作流的六平台 daemon 矩阵、Nix/audit/模型目录工作流 | 触发器与检查范围由主仓的事件与路径设计决定 | [04](04-ci-matrix.md) |
+| 主 CI 的 `build-check`、`test`（8-job os × name 矩阵）与 `mcp-conformance` 三个 job、env 工作流的六平台 daemon 矩阵、Nix/audit/模型目录/macOS 桌面应用工作流 | 触发器与检查范围由主仓的事件与路径设计决定 | [04](04-ci-matrix.md) |
 | `test/suite/` 的 CI-safe 规则、bash 隔离环境、evals 的 Docker 配对 | 规则本身写给主仓测试；扩展仓要用需自建同等约束 | [05](05-testing-layers.md) |
 | The One Rule 的具体措辞与「两次违规即封禁」 | 门槛值与处罚由各仓自己定 | [06](06-review-and-human-role.md) |
 | lockstep 版本、`release.mjs` 十步、六平台二进制、npm trusted publishing、R2 公告、`stable` 分支 | 依赖主仓的包清单、平台承诺、npm 组织、R2 凭据与 Nix flake | [07](07-release-and-recovery.md) |
@@ -29,12 +29,10 @@
 |---|---|---|
 | 扩展生命周期 | factory 只做注册；长命资源从 `session_start` 或按需启动；清理放幂等 `session_shutdown` | Extensions 文档 |
 | 事件边界 | run 从 `before_agent_start` 到 `agent_end`；`agent_before_settle` 是最后可行动边界；`agent_settled` 只通知 | Extensions 文档 |
-| package 依赖划分 | host 提供的包（`@earendil-works/pi-ai`、`@earendil-works/pi-agent-core`、`@earendil-works/pi-coding-agent`、`@earendil-works/pi-tui`、`typebox`）放 `peerDependencies` 用 `"*"`，不得放 `dependencies` |  |
-
-[E124](../_evidence/render.md#e124)
+| package 依赖划分 | host 提供的包（`@earendil-works/pi-ai`、`@earendil-works/pi-agent-core`、`@earendil-works/pi-coding-agent`、`@earendil-works/pi-tui`、`typebox`）放 `peerDependencies` 用 `"*"`，不得放 `dependencies` | Packages 文档（[E124](../_evidence/render.md#e124)） |
 | 工具不可注销 | 只能以 `exposure: "hidden"` 重注册收回；`terminate: true` 需要同批已完成工具一致同意 | Extensions 文档 |
 | 模式差异 | JSON/print 无 UI；RPC 不转发自定义终端组件；用 `ctx.mode`/`ctx.hasUI` 守卫 | Extensions 文档 |
-| 会话文件格式 | 带树结构的 JSONL；导出/导入是搬运历史，不是重放（见[02 页](02-issue-diagnosis-and-session-import.md)的 `/ir` 边界） |  |
+| 会话文件格式 | 带树结构的 JSONL；导出/导入是搬运历史，不是重放（见[02 页](02-issue-diagnosis-and-session-import.md)的 `/ir` 边界） | Sessions / Session Format 文档 |
 
 区别判据很简单：**换成任何 Pi 用户都成立的是运行时合同；只有在这个仓库工作才成立的是主仓要求。**正文中的「主仓要求」标注就是给这条判据用的。
 
@@ -54,7 +52,7 @@
 前七页中真正可迁移的是**判据与形状**，不是门槛值或完整工作流：
 
 - **每类事实有权威维护位置**（[00 页](00-index.md)）：每条规则只有一个权威位置，其它地方引用。扩展仓可从「兼容面写在哪」「版本从哪读」开始。
-- **每个行为变化配一条能在其回归时失败的最小检查**（[03 页](03-check-pipeline.md)）：不必复制八项 check，先做到「这条新行为若被改坏，有一条命令会红」。
+- **每个行为变化配一条能在其回归时失败的最小检查**（[03 页](03-check-pipeline.md)）：不必复制九步 check，先做到「这条新行为若被改坏，有一条命令会红」。
 - **按变更路径分流重检查**（[04 页](04-ci-matrix.md)）：普通提交跑快检查，涉及发布面/平台面的路径才触发重检查。
 - **分层测试按观察对象分工**（[05 页](05-testing-layers.md)）：用 `@earendil-works/pi-ai/compat` 的 faux provider 测扩展逻辑，把真实模型留给交互 smoke——这是本卷里最直接可移用的一层。
 - **审阅用缓冲、体积用预算**（[06 页](06-review-and-human-role.md)）：默认关闭低质量输入、允许无回复、把封禁/关闭条件写清楚而不是靠提醒。
@@ -81,7 +79,7 @@
 - **「主仓这么写，所以这是 Pi 的推荐做法」**：不成立。本卷通篇标注了「主仓要求」与「扩展仓建议」的差别；主仓多数机制没有对外效力。
 - **「运行时合同可以按仓库改」**：也不成立。生命周期、依赖划分、模式差异是不可协商的运行时事实；违反它们的扩展会在并发、无头模式或干净安装时失败，与仓库制度无关。
 - **「借鉴等于复制」**：不等于。借原则的收益来自把判据适配到自己的失败面；照抄门槛值通常会把别人的带宽假设搬成自己的长期红灯。
-- **「本卷的三条立场是 Pi 的方法论」**：不是。那是对 本基线 可观察机制的综合归纳，属**扩展仓建议**；Pi 没有声明采用任何统一开发方法名。
+- **「本卷的三条立场是 Pi 的方法论」**：不是。那是对当前基线可观察机制的综合归纳，属**扩展仓建议**；Pi 没有声明采用任何统一开发方法名。
 
 ## 下一步
 

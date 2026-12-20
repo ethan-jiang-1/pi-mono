@@ -1,3 +1,6 @@
+<!-- snapshot -->
+> **冻结快照（2026-09-11）**：本专题记录 2026-09-11 对 `pi.dev/packages`（5,412 包）的抓取调研；后续官方演进见 [answer.md](answer.md)。
+
 # Q09: pi 包生态（pi.dev/packages）到底长什么样？
 
 ## 问题

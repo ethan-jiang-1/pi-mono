@@ -22,7 +22,7 @@ pi-mono 在两层都有重试机制：pi-ai 层在 `StreamOptions` 中携带 `ma
 
 ### "Session 的状态模型和事件模型如何支撑 Runtime？"
 
-Session 是一个 append-only 树形结构。**注意模型归属**：coding-agent 的 `SessionManager` 用 `SessionEntry` union（本目录 2.5 与 03-Memory/3.4 描述的就是它）；agent 包 `harness/session/` 已是 v4 lane-based（`Entry` 7 种，见 03-Memory/3.5），旧的 `SessionTreeEntry` 已删除。两边的 `buildSessionContext()` 都从当前 leaf 走到 root，在 compaction 边界处截断，注入 compaction summary 后拼接出 LLM 可消费的消息列表。这个模型同时支撑了分支/导航/分支摘要/重放等功能，而这些功能都依赖于 Runtime 层的 turn 边界、消息生命周期事件。
+Session 是一个 append-only 树形结构。**注意模型归属**：coding-agent 的 `SessionManager`（`packages/coding-agent/src/core/session-manager.ts`）使用 `SessionEntry` 11 元 union（本目录 2.5 与 03-Memory/3.4 描述的就是它）；持久运行时会话则由独立包 `packages/durable/src/session/` 承载（7 个源文件，5 种存储后端，见 03-Memory/3.5），旧 `packages/agent` 内置的 harness/session 代码已于 v1.0.0 移除。coding-agent 的 `buildSessionContext()` 从当前 leaf 走到 root，在 compaction 边界处截断，注入 compaction summary 后拼接出 LLM 可消费的消息列表。这个模型同时支撑了分支/导航/分支摘要/重放等功能，而这些功能都依赖于 Runtime 层的 turn 边界、消息生命周期事件。
 
 **阅读顺序：** 2.5（Session 树形模型与上下文构建）→ 2.6（队列如何与 runtime 的 turn 边界协作）
 
@@ -30,11 +30,11 @@ Session 是一个 append-only 树形结构。**注意模型归属**：coding-age
 
 | 文件 | 标题 | 核心关注点 |
 |------|------|-----------|
-| 2.1 | The Loop | `runLoop()` 双层循环、turn 边界、prepareNextTurn、shouldStopAfterTurn |
+| 2.1 | The Loop | `runLoop()` 双层循环、turn 边界、`prepareNextTurn`、`finishTurn`、`prepareRequest` |
 | 2.2 | Processor | `streamAssistantResponse()` 与 `executeToolCalls()` 的流水线 |
 | 2.3 | LLM Bridge | pi-ai 的 `streamSimple`、api-registry、provider 注册与 Context 转换 |
 | 2.4 | Retry Scheduler | 双层重试：provider 级 HTTP 重试 + agent 级"可重试错误"回合重试（`_prepareRetry`→`agent.continue()`，非工具执行失败） |
-| 2.5 | Session Service | Session tree 模型、SessionStorage 接口、JSONL 存储、上下文重建 |
+| 2.5 | Session Service | `SessionManager` 树模型、JSONL v3 存储、上下文重建与 `packages/durable/src/session/` 分界 |
 | 2.6 | Queue Modes | steering/followUp 双队列、QueueMode（all/one-at-a-time）、SingleFlight |
 | 2.7 | Cancellation | AbortController 传播链、abort 后的事件表面、扩展 abort 支持 |
 
@@ -42,6 +42,9 @@ Session 是一个 append-only 树形结构。**注意模型归属**：coding-age
 
 ## 版本史
 
-> **⚠️ v0.84.2 基线（2026-08-17）**：本节正文基于 v0.75.3 编写，v0.83.0/v0.84.0 有重大 API 演进（`AgentEvent`→`AgentSessionEvent`、`ExecutionEnv`→`Models`、`Engine`→`Agent` 等），各篇以警示标注为准；`v0.84` 新增 `2.7_Cancellation`。
+<!-- archive -->
+- **v0.75.3 → v0.86.1**：本节正文初版基于 v0.75.3 编写，v0.83.0–v0.86.1 历经 `AgentEvent`/`AgentSessionEvent` 分层、`ExecutionEnv`→`Models`、`SystemMessage` 随 transcript 携带、新增 `2.7_Cancellation.md` 与 `maxAgentDelayMs` 退避上限。
+- **v1.0.0 → v1.10.0**：`shouldStopAfterTurn` 由 `finishTurn` 取代；新增 `prepareRequest` 与 `Agent.peekQueuedMessages()`；流式 tool-call 参数升级为增量解析；旧 `packages/agent/src/harness/` 已删除，持久会话由 `packages/durable/src/session/` 独立承接。
+<!-- /archive -->
 
-本节拆解 pi-mono `@earendil-works/pi-agent-core` 包中 Agent 的一次完整 prompt→response→tool→response 回合是如何被驱动、流转与约束的。七篇文档分别聚焦一个横切关注点，按问题驱动的阅读路径组织。
+本节拆解 pi-mono `@earendil-works/pi-agent-core` 与应用层在一次完整 prompt→response→tool→response 回合中的驱动、流转与约束机制。七篇文档分别聚焦一个横切关注点，按问题驱动的阅读路径组织。

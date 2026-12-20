@@ -1,6 +1,6 @@
-# 总论:一句话判断 + "我应该做什么"清单(v2,2026-09-02 三路深挖后修订)
+# 总论:一句话判断 + "我应该做什么"清单
 
-> 本文件是 `07_pi_usage_scenarios/` 的收束。论证分层回:能力映射 [01](01_capability_map.md)、场景动作 [02](02_scenario_playbook.md)、组装 [03](03_starter_kit.md)、本机实证 [04](04_local_audit.md)、包生态 [05](05_package_ecosystem.md)、社区实战 [06](06_field_usage.md)、跨 harness 新实践 [07](07_cross_harness.md)。
+> 本文件是 `07_pi_usage_scenarios/` 的收束，按 `v1.10.0` 基线维护；其中 [04](04_local_audit.md)–[07](07_cross_harness.md) 为 2026-09-02 实地/生态快照。论证分层回:能力映射 [01](01_capability_map.md)、场景动作 [02](02_scenario_playbook.md)、组装 [03](03_starter_kit.md)、本机实证 [04](04_local_audit.md)、包生态 [05](05_package_ecosystem.md)、社区实战 [06](06_field_usage.md)、跨 harness 新实践 [07](07_cross_harness.md)、本仓库 `.pi/` 拆解 [08](08_pi_config_explained.md)。
 
 ## 一句话判断
 
@@ -8,7 +8,7 @@
 
 ## 证据链(三足)
 
-1. **映射**:CC 官方 16 条最佳实践 → pi 过半形态不变,其余有替代物;真差距只有"产品化逐条审批"和"官方托管编排"两样,且是 pi 主动不做(01 篇)。
+1. **映射**:CC 官方 16 条最佳实践 → pi 过半形态不变，其余有官方内置或扩展替代物（MCP 已自 `v1.0.0` 起作为内置扩展 `builtin:mcp` 落地）；真差距只有"产品化逐条审批"和"官方托管编排"两样，且是 pi 主动不做（[01 篇](01_capability_map.md)）。
 2. **本机**:pi 全局层仅 1 个装饰性扩展;`~/.claude/skills` 37 个;`~/.codex/AGENTS.md` 空文件;skills.sh 官方支持 Pi。差距是纯接线问题(04 篇)。
 3. **外部**:包生态 5,626 个、头部包 76 万月下载(05 篇);社区专家共识是"极简核心 + 自扩展 + 上下文纪律 + 隔离",且被验证的具体工作流(discuss→计划文件→n2c 标注→执行→新上下文评审)全部构建在 pi 的会话树上(06 篇)。
 
@@ -53,9 +53,10 @@
 各章文末已给全量来源(网络快照 2026-09-02)。总入口:CC [best practices(重写版)](https://code.claude.com/docs/en/best-practices)、[agents.md](https://agents.md)、[pi.dev/packages](https://pi.dev/packages)、[Mario Year in Review 2025](https://mariozechner.at/posts/2025-12-22-year-in-review-2025/)、[Armin: Pi, the minimal agent](https://lucumr.pocoo.org/2026/1/31/pi/)、[esc.sh 实测](https://blog.esc.sh/claude-code-to-pi/)、[skills.sh CLI(官方支持 Pi)](https://github.com/vercel-labs/skills)。
 
 
-## sync-0010 增量（本基线）
+## 截至 `v1.10.0` 基线的能力面补充
 
-- **`/share` 目的地可选**：`sessionShareDestination` = `auto` / `gist` / `radius`（`core/settings-schema.ts:224-230`、`modes/interactive/session-share.ts:69-77`）。`radius` 不回退 gist，未登录直接提示 `/login radius`；`auto` 有 Radius 认证走 Radius、否则私有 gist。
-- **codemode 并发排队**：全进程最多 2 个 worker，超出按到达顺序最多等 60 s，`PI_CODEMODE_MAX_WORKERS` 可调；等待计入 `timeout_ms`（`extensions/codemode/execute.ts:58-116`）。
-- **恢复会话保留工具集**：`--tools +name`/`-name` 叠加在会话记录的工具上（#10785），普通名/`--no-tools` 仍整体覆盖。
-- **durable 的等待可跨重启**：`sleeping` 状态 + `sleepUntil`，适合"等一小时再继续"这类长任务；SQLite 需迁 v2（不可回退）。
+相比 2026-09 调研时点，Pi 官方主线补充了以下直接影响使用方式的能力（均保持默认核心极简，按需激活）：
+
+- **内置 MCP（自 `v1.0.0` 起）**：`@earendil-works/pi-mcp` 与内置扩展 `builtin:mcp` 原生支持 stdio / Streamable HTTP、`mcp.json`、`/mcp`、`pi mcp`、`--no-mcp` 与 MCP `2026-07-28` 无状态修订；默认采用 `codemode` 暴露（搭配 `tool_search` 延迟加载），控制上下文开销。
+- **扩展与运行控制**：`ExtensionAPI.on()` 扩展至 41 个事件重载；`--tools +name`/`-name` 支持在恢复会话已有工具集上增量叠加；`/share` 通过 `sessionShareDestination`（`auto` / `gist` / `radius`）可选目的地；`codemode` 内置 worker 并发排队（默认全进程最多 2 个 worker，`PI_CODEMODE_MAX_WORKERS` 可调）。
+- **远端执行与持久化底座**：`@earendil-works/pi-env` 为 Durable 宿主提供远端 SSH + Rust daemon 执行能力；`@earendil-works/pi-durable` 支持跨重启的长时等待（`sleeping` / `sleepUntil`）与 SQLite v3 存储模式（供 `apps/p2`、`apps/p4` 消费）。

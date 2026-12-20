@@ -1,3 +1,6 @@
+<!-- snapshot -->
+> **冻结快照**：本文属于 `pi-mono v0.85.1`（`d981de122`）对比 `DSH 0.1.x` 的时点对照研究；正文保留当时分析。Pi 侧后续演进（内置 MCP、41 个 `ExtensionAPI` 事件、Chord v2 及 XML `<model>` 系统提示词等）统一见 [answer.md](answer.md)。
+
 # 差异：灵活的位置不同，不是"多 vs 少"
 
 > 结论先行：pi 的灵活是**可扩展性**（能力从稳定核心长出去，核心不变）；DSH 的灵活是**可组合性**（运行时本身由插件树组合，核心下沉为组合内核）。这是两条不同的轴，不是同一根轴上"谁更多"。
@@ -39,7 +42,7 @@
 
 **v1.2.0 更新（sync-0009）：这条注记整体作废——"圈起来的实验品"被直接删除了。** `packages/protocol`、`packages/client`、`packages/server` 三包在 v1.2.0 已不存在（提交 `7472cda0d`，161 文件、+32/−21,561 行），连同 `coding-agent/src/experimental/` 的服务栈与 `chord` 对 coding-agent 的依赖。上面关于 `devDependencies` 降级、`./client` source-only 子路径、`!dist/client` 的 `files` 排除等细节**全部失去对象**。
 
-因此"接入形态"这条轴现在的准确表述是：**pi 的稳定面是进程内 SDK + JSONL RPC；`chord` 仍是 chord2 形态的独立组合运行时，但消费者只剩 `durable` 与 `env` 两个包；不存在官方的跨进程/远程连接层**。DSH 侧的 ACP/JSON-RPC/Web 仍是其独有维度——这一对比结论比原来**更强**，因为 pi 侧不再是"暂时圈起来"，而是"没有"。
+因此"接入形态"这条轴后续的准确表述是：**pi 的稳定面是进程内 SDK + JSONL RPC；`chord` 演进为 Chord v2（link protocol `v5`）独立组合运行时，由 `packages/durable`、`packages/env` 与应用层 `apps/p2`、`apps/p4` 消费；coding-agent 本身仍无官方跨进程/远程连接层**（完整演进见 [answer.md](answer.md)）。DSH 侧的 ACP/JSON-RPC/Web 仍是其独有维度——这一对比结论比原来**更强**，因为 pi 侧不再是"暂时圈起来"，而是"没有"。
 
 ## 一张表收束
 

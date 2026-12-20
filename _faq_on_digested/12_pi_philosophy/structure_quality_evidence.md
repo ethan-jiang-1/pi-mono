@@ -2,7 +2,7 @@
 
 ## 证据边界
 
-本报告只使用当前工作树的一手仓库证据：源码、包 manifest、仓库脚本及其测试。本次工作树 HEAD 为 `0834f00835992629a6f84d9498e7ea427049981c`；与现有专题使用的 `cb18c7cbc89d5becbb4ea2e490a6e7ad0e989f04` 代码一致，本轮仅有 docs-only diff。这里的“设计意图”指 README/JSDoc/注释明确写出的目标；“自动检查”指脚本或测试实际执行的约束；“推断”只表示由结构和检查范围归纳出的工程含义，不把推断冒充作者宣言。未运行 build、tests、install，也未修改其它文件。
+本报告只使用仓库内的一手证据：源码、包 manifest、仓库脚本及其测试。初稿核对自工作树 `0834f00835992629a6f84d9498e7ea427049981c`，现已同步对齐本目录统一基线（见 [`_evidence/corpus.json`](../_evidence/corpus.json) 与 [目录索引](../README.md)）。这里的“设计意图”指 README/JSDoc/注释明确写出的目标；“自动检查”指脚本或测试实际执行的约束；“推断”只表示由结构和检查范围归纳出的工程含义，不把推断冒充作者宣言。未运行 build、tests、install，也未修改其它文件。
 
 现有 [`answer.md`](answer.md) 已覆盖 core-minimal、扩展合同、上下文控制、可观察性、重试/安全边界及组装成本；但它把“极简”主要写成职责分层和用户选择，尚未具体说明这些边界如何由公开入口、依赖图和语义测试持续强制。以下是建议优先补入的深层机制。
 
@@ -10,13 +10,13 @@
 
 **设计意图。** `check-entry-graphs.mjs` 的文件头把 entry point 直接定义为 cost contract：`exports` map 是公开模块的边界，而一次意外的 `export *` 可能让窄入口拖入整桶模块；脚本的目标是在提交时用每入口预算阻止这种回归，而不是等运行进程后才测量。[E127](../_evidence/render.md#e127)
 
-**自动检查。** 脚本只追踪 value import；`import type` / `export type` 不计入运行时图。[E128](../_evidence/render.md#e128) 它把工作区包名映射到源码根，因而跨包 value import 也会被追踪；外部依赖则在图边界停止。扫描使用正则匹配静态 import/export，不覆盖动态 import/require，因此这不是完整动态加载图或运行时内存测量。[E129](../_evidence/render.md#e129)、[E130](../_evidence/render.md#e130) 但这不是所有公开入口的通用预算：`BUDGETS` 只列出 `@earendil-works/pi-ai` 的 `./models`、`./utils/*` 和 durable 的根入口；未列出的入口保持 unbounded。[E131](../_evidence/render.md#e131) 这些已列预算并非抽象口号：ai `./models` 禁止 providers、生成模型总表和根 index，`./utils/*` 禁止 providers、api 和 index；durable 根入口也禁止拉入 ai 根 index 与 TypeBox helper。脚本还检查预算对应的 export 是否存在、目标源码是否存在，并对超预算与 forbidden path 失败。[E132](../_evidence/render.md#e132)
+**自动检查。** 脚本只追踪 value import；`import type` / `export type` 不计入运行时图。[E128](../_evidence/render.md#e128) 它把 9 个工作区包名映射到各自源码根，因而跨包 value import 也会被追踪；外部依赖则在图边界停止。扫描使用正则匹配静态 import/export，不覆盖动态 import/require，因此这不是完整动态加载图或运行时内存测量。[E129](../_evidence/render.md#e129)、[E130](../_evidence/render.md#e130) 这也不是所有公开入口的通用预算：`BUDGETS` 覆盖 **5 个包共 12 个声明入口**（含 `./utils/*` 下对 `./utils/validation: 42` 的 override 共 13 条预算规则）：`packages/schema` 根（10）、`packages/ai` 的 `./models`（20，带 `allow: ["packages/telemetry/src/index.ts"]`）与 `./utils/*`（默认 3，`./utils/validation` 覆盖为 42）、`packages/mcp` 根（18）、`packages/codemode` 的根（12）/`./portable`（8）/`./cloudflare`（9）、以及 `packages/durable` 的根（123）/`./tools`（27）/`./images/pi-images`（6）/`./images/pi-images/cloudflare`（7）/`./images/fit`（102，因 pending namespace 解析新增 `harness/namespaces.ts` 与 `pi-codemode` 的 `names.ts` 共 2 个可达文件而由 100 上调至 102）；未列出的入口保持 unbounded。[E131](../_evidence/render.md#e131) 这些已列预算并非抽象口号：例如 `pi-schema` 根禁止 `./formats`，`pi-ai/models` 禁止 providers、生成模型总表与根 index，`pi-mcp` 根禁止拉入 `pi-schema` 与 `./config-schema`，`pi-codemode` 的 `./portable`/`./cloudflare` 禁止触达宿主/worker/wasm loader，`pi-durable` 根与 `./images/fit` 禁止拉入 ai 根 index 或图像 wasm 处理器（`./images`、`./images/pi-images`）。脚本还检查预算对应的 export 是否存在、目标源码是否存在，并对超预算与 forbidden path（除 `allow`）失败。[E132](../_evidence/render.md#e132)
 
 **推断。** 对受预算覆盖的入口而言，minimal 不是“源码文件少”，而是入口承诺可接受的依赖和评估成本；脚本本身并未把这项保证扩展到所有公开入口。因此 answer.md 中“核心克制”应补一句：public API 的窄化需要针对性图预算和 forbidden dependency 门禁来维持；否则只写 `exports`、extension 或职责分层，无法解释一次 barrel import 为什么是质量回归。
 
 ## 2. node/browser 隔离是双重边界：入口合同 + 实际 bundle 证据
 
-**设计意图。** durable 的 manifest 把可移植根入口、可移植 `env`/storage 子路径和显式 Node 子路径分开；例如 `./env` 与 `./env/node`、`./storage/sqlite` 与 `./storage/sqlite/node` 是不同 export。[E133](../_evidence/render.md#e133) Chord 也把通用 root/context/delta 与 Node-only `./node` 分开。[E134](../_evidence/render.md#e134)
+**设计意图。** durable 的 manifest 把可移植根入口、可移植 `env`/storage 子路径和显式 Node 子路径分开；例如 `./env` 与 `./env/node`、`./storage/sqlite` 与 `./storage/sqlite/node` 是不同 export。[E133](../_evidence/render.md#e133) Chord 同样通过 **26 个代码子路径导出**（另含 `./package.json`，已无早期 `./node` 聚合入口；`packages/chord/README.md` 的 `## Entry points` 表列出其中 23 个，`packages/chord/package.json` 额外导出 `./telemetry-sqlite/node`、`./telemetry-ingest` 与 `./app/files`）按运行宿主显式隔离：可移植入口共 10 个（`Node and browsers`：根、`./context`、`./delta`、`./json`、`./watch`、`./output`、`./sync`，以及无 `node:` 依赖、被 `packages/chord/src/web/page.ts` 与 `packages/chord/src/node/app/app.ts` 共同导入的 `./telemetry-ingest`；`Any SQLite adapter`：`./sqlite`、`./telemetry-sqlite`）；浏览器专属 2 个（`Browsers`：`./web`、`./react`）；沙箱 Node 终端侧 1 个（`Node (sandboxed)`：`./tui`）；Node 专属 12 个（`Node`：`./sqlite/node`、`./telemetry-sqlite/node`、`./http`、`./workers`、`./workers/child`、`./compression`、`./plugins`、`./plugins/runtime`、`./app`、`./app/files`、`./surfaces`、`./tui/launcher`）；Cloudflare 专属 1 个（`Cloudflare Durable Objects`：`./sqlite/cloudflare`）。[E134](../_evidence/render.md#e134)
 
 **自动检查。** durable 的 runtime-boundary 测试递归读取入口源图，遇到 `node:` import 立即失败，并明确忽略 type-only import（因为它们会被擦除）。它要求 durable 根入口不带 env、JSONL、SQLite 实现图；portable SQLite/环境/JSONL 子路径也不得带对应 node adapter。[E135](../_evidence/render.md#e135) 这把“browser-safe”从命名约定变成可执行图约束。
 
@@ -38,7 +38,7 @@
 
 **语义机制。** transcript 中 system message 记录 prompt/tool 的增量；`getCurrentTools` 按顺序 replay，工具重定义被表示为 removal + addition；对于不支持中途 system message 的 provider，`collapseSystemMessages` 重建 leading system message。[E150](../_evidence/render.md#e150)、[E151](../_evidence/render.md#e151) 这不是把所有 provider 当成同一种 API，而是先统一内部 transcript，再按 provider 能力折叠/保留。
 
-**跨 provider 适配与测试。** `transformMessages` 先规范 null/missing content，再按目标模型能力降级图片；跨模型时**丢弃**不兼容的 thinking（v1.3.0 起是 drop，不再是转 text：`transform-messages.ts:128-136`），并通过映射同步归一化 tool-call ID。[E152](../_evidence/render.md#e152)、[E153](../_evidence/render.md#e153) 测试证明 Copilot/OpenAI 历史迁移到 Anthropic 时会把 thinking 转 text、移除 thought signature，并为尾部孤儿 tool call 生成 error tool result；部分已存在结果的多 call 只补缺失者。[E154](../_evidence/render.md#e154)、[E155](../_evidence/render.md#e155)
+**跨 provider 适配与测试。** `transformMessages` 先规范 null/missing content，再按目标模型能力降级图片；跨模型时**丢弃**不兼容的 thinking 块（自 v1.3.0 起直接 drop，不再转为普通文本，避免新模型把旧推理当成可见回复），清除工具调用上的 `thoughtSignature`，并通过映射同步归一化 tool-call ID。[E152](../_evidence/render.md#e152)、[E153](../_evidence/render.md#e153) 测试 `transform-messages-copilot-openai-to-anthropic.test.ts` 证明 Copilot/OpenAI 历史迁移到 Anthropic 时会移除工具调用的 `thoughtSignature`，并为尾部孤儿 tool call 生成合成的 error tool result；部分已存在结果的多 call 只补缺失者。[E154](../_evidence/render.md#e154)、[E155](../_evidence/render.md#e155)
 
 **推断。** “可扩展消息”并不意味着 provider 任意接受内部类型；可扩展性被限制在一个显式适配边界。answer.md 对上下文控制的描述应补充：可控输入依赖 AgentMessage → Message → branded TranscriptContext → provider-specific transform 这条路径，且适配必须处理历史不完整、能力差异和 tool-call identity。
 
@@ -54,7 +54,7 @@
 
 ## 6. Chord、telemetry、durable 说明“极简”是分层，而非全仓库无复杂度
 
-**Chord 的边界。** Chord 是独立的 application-composition runtime，可供无关应用使用；**本基线 起它依赖 `@earendil-works/pi-telemetry`**（`package.json:89`，`test/boundary.test.ts` 显式放行），README 里"不依赖其它 Pi 包"的旧话已不成立。[E166](../_evidence/render.md#e166) 它把 strict-JSON remote boundary、服务 grammar、replicated state、delta reset/order 和 context cancellation 作为通用机制，但不规定 framing/routing/outer envelope。[E167](../_evidence/render.md#e167)、[E168](../_evidence/render.md#e168) package boundary 测试自动拒绝依赖 Pi 包和越出 Chord source root 的相对 import。[E169](../_evidence/render.md#e169)
+**Chord 的边界。** Chord 是独立的跨进程对象与插件热重载运行时（`packages/chord/package.json` 声明 26 个代码子路径导出 + `./package.json`，`packages/chord/README.md` 入口表文档化其中 23 个），可供无关应用使用；它只依赖两个无传递依赖的 Pi 叶包 **`@earendil-works/pi-telemetry`** 与 **`@earendil-works/pi-schema`**（`packages/chord/package.json` 精确依赖，`packages/chord/test/boundary.test.ts` 以 `ALLOWED = new Set(["@earendil-works/pi-telemetry", "@earendil-works/pi-schema"])` 显式放行），早期“零 Pi 包依赖”的旧表述已不成立。[E166](../_evidence/render.md#e166) 它把对象契约、strict-JSON 远端边界、documents/store 事务、watch/delta、context 取消与插件热重载作为通用机制提供，但仍要求宿主遵守传输、序列化与生命周期契约。[E167](../_evidence/render.md#e167)、[E168](../_evidence/render.md#e168) `boundary.test.ts` 自动拒绝除上述两叶包外的任何 `@earendil-works/pi-*` 依赖以及越出 Chord `src/` 根的相对 import。[E169](../_evidence/render.md#e169)
 
 这支持一个有限结论：Pi 可以把 composition/RPC/replication 复杂度放在可复用的独立层，降低 agent core 的职责；但不能把“agent core minimal”改写为“整个仓库的运行语义简单”。Chord 的通用边界仍要求 adapter、strict JSON、队列/reset 和 replica 生命周期正确。
 

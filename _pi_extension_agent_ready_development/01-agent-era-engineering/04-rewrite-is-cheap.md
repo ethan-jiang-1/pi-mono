@@ -14,7 +14,7 @@ pi-mono 的几条规则合起来表达同一个立场：**让当前代码只表�
 
 `AGENTS.md`：
 
-> Do not preserve backward compatibility unless the user asks.
+> Do not preserve backward compatibility unless the user asks for it.
 
 > Never remove or downgrade code to fix type errors from outdated deps; upgrade the dep instead.
 
@@ -50,7 +50,7 @@ pi-mono 的几条规则合起来表达同一个立场：**让当前代码只表�
 
 ### 重写的成本边界由「数据何时有价值」决定
 
-`process.md` 对存储数据的规定：存储数据的变更要升版本，带迁移，并有一个能打开旧 store 的测试；「你自己的 Pi 的数据，就是你下次启动要打开的旧 store」。也就是说：**数据有人依赖之后，形状变化必须付迁移的成本**（[E137](../_evidence/render.md#e137)）。
+`process.md` 与 `data.md` 对存储数据的规定：任何表、文档、`json` 列或 kind 的存储变更都必须升版本、带迁移，并有一个能打开旧 store 的回归测试（没有向下迁移，只能向前修或恢复整机备份）；「你自己的 Pi 的数据，就是你下次启动要打开的旧 store」。也就是说：**数据有人依赖之后，形状变化必须付迁移的成本**（[E137](../_evidence/render.md#e137)）。
 
 ### 删掉的东西要真的删掉
 
@@ -60,11 +60,11 @@ pi-mono 的几条规则合起来表达同一个立场：**让当前代码只表�
 
 重写便宜，也容易让 agent 重复造轮子。所以规则里有「Check how sibling implementations handle the same concern」，`process.md` 有：
 
-> Complete and solid, also when small: no stubs, no TODOs, no hidden caps, no O(n) walk where an index or a keyed read exists. Chord's primitives (lists, follows, queries, registries, admission), never a hand-made one.
+> Complete and solid, also when small: no stubs, no TODOs, no hidden caps, no O(n) walk where an index or a keyed read exists [...]. Chord's primitives (lists, follows, queries, registries, admission), never a hand-made one.
 
 重写自由与「复用既有机制」是同时成立的（[E137](../_evidence/render.md#e137)）。
 
-![数据兼容义务的三个阶段与动作的三种许可](./figures/rewrite-economics.svg)
+![存储数据迁移规则（升版本、迁移、旧库回归测试）与动作的三种许可](./figures/rewrite-economics.svg)
 
 ## 对扩展仓作者
 

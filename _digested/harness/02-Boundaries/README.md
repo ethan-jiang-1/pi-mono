@@ -11,8 +11,8 @@
 | 篇 | 短板 | 卡住"吸纳陌生东西"的哪个环节 |
 |---|---|---|
 | [2.1_no_sandbox.md](./2.1_no_sandbox.md) | 无默认沙箱，扩展 = 宿主进程同等权限 | 安全（`pi install` 一个包 ≈ 执行其任意代码） |
-| [2.2_no_interop_protocol.md](./2.2_no_interop_protocol.md) | 互操作（v1.0.0 转向）：MCP 已采纳（`packages/mcp` 客户端 + 内置扩展），ACP 仍缺席，扩展仍是唯一 authoring 面 | 互操作（MCP server 可即插即用；ACP 与跨 harness 通用口子仍缺） |
-| [2.3_agent_lane_contract_first.md](./2.3_agent_lane_contract_first.md) | 内层 harness 已移出 pi-agent-core（v1.0.0），由独立包 durable 事实承接，仍只被 experimental 消费 | 二次开发（能跑 ≠ 被支持；durable Harness 无版本契约、自述 Experimental） |
+| [2.2_no_interop_protocol.md](./2.2_no_interop_protocol.md) | 互操作：MCP 客户端已采纳（`packages/mcp` 含 `2026-07-28` 无状态协议 + 可替换 `builtin:mcp` 扩展），ACP 仍缺席，扩展仍是唯一 authoring 面 | 互操作（MCP server 可即插即用；ACP 与跨 harness 插件协议仍缺） |
+| [2.3_agent_lane_contract_first.md](./2.3_agent_lane_contract_first.md) | 内层 harness 已迁至独立包 `@earendil-works/pi-durable`，并由 `apps/p4`、`apps/p2` 与 `packages/env` 真实消费；但 `coding-agent` 零依赖，且 `durable` 自述 Experimental | 二次开发（双栈并行；durable 能跑且有真实应用，但无稳定 API 契约） |
 | [2.4_no_version_contract.md](./2.4_no_version_contract.md) | 无显式 extension API 版本/兼容契约 | 稳定（上游 breaking 演进时第三方静默失效） |
 
 ## 写作定调（本节专属，叠加在 `../README.md` 之上）

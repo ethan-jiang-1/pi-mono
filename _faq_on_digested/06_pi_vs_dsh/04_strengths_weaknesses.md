@@ -1,3 +1,6 @@
+<!-- snapshot -->
+> **冻结快照**：本文属于 `pi-mono v0.85.1`（`d981de122`）对比 `DSH 0.1.x` 的时点对照研究。Pi 侧关于 MCP 的边界已在 `v1.0.0` 起改变（新增内置 MCP，ACP 仍缺席），完整演进见 [answer.md](answer.md)。
+
 # 各自突出优点与硬伤
 
 ## pi 突出优点（DSH 难做到）
@@ -10,7 +13,7 @@
 ## pi 突出硬伤（3 项"吸纳陌生人"三连）
 
 1. **无默认沙箱**：扩展 = 宿主进程同等权限，`pi install` 一个陌生包 ≈ 执行其任意代码（`harness/02-Boundaries/2.1`）。"信任在谁装、不在代码"。
-2. **无 MCP/ACP**：生态锁在自家 ExtensionAPI，外部工具要付适配层税（`harness/02-Boundaries/2.2`）。subagent 都是自家 extension 拼的，不是外部协议。
+2. **无 MCP/ACP（`v0.85.1` 快照状态）**：快照期生态锁在自家 ExtensionAPI，外部工具要付适配层税（`harness/02-Boundaries/2.2`）。subagent 都是自家 extension 拼的，不是外部协议。（注：`v1.0.0` 起 Pi 已内置 MCP 客户端，ACP 仍缺席；详见 [answer.md](answer.md)。）
 3. **无版本契约**：v0.83→v0.84 就 breaking 过（`AgentEvent` 更名、`AgentHarness` 去泛型化），但扩展无法声明"我需要哪个 API 版本"（`harness/02-Boundaries/2.4`）——升级 pi 后第三方扩展可能静默炸。
 
 ## DSH 优势
@@ -35,7 +38,7 @@
 | 稳定 API / 版本承诺 | pi | 核心稳定（但扩展 API 无契约） vs 无特权核心 |
 | 运行时装卸/换后端 | DSH | profile patch + Consumer 不感知 |
 | 会话级隔离 | DSH | isolate realm |
-| 互操作（MCP/ACP） | DSH（多面） | 有 ACP/JSON-RPC 等入口；pi 无 MCP/ACP |
+| 互操作（MCP/ACP） | DSH（多面） | 快照期 DSH 有 ACP/JSON-RPC 等入口、pi 无 MCP/ACP（注：`v1.0.0` 起 pi 已内置 MCP，ACP 仍缺席，见 [answer.md](answer.md)） |
 | 机器保证（模型可见） | DSH | visible ⟺ logged 不变量（harness-idea 判断层，源码落点 invariant.ts） |
 | 对陌生插件安全 | 两个都烂 | pi 无沙箱；DSH 插件化≠安全 |
 | 默认开箱 | pi | 8 工具直接可用；DSH 靠 bundle/profile 组合（`dsh-base` 打底） |

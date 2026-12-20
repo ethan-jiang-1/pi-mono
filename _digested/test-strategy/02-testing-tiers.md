@@ -1,105 +1,151 @@
-# 02 — 五级测试金字塔与执行路由矩阵
+# 02 — 五级测试金字塔、CI 矩阵与执行路由
 
 > **源码锚点**：
-> - 根配置：`package.json`（scripts）、`vitest.base.ts`
-> - 各包配置：`packages/*/vitest.config.ts`、`packages/tui/package.json`
+> - 根配置与门禁脚本：`package.json`、`vitest.base.ts`、`scripts/test-suite.sh`
+> - CI 工作流：`.github/workflows/ci.yml`、`.github/workflows/npm-audit.yml`、`.github/workflows/env.yml`、`.github/workflows/p4-mac.yml`
+> - 应用层测试车道：`apps/p2/package.json`、`apps/p4/package.json`、`apps/p4/docs/testing.md`
 > - 规范约束：`AGENTS.md`（Commands & Code Quality）
 
 ---
 
 ## 一、五级测试金字塔全景
 
-在 `pi-mono` 中，不同类型的代码变更对应着不同层级的验证成本。整个测试体系被清晰地划分为五级金字塔：
+在 `pi-mono` 中，不同类型的代码变更对应不同层级的验证成本。核心包（`packages/*`）的测试体系按反馈速度与成本分为五级金字塔，同时应用层（`apps/p2`、`apps/p4`）与安全审计分别在独立车道运行：
 
-![Pi-mono 五级测试金字塔与九重工程门禁矩阵](figures/02-testing-pyramid-and-gates.svg)
+![Pi-mono 五级测试金字塔、九步 check 门禁与 CI 矩阵](figures/02-testing-pyramid-and-gates.svg)
 
 ```
                 ▲
                / \
-              /   \     Tier 5: 真实 E2E 与独立 Evals (按需/环境变量激活)
+              /   \     Tier 5: 真实 E2E 与独立 Evals（默认休眠，按需/环境变量激活）
              / T5  \
-            /───────\   Tier 4: 独立二进制冒烟与终端录制 (发布期/打包产物)
+            /───────\   Tier 4: 独立二进制 SSE 冒烟与 tmux 交互验收（发布期产物）
            /   T4    \
-          /───────────\ Tier 3: Harness + Faux 状态机集成测试 (多轮交互/零Token)
+          /───────────\ Tier 3: Harness + Faux 状态机与 Durable 恢复测试（零 Token）
          /     T3      \
-        /───────────────\ Tier 2: 纯逻辑单测与组件网格测试 (Vitest / node:test)
+        /───────────────\ Tier 2: 纯逻辑单测与 TUI 无头网格测试（Vitest / node:test）
        /       T2        \
-      /───────────────────\ Tier 1: 静态类型与架构规则门禁 (npm run check)
+      /───────────────────\ Tier 1: 九步静态类型与工程守卫门禁（npm run check）
      /         T1          \
     ─────────────────────────
+    独立车道（根 check / test.sh 之外）: apps/p2 | apps/p4（含浏览器与变异测试）| 每日 npm-audit.yml
 ```
 
 ---
 
 ## 二、逐级深度解剖
 
-### Tier 1: 静态类型与九重工程守卫门禁（Static & Engineering Gate）
-- **核心命令**：`npm run check`
-- **执行耗时**：~3~5 秒
-- **验证范围（九重自动化守卫）**：
-  1. **代码规范与格式化**：`biome check --write --error-on-warnings .`，杜绝任何 warning 或格式分歧；
-  2. **直接依赖强锁定**：`check-pinned-deps.mjs`，强制要求所有直接外部依赖必须固定具体版本号，严禁 `^` 或 `~`；
-  3. **Monorepo 幽灵依赖防御**：`check-runtime-deps.mjs`，通过 TypeScript AST 静态扫描所有非类型 import，强行断言必须显式声明在 `package.json` 的 dependencies 中（防止被 workspace 本地软链接掩盖）；
-  4. **入口模块图预算守卫**：`check-entry-graphs.mjs`，遍历各入口文件的 value-import 依赖图，限定 `maxFiles` 上限并设置黑名单，杜绝 Barrel 文件导致内存暴涨 37MB；
-  5. **TypeScript 相对路径规范**：`check-ts-relative-imports.mjs`；
-  6. **供应链防投毒与安装锁**：`generate-coding-agent-install-lock.mjs --check`（`check:install-lock:coding-agent`），严格审核与锁定所有含生命周期执行脚本的 npm 依赖——新增此类依赖必须显式登记 allowlist，"never add one silently"；v1.0.1 删除 npm-shrinkwrap 后，钉依赖安装与生命周期脚本审计统一由 install-lock 承接；
-  7. **npm 审计显式豁免**：`scripts/npm-audit.mjs`（CI 独立 workflow `npm-audit.yml` 驱动，不在本地 `npm run check` 链内），对 `npm audit --omit=dev` 的失败不压制、只能走带理由的逐条豁免登记，已修复版本装上后条目必须移除（现存案例：node-forge）；
-  8. **严格类型检查**：`tsc --noEmit`，基于 Node.js 原生 strip-only 模式，禁止使用 parameter properties、enum、namespace 等非擦除语法；全仓库严禁 `any`；
-  9. **跨环境浏览器打包冒烟**：`check-browser-smoke.mjs`，通过 esbuild 模拟 `platform: "browser"` 打包，断言不漏引 Node 专属内置模块并验证 tree-shaking。
-- **纪律**：任何代码提交前**必须全部清空 errors、warnings 与 infos**。
+### Tier 1: 九步静态类型与工程守卫门禁（`npm run check`）
 
-### Tier 2: 纯逻辑单测与组件网格测试（Unit & Component）
-- **测试框架分轨**：
-  - **核心包（packages/ai, packages/agent, packages/durable 等）**：基于 **Vitest**。验证纯函数、状态归约逻辑、类型映射；
-  - **终端界面（packages/tui）**：**独占采用 Node.js 原生 `node:test` 引擎**。
-- **为什么 TUI 坚决放弃 Vitest？**：
-  Vitest 内部维护了复杂的 Worker 线程池和沙箱，在处理底层的终端标准输入输出（`process.stdin.setRawMode`、TTY 字符逃逸序列）时会引发严重的事件循环拦截与终端重置冲突。`packages/tui` 采用原生 `node --test`，实现毫秒级的纯字符单元与按键事件断言。
+- **核心命令**：`npm run check`（根目录 `package.json` 的 `scripts.check`，不执行单元测试，约 3~5 秒）
+- **实际串行执行的九步守卫（按 `package.json` 顺序）**：
+  1. **代码格式与 Lint**：`node scripts/biome-check.mjs --write`，严格模式拦截任意 warning 或格式分歧；
+  2. **直接依赖版本锁定**：`npm run check:pinned-deps`（`scripts/check-pinned-deps.mjs`），要求全部直接外部依赖与工作区内部依赖均锁定精确版本，禁止 `^`/`~`；
+  3. **Monorepo 幽灵依赖防御**：`npm run check:runtime-deps`（`scripts/check-runtime-deps.mjs`），通过 TypeScript AST 扫描所有值导入（忽略 `import type`），强制断言其已声明在当前包的 `dependencies` 中；
+  4. **TypeScript 相对路径规范**：`npm run check:ts-imports`（`scripts/check-ts-relative-imports.mjs`），校验相对导入扩展名与规范；
+  5. **入口模块图预算守卫**：`npm run check:entry-graphs`（`scripts/check-entry-graphs.mjs`），遍历 5 个包、12 条声明入口（含 `./utils/validation` 覆盖共 13 条上限）的 value-import 依赖图，限制 `maxFiles` 并拦截禁区导入，防 Barrel 泄漏；
+  6. **安装锁与生命周期脚本校验**：`npm run check:install-lock:coding-agent`（`scripts/generate-coding-agent-install-lock.mjs --check`），比对 `packages/coding-agent/install-lock/` 并审查所有含 `hasInstallScript` 的依赖——当前 allowlist 仅允许 `protobufjs@7.6.6`，新增带生命周期脚本的依赖必须人工审查并显式登记；
+  7. **主工作区严格类型检查**：`tsc --noEmit`，仅允许 Node strip-only 可擦除语法（禁 `enum`、parameter properties、`namespace` 等）且严禁 `any`；
+  8. **示例工程独立类型检查**：**`tsc --noEmit -p packages/coding-agent/examples/tsconfig.json`**，确保 `packages/coding-agent/examples/` 下的官方扩展与 SDK 示例随 API 演进同步编译通过，不成为失效死代码；
+  9. **跨端浏览器打包冒烟**：`npm run check:browser-smoke`（`scripts/check-browser-smoke.mjs`），通过 esbuild 以 `platform: "browser"` 模拟打包 `pi-ai`、`pi-durable` 与 `pi-agent-core` tree-shaking，防止误引 Node 专属内置模块。
 
-### Tier 3: Harness + Faux Provider 状态机集成测试（Integration & Agent Loop）
-- **核心载体**：`packages/coding-agent/test/suite/harness.ts` 与 `packages/durable/src/harness/harness.ts`
-- **执行耗时**：~10 秒（数百个复杂会话测试）
-- **验证范围**：
-  - 模拟真实 Agent 启动（挂载 `AgentSession`、初始化 `SessionManager`）；
-  - 虚拟模型吐出 `tool_call` -> 宿主触发扩展拦截 -> 实际执行工具 -> 结果回填 -> 模型二次思考总结；
-  - 覆盖工具拦截门（Tool Scope）、写文件沙箱、会话压缩（Compaction）、会话分支跳转等高难度状态跃迁。
-- **铁律**：全部由 `packages/ai/src/providers/faux.ts` 驱动，**消耗 0 Token，不发一次网络请求**。
+- **链外安全与发布门禁（不在 `npm run check` 内）**：
+  - **每日依赖漏洞与签名审计（`.github/workflows/npm-audit.yml`）**：`scripts/npm-audit.mjs` **不在 `npm run check` 链内**，而是由定时任务（`cron: '37 7 * * *'`）与手动触发运行，先执行 `npm ci --ignore-scripts --no-audit --no-fund`，再跑 `node scripts/npm-audit.mjs`（失败按显式理由表豁免，修复后告警移除）与 `npm audit signatures --omit=dev`；
+  - **已发布变更日志不可变守卫**：`npm run check:released-changelogs` 在 `.github/workflows/ci.yml` 的 `build-check` job 中于 `npm run check` 之后执行，与最新 release tag 比对，阻止修改已发布版本区块；
+  - **消费者真实打包冒烟**：`npm run check:package-install` 在发布流水线执行，逐包安装 `.tgz` 验证导出与 CLI。
 
-### Tier 4: 独立二进制冒烟与受控终端录制（Smoke & Binary Verification）
+- **纪律**：任何代码提交前必须跑完整 `npm run check`（不得截断输出）并清零所有 error、warning 与 info；绝不用 `npm run build` 替代 `npm run check` 做类型检查或 Lint。
+
+### Tier 2: 纯逻辑单测、组件网格与 `npm run build` 前置条件
+
+- **测试引擎分轨（12 个子包，15 份 Vitest 配置）**：
+  - **11 个核心与支撑包（Vitest）**：`agent`、`ai`、`chord`、`codemode`、`coding-agent`、`durable`、`env`、`evals`（仅 `vitest.test.config.ts` 自举单测）、`mcp`、`schema`、`telemetry`。共享根目录 `vitest.base.ts` 及 14 份包级配置；
+  - **终端界面（`packages/tui`）**：**独占采用 Node.js 原生 `node:test` 引擎**（`node --test test/specific.test.ts`），规避 Vitest Worker 沙箱拦截底层 `process.stdout` 与 TTY 信号（`SIGWINCH`），50 份单测毫秒级完成。
+- **何时必须先跑 `npm run build`**：
+  多数单测通过 `conditions: ["source"]` 从源码直跑，但 **`packages/chord` 与 `packages/durable` 的完整套件需要先执行 `npm run build`**：
+  - `packages/chord` 中拉起独立 Node 子进程或调用 esbuild 打包的测试会从 `dist/` 解析 workspace 包；
+  - `packages/durable` 导入了 `@earendil-works/pi-ai` 的 `utils/*`（该导出无 `source` 条件），且其 `test:workers`（Cloudflare `workerd`）与各类基准脚本依赖构建输出。
+  - 另注：源码检出不含预编译的 `pi-env` daemon 二进制，运行 `packages/env` 测试或 `apps/p2` / `apps/p4` 本地终端与 `@` 文件补全测试前，需先执行 `npm --prefix packages/env run build:daemon`（Cargo）。
+
+### Tier 3: Harness + Faux 状态机与 Durable 恢复测试
+
+- **核心载体**：`packages/coding-agent/test/suite/harness.ts`（驱动 `AgentSession`）与 `packages/durable/test/`（109 份持久化、恢复与 5 后端一致性测试）。
+- **验证范围**：多轮 `tool_call` 循环、扩展钩子拦截、流式 partial tool-call 参数、会话压缩与分叉、崩溃重启 reconcile、可挂起工具（`ToolPark`）与信号/门控恢复。
+- **铁律**：全部由 `packages/ai/src/providers/faux.ts`（736 行）驱动，**消耗 0 Token，不发外部模型请求**。
+
+### Tier 4: 独立二进制冒烟与受控终端录制
+
 - **核心载体**：
-  - `scripts/smoke-test-codemode-binary.mjs`：测试 QuickJS 编译后的独立二进制产物；
-  - `.pi/skills/interactive-testing.md`：测试 Pi 独立打包产物（Node 与 Bun 二进制）。
-- **验证手段**：
-  - 本地微型 HTTP 服务吐出标准的 OpenAI 格式 SSE 协议流（Server-Sent Events）；
-  - 利用 `tmux` 启动尺寸固定为 `80x24` 的虚拟终端，通过 `tmux send-keys` 注入敲键，并通过 `tmux capture-pane -p` 捕获最终屏显字符。验证打包后没有丢三落四缺少静态依赖。
+  - `scripts/smoke-test-codemode-binary.mjs`：起本地随机端口 HTTP 服务吐出 OpenAI 兼容 SSE 流，端到端验证独立二进制的 QuickJS Worker 沙箱执行；
+  - `.pi/skills/interactive-testing.md`：在 `/tmp` 目录用 `tmux` 启动 `80x24` 无头终端，分别验收 Node 与 Bun 发布二进制，提交真实 prompt 并等待回复渲染收官；
+  - `.github/workflows/p4-mac.yml`：针对 `apps/p4-mac` 桌面应用在独立签名/验证 job 中运行 Gatekeeper 校验、`smoke-app.sh` 实机冒烟与包体内容预算 diff。
 
-### Tier 5: 真实 E2E 与独立模型评测（Live E2E & Evals）
-- **核心载体**：
-  - `packages/ai/test/*-e2e.test.ts` 与 `packages/agent/test/e2e.test.ts`：真实云端 API 全链路测试（如思维链绑定、缓存亲和性验证）；
-  - `packages/evals/`：模型编程能力基准打分。
-- **触发机制**：
-  - **默认休眠**：日常 `test.sh` 绝对不执行这一层；
-  - **环境嗅探激活**：只有当环境中显式传入 `ANTHROPIC_API_KEY` 等真实凭据时，这部分测试才会选择性唤醒；
-  - **独立运行器**：Evals 拥有专用的 `vitest-evals` 命令行工具与配置文件（`vitest.evals.config.ts`），与常规单元测试彻底物理分流。
+### Tier 5: 真实 E2E 与独立模型评测
+
+- **核心载体**：`packages/ai/test/*-e2e.test.ts`、`packages/agent/test/e2e.test.ts` 与私有评测包 `packages/evals/`（`vitest-evals` 三 project：`docs`/`host`/`audit`）。
+- **触发机制**：默认休眠，`./test.sh` 因 `env -i` 抹除 API Key 绝不激活真实 E2E；`packages/evals` 常规 CI 仅执行确定性的 `vitest.test.config.ts` 自举单测，真实模型评测仅在显式提供 `PI_PROVIDER`/`PI_MODEL` 与凭据时按需运行。
 
 ---
 
-## 三、开发者与 AI 的执行路由表
+## 三、CI 编排架构与 8-Job 并行矩阵
 
-在日常研发中，Coding Agent 必须严格根据下表路由测试命令，严禁盲目执行高危脚本：
+`.github/workflows/ci.yml` 在每次 `push`（`main` / `v*.*.*` tag）与 `pull_request` 时并行调度三组核心任务：
 
-| 变更类型 | 允许执行的测试命令 | 严格禁止的行为 |
+| Job | Runner | 执行命令与核心职责 |
 |---|---|---|
-| **修改了任何 TS 代码** | `npm run check`（全量类型检查，无截断输出） | 禁止在未修完类型前运行测试 |
-| **全量常规回归测试** | `./test.sh`（从根目录运行沙箱回归） | **严禁直接跑 `vitest` 全量套件**（会误触发 E2E） |
-| **调试单个 Vitest 测试** | `node "$(git rev-parse --show-toplevel)/node_modules/vitest/dist/cli.js" --run test/specific.test.ts` | 严禁使用全局 vitest 命令 |
-| **调试 TUI 相关单测** | `node --test test/specific.test.ts`（在 `packages/tui` 目录下） | 严禁在 `packages/tui` 下运行 vitest |
-| **发布包与产物冒烟** | 参照 `.pi/skills/interactive-testing.md` 启动 tmux 验证 | 严禁仅靠终端启动成功就判断发布绿灯 |
+| `build-check` | `ubuntu-latest` | `npm ci --ignore-scripts` → `npm run build` → 打包 `preview-packages` → `npm run check`（9 步）→ 拉取最新 tag 跑 `npm run check:released-changelogs` |
+| `test`（**8 jobs**） | `ubuntu-latest` × 4 + `macos-latest` × 4 | 矩阵维度 `os: [ubuntu-latest, macos-latest] × name: [coding-agent, durable, chord, other]`（`fail-fast: false`）：<br>- 除 `durable`/`chord` 外按 OS 安装 `fd` 与 `ripgrep`；<br>- 均执行 `npm ci --ignore-scripts` + `npm run build`；`other` 档位额外编译 `packages/env` daemon；<br>- **Linux** 运行 `scripts/test-suite.sh "${{ matrix.name }}"`；<br>- **macOS** 运行 `./test.sh scripts/test-suite.sh "${{ matrix.name }}"`（通过 `test.sh` 启用隔离 home 与深层 `TMPDIR`，暴露 FSEvents、Unix socket 路径长度上限与时序差异） |
+| `mcp-conformance` | `ubuntu-latest` | `npm ci --ignore-scripts` → `npm run test:mcp-conformance`（从源码驱动 MCP 客户端跑 4 个协议版本并与 `baseline.json` 比对） |
+
+其中 `scripts/test-suite.sh` 负责四档套件拆分：
+- `coding-agent` / `durable` / `chord`：分别执行 `npm run test --workspace "packages/$suite"`（将最慢的三大套件并行摊平）；
+- `other`：动态遍历 `packages/*/` 排除上述三包，先跑 `npm run test:scripts`，再执行其余所有工作区的 `npm run test --if-present`——**未来新增子包无需修改 workflow 即自动纳入 CI**。
+
+除此之外，仓库另有专项测试工作流：
+- `.github/workflows/env.yml`（路径触发 `packages/env/**` 与 `packages/durable/src/{env,tools}/**`）：包含 `daemons`（调用 `env-daemons.yml` 做 8 目标交叉编译）、`check`（含 `npm pack --dry-run --json` 校验 8 个二进制清单）、`release-daemons`（6 种 OS runner 实测打包产物，含 `windows-11-arm` 与 Rosetta `darwin-x64`）以及 `tests`（5 OS 矩阵，含 Cargo `fmt`/`clippy`/`test` 与 Windows OpenSSH cmd/PowerShell 双壳测试）；
+- `.github/workflows/npm-audit.yml`：每日定时漏洞与签名审计；
+- `.github/workflows/p4-mac.yml` / `.github/workflows/p2-mac-nightly.yml`：macOS 原生桌面壳测试、签名、公证、Gatekeeper 验证与更新频道发布。
 
 ---
 
-## 四、架构启示
+## 四、根外独立车道：`apps/p2` 与 `apps/p4`
 
-1. **分轨让速度与安全兼得**：
-   静态门禁 3 秒、单测 1 秒、Harness 状态机 10 秒。通过严格的分轨路由，Coding Agent 可以在极低延迟下完成高频自愈闭环。
-2. **测试引擎根据物理特性选型**：
-   不盲从单一框架——核心业务选 Vitest 获取模块化与热重载优势；底层终端选 `node:test` 保护原生 I/O 管道；打包冒烟选 `tmux` 还原最真实的操作系统终端环境。
+根目录 `npm run check` 与 `./test.sh` **均跳过 `apps/`**。应用层产品各自维护独立检查与测试套件：
+
+| 应用 | 检查命令 | 测试命令与特殊依赖 | 核心特色 |
+|---|---|---|---|
+| **`apps/p2`** | `cd apps/p2 && npm run check`（Biome + `tsc --noEmit`） | `cd apps/p2 && npm test`（`node --import ./src/source.ts --test --test-concurrency=1 --test-timeout=120000`） | TUI 测试需 Node 26；浏览器测试需 `CHROMIUM_BIN`；本地 `@` 文件补全测试需先编 `packages/env` daemon |
+| **`apps/p4`** | `cd apps/p4 && npm run check`（含 `bench/**`）；`npm run check:doc-imports`（校文档中 `@earendil-works/p4/v1*` 导入） | `cd apps/p4 && npm test`（Node >=26.3.1，原生 `node:test`）；单文件 `node --conditions=source --disable-warning=ExperimentalWarning --test --test-timeout=120000 <file>` | 完整 8 级插件测试分层（`/v1/testing` 的 `testPlugin` / `kindServer` / `testHarness` / `testServer` / `openPage` + 接口契约套件）；浏览器测试 `P4_BROWSER_TESTS=1 CHROMIUM_BIN=<path>`（每进程单 Chromium + `BuildMemo` 缓存）；`P4_LOCAL_PI_ENV=1` 强制走 daemon 复测；**24** 份 `mutations.ts` 变异检查（`--rule=<rule>` 在隔离副本中验证指定断言真能捕获故障） |
+
+---
+
+## 五、开发者与 AI 的执行路由表
+
+在日常研发中，Coding Agent 必须严格按变更面路由命令，避免触发高危或冗余操作：
+
+| 变更类型 | 规范测试命令 | 严格禁止的行为 |
+|---|---|---|
+| **修改任意 `packages/*` TS 代码** | `npm run check`（完整输出，不截断） | 禁止未修完类型/告警前提交；禁止用 `npm run build` 代替 `check` |
+| **全量非 E2E 回归测试（`packages/*`）** | `./test.sh`（需先 `npm run build` 以覆盖 Chord/Durable 完整套件） | **严禁直接跑全量 `vitest`**（存在凭据环境变量时会误触发付费 E2E）；未经要求不跑 `npm test` |
+| **只跑单个 CI 分片（带隔离）** | `./test.sh scripts/test-suite.sh <coding-agent\|durable\|chord\|other>` | 禁止手改 workflow 临时过滤 |
+| **调试单个 Vitest 用例** | `node "$(git rev-parse --show-toplevel)/node_modules/vitest/dist/cli.js" --run test/specific.test.ts`（包目录下） | 禁止使用全局安装的 `vitest` |
+| **调试 `packages/tui` 单测** | `node --test test/specific.test.ts`（`packages/tui` 目录下） | 禁止在 `packages/tui` 下跑 Vitest |
+| **修改 `apps/p2` / `apps/p4`** | 进入对应目录执行 `npm run check` 与针对性 `node --test` / `npm test` | 禁止误以为根目录 `npm run check` 已覆盖 `apps/` |
+| **发布包与独立产物冒烟** | `npm run check:package-install` + 按 `.pi/skills/interactive-testing.md` 用 tmux 实测 Node/Bun 产物 | 禁止仅凭进程能启动即判定冒烟通过 |
+
+---
+
+## 六、架构启示
+
+1. **分轨与并行让速度与安全兼得**：
+   静态九步门禁数秒完成，单包单测毫秒级响应，CI 用 8-job 矩阵把耗时大户拆开并在 macOS 上保留 `./test.sh` 隔离壳，兼顾高频本地迭代与跨平台真实性。
+2. **测试引擎按物理特性选型，不强行统一**：
+   核心包用 Vitest，底层 TTY（`packages/tui`）与应用层（`apps/p2`/`apps/p4`）用原生 `node:test`，独立打包产物用本地 SSE 桩 + `tmux`，变异检测与浏览器测试按需开启。
+
+---
+
+## 版本史
+
+- `v1.0.1` 删除 `npm-shrinkwrap.json`，安装锁定与生命周期脚本审核由 `packages/coding-agent/install-lock/` 与 `check:install-lock:coding-agent` 承接。
+- `v1.5.0` 在根 `npm run check` 中加入 `tsc --noEmit -p packages/coding-agent/examples/tsconfig.json`，门禁由 8 步增至 9 步。
+- `v1.9`–`v1.10` 周期中，`ci.yml` 的 `test` job 从 4 档 Linux 矩阵扩展为 `ubuntu-latest`/`macos-latest × coding-agent`/`durable`/`chord`/`other` 共 8 个并行 job，引入 `scripts/test-suite.sh` 与 `test.sh` 命令参数化。

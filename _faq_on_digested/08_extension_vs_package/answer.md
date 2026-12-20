@@ -1,70 +1,89 @@
 # 08 — Extension vs Package
 
-> 基线：pi-mono v0.85.1（upstream tag `d981de122`，本仓库 merge `e3aa42f46`）。结论以源码为准。
+> 结论以当前源码为准（全局研究基线与版本台账见 [`../README.md`](../README.md)）。
 >
 > 本篇是结论。**看不懂就直接看 [`examples.md`](examples.md)**——同一套机制用四个例子从头走一遍。
 
 ## 三个词各指一层
 
-- **Extension**：运行时对象。pi 启动时真正执行的那段 TS 代码。
+- **Extension**：运行时对象。pi 启动时真正执行的那段 TS/JS 工厂模块。
 - **Package**：分发容器。npm 包 / git 仓库 / 本地目录。
 - **Source**：配置里"去哪找资源"的一条记录。
 
-关键：**pi 运行时里没有 package 对象。** 包只活在 settings 的一行字符串和磁盘的一个目录里；它只做两件事——把资源弄到本地，然后告诉 loader 哪些路径可以加载。下游只看路径，不看来源。
+关键：**pi 运行时里没有 package 对象。** 包只活在 settings 的一行声明和磁盘的一个目录里；它只做两件事——把资源弄到本地，然后告诉 loader 哪些路径可以加载。下游只看路径与元数据，不看包实例。
 
 ## 一句话
 
-**Extension 是运行时单位（一段可执行 TS 代码），Package 是分发单位（一个可以从 npm/git 拉下来的资源包）。** 两者不是同一层的两个名字，而是"被加载的东西"和"装着它的盒子"。一个 package 里有 **0..N 个 extension**，外加 skills / prompts / themes。
+**Extension 是运行时单位（一段可执行模块或工厂函数），Package 是分发单位（一个可以从 npm/git 拉下来或本地声明的资源包）。** 两者不是同一层的两个名字，而是"被加载的东西"和"装着它的盒子"。一个 package 里有 **0..N 个 extension**，外加 skills / prompts / themes。
 
-所以文档并没有重复：`extensions.md` 讲怎么写代码，`packages.md` 讲怎么把代码（和其他资源）打包发出去、装进来。
+所以文档并没有重复：`extensions.md` 讲怎么写扩展代码，`packages.md` 讲怎么把代码（和其他资源）打包发出去、装进来。
 
 ## 对照表
 
 | | Extension | Pi Package |
 |---|---|---|
-| 本质 | 一个导出了 default factory 的 `.ts`/`.js` 模块 | 一个 npm 包 / git 仓库 / 本地目录 |
-| 入口约定 | `export default function (pi: ExtensionAPI)` | `package.json` 的 `pi` 字段，或约定的 `extensions/ skills/ prompts/ themes/` 目录 |
-| 内容 | 只有代码：tools、commands、events、UI | extension 代码 + skills + prompt templates + themes 的集合 |
+| 本质 | 一个导出了 default factory 的 `.ts`/`.js` 模块，或内联/内置工厂函数 | 一个 npm 包 / git 仓库 / 本地目录 |
+| 入口约定 | `export default function (pi: ExtensionAPI)` | `package.json` 的 `pi` 资源字段，或约定的 `extensions/ skills/ prompts/ themes/` 目录 |
+| 内容 | 只有代码：tools、commands、events、UI、providers、MCP 声明 | extension 代码 + skills + prompt templates + themes 的集合 |
 | 数量关系 | 组成 package 的元素之一 | 可含多个 extension，也可 0 个（纯 skill 包合法） |
-| 从哪来 | `~/.pi/agent/extensions/`、`.pi/extensions/`、settings `extensions`、CLI `-e`、API `extensionFactories` | `pi install npm:...` / `git:...` / 本地目录；settings `packages` |
-| 生命周期 | 加载 / 执行 / `/reload` 重载 | 还有 install / remove / update、pin ref、npm install deps、lockfile |
-| 元数据 | `sourceInfo: {source, scope, origin}` | 同上，但 `origin: "package"` |
-| 优先级 | `origin: "top-level"`，rank 0–3 | `origin: "package"`，rank 4（最低，先让本地覆盖） |
-| 信任门控 | 项目本地 extension 需 trusted | 项目本地 package 需 trusted（且安装时也要） |
+| 从哪来 | `~/.pi/agent/extensions/`、`.pi/extensions/`、`settings.extensions`、CLI `-e`、内置 `builtin:<name>`、SDK `extensionFactories` | `pi install npm:...` / `git:...` / 本地目录；`settings.packages`；CLI `-e`（远程源或本地包目录） |
+| 生命周期 | 加载 / 执行 / `/reload` 重载 | 还有 install / remove / update、pin ref、npm install deps、资源过滤、changelog 提示 |
+| 元数据 | `sourceInfo: { path, source, scope, origin, baseDir? }` | 同上，但 `origin: "package"` |
+| 优先级 | 本地 `origin: "top-level"`，rank 0–3；内置 `source: "builtin"`，rank 5（最低） | `origin: "package"`，rank 4（低于本地资源、高于内置扩展） |
+| 信任门控 | 项目本地 `.pi/extensions` 需 project trusted | 项目本地 `.pi/settings.json` 中的 package 需 project trusted（安装与加载均受控） |
 
 ## 源码级判据：一个 source 到底是 extension 还是 package？
 
-`DefaultPackageManager.resolve()`（`package-manager.ts:912`）分两轮收集：
+`DefaultPackageManager.resolve()`（位于 `packages/coding-agent/src/core/package-manager.ts`）按四轮收集资源：
 
-1. `settings.packages` → `resolvePackageSources()` → 每个源走 `collectPackageResources()`（`:2153`）。
-2. `settings.extensions / skills / prompts / themes` → `resolveLocalEntries()`（`:2329`）。
+1. **`settings.packages`** → `dedupePackages()` → `resolvePackageSources()`：
+   - 远程 `npm:` / `git:` 源：按需安装或拉取，再调用 `collectPackageResources()` 展开四类资源。
+   - 本地路径源：进入 `resolveLocalExtensionSource()`：
+     ```ts
+     if (stats.isFile())      → addResource(accumulator.extensions, resolved, metadata, true) // 单个 extension
+     if (stats.isDirectory()) → collectPackageResources(resolved, accumulator, filter, metadata)
+                                若返回 false（既无资源 manifest 也无约定目录）→ 退化成单个 extension 路径
+     ```
+2. **`settings.extensions / skills / prompts / themes`** → `resolveLocalEntries(entries, resourceType, ...)`：
+   - **绝不调用 `resolveLocalExtensionSource()` 或 `collectPackageResources()`**。
+   - 它调用 `collectFilesFromPaths(resolvedPlain, resourceType)`，遇到目录则调用 `collectResourceFiles(dir, resourceType)`：
+     - 对 `extensions`：走 `collectAutoExtensionEntries(dir)`，**只收集 extension**（先看目录自身的 `package.json` `pi.extensions` 或 `index.ts`/`index.js`，否则扫一级 `.ts`/`.js` 文件和带入口的子目录）。该目录下的 `skills/`、`prompts/`、`themes/` 或 manifest 中的非 extension 字段**一律不会展开**。
+     - 对 `skills` / `prompts` / `themes`：同样各自只收集本类资源。
+3. **自动发现** → `addAutoDiscoveredResources()`：扫描 `.pi/{extensions,skills,prompts,themes}`（受项目信任门控）、`~/.pi/agent/{extensions,skills,prompts,themes}`，以及 `.agents/skills` 与 `~/.agents/skills`。
+4. **内置扩展** → 遍历 `builtinExtensions`（`builtin:llama.cpp`、`builtin:codemode`、`builtin:tool-search`、`builtin:mcp`），以 `{ source: "builtin", scope: "user" | "project", origin: "top-level" }` 登记，受 `settings.extensions` 中的 `-builtin:<name>` / `+builtin:<name>` 覆盖模式控制开关。
 
-关键分支在 `resolveLocalExtensionSource()`（`:1327`）：
+再看 `collectPackageResources()` 对 `package.json` 中 `pi` 字段的判定：
 
 ```ts
-if (stats.isFile())  → addResource(accumulator.extensions, resolved, ...)   // 单个 extension
-if (stats.isDirectory()) → collectPackageResources(dir, ...)                // 按 package 规则
-                           如果返回 false（目录里啥都没有）→ 仍按单个 extension 处理
+// 仅当 pi 对象显式声明了至少一个资源数组字段（extensions/skills/prompts/themes）时，
+// 才视为显式资源 manifest；只含元数据（如 changelogPath、gallery 的 image/video）的 pi 对象
+// 仍回落到约定目录自动发现。
+function hasManifestResourceFields(manifest: PiManifest): boolean {
+	return RESOURCE_TYPES.some((resourceType) => manifest[resourceType] !== undefined);
+}
 ```
-
-再看 `collectPackageResources()` 的返回条件：有 `pi` manifest 或存在约定目录才返回 `true`，否则 `false`（`:2174`–`:2201`）。
 
 于是规则可以精确表述为：
 
-- 源是**文件** → 就是一个 extension，不可能是 package。
-- 源是**目录** → 按 package 规则解析：先看 `package.json` 的 `pi` 字段，没有再看是否有 `extensions/` `skills/` `prompts/` `themes/` 目录；一个都没有才退化成"单个 extension"。
-
-注意 `collectPackageResources` 里 **manifest 分支只要 `package.json` 有 `pi` 字段就返回 true**，哪怕四类资源都是空数组——这时它就是一个"合法但不贡献任何资源"的 package。而仅仅有一个普通 `package.json`（没有 `pi` 字段、也没有约定目录）不足以让它成为 package。
+- 只有进入 **`resolvePackageSources()`** 的源（`settings.packages`，以及 CLI `-e` 经 `resolveExtensionSources()` 转发的非 `builtin:` 源）才会走包解析逻辑：
+  - 源是**文件** → 就是一个 extension，不可能是 package。
+  - 源是**目录** → 调用 `collectPackageResources()`：若 `manifest && hasManifestResourceFields(manifest)` 为真，严格按 manifest 声明的四类字段收集（哪怕字段是空数组 `[]`，此时它仍是合法但不贡献该类资源的 package，且不会再去扫约定目录）；若 `package.json` 没有 `pi` 字段或 `pi` 里只有元数据（如 `changelogPath`、`image`、`video`），则回落检查是否存在 `extensions/`、`skills/`、`prompts/`、`themes/` 约定目录；四者全无才返回 `false` 并退化成单个 extension 路径。
+- 进入 **`settings.extensions`** 的源走 `resolveLocalEntries(..., "extensions", ...)`：**只解析本地路径，且只产出 extension**，不会触发 package 级四类资源展开，也不会安装远程依赖。
 
 ## 具体 trace
 
-### A. 写进 `extensions` 的目录，会被当 package 处理
+### A. 写进 `extensions` 的目录，不会被当成 package 展开
 
 ```json
-{ "extensions": ["./my-ext"] }
+{ "extensions": ["./my-kit"] }
 ```
 
-`my-ext/` 里有 `package.json` 的 `pi` 字段 → 输出的不只是 extension，还会带出 skills/prompts/themes。也就是说：**`extensions` 这个键名描述的是"这轮要注入哪些资源源"，目录源其实按 package 规则展开。** 名字有历史包袱，别被字面骗了。
+这条配置走 `resolveLocalEntries(entries, "extensions", ...)` → `collectFilesFromPaths()` → `collectResourceFiles(dir, "extensions")` → `collectAutoExtensionEntries(dir)`，**不会经过 `collectPackageResources()`**：
+
+- 如果 `my-kit/package.json` 里同时写了 `pi.extensions` 与 `pi.skills` / `pi.prompts` / `pi.themes`：`resolveExtensionEntries()` 只读取 `manifest.extensions`，其余三类资源**全部被忽略**。
+- 如果 `my-kit/` 没有 `package.json` 也没有根 `index.ts`/`index.js`，只是按包约定放了 `extensions/a.ts`、`skills/go/SKILL.md`、`prompts/review.md`、`themes/dark.json`：`collectAutoExtensionEntries(my-kit)` 检查子目录 `extensions/` 时要求子目录自身有 `index.ts`/`index.js` 或 `pi.extensions`，结果**连 `extensions/a.ts` 都扫不到**；只有写 `"extensions": ["./my-kit/extensions"]` 才能扫出 `a.ts`，且 `skills/`、`prompts/`、`themes/` 依然不会加载。
+
+要把一个含多类资源的本地目录按包规则完整展开，必须写进 **`settings.packages`**（或通过 CLI `-e ./my-kit` 临时加载）。
 
 ### B. 写进 `packages` 的本地文件，退化成 extension
 
@@ -72,11 +91,16 @@ if (stats.isDirectory()) → collectPackageResources(dir, ...)                //
 { "packages": ["./foo.ts"] }
 ```
 
-走 `resolveLocalExtensionSource` 的 `isFile()` 分支 → 只产生一个 extension。所以 `packages` 与 `extensions` 的差别不在"键名决定类型"，而在于：`packages` 会额外做安装/更新/pin/依赖处理（npm、git），`extensions` 只做本地路径解析。
+走 `resolvePackageSources()` → `resolveLocalExtensionSource()` 的 `stats.isFile()` 分支 → 只产生一个 extension（metadata 仍标记 `origin: "package"`、`source: "./foo.ts"`）。`packages` 既承担远程源的安装/更新/pin/依赖管理，也承担本地目录的四类资源包展开；`extensions` 则只负责本地 extension 路径解析与覆盖过滤（`!`、`+`、`-`，含 `-builtin:<name>`）。
 
-### C. `pi -e npm:@foo/bar`
+### C. `pi -e npm:@foo/bar`、`pi -e ./my-kit` 与 `pi -e builtin:mcp`
 
-CLI 的 `--extension` 参数走 `resolveExtensionSources(sources, {temporary: true})`（`resource-loader.ts:405`），底层仍是 `resolvePackageSources()`。**所以 `-e` 接受的是 package 源，临时装到 temp 目录只对本次运行生效。** 名字叫 extension，行为是 package。
+CLI 的 `--extension` / `-e` 参数在 `DefaultResourceLoader.reload()` 中调用 `packageManager.resolveExtensionSources(sources, { temporary: true })`：
+
+- 以 `builtin:` 开头的项直接作为内置扩展加入（`source: "builtin"`、`scope: "temporary"`）。
+- 其余所有项（本地文件、本地包目录、`npm:`、`git:`）全部转发给 `resolvePackageSources()`，远程源缓存到 `~/.pi/agent/tmp/extensions/`，对本次运行以 `scope: "temporary"` 生效。
+
+名字叫 `--extension`，底层行为却支持完整 package 源（包括四类资源展开）。
 
 ### D. 一个 package 里的多个 extension
 
@@ -84,7 +108,7 @@ CLI 的 `--extension` 参数走 `resolveExtensionSources(sources, {temporary: tr
 { "pi": { "extensions": ["./extensions/a.ts", "./extensions/b.ts"] } }
 ```
 
-两个文件各自被 `loadExtensionsCached()` 加载成两个独立 `Extension` 对象，各自有独立的 tools/commands 注册表。重名 tool/flag 不合并，`detectExtensionConflicts()`（`resource-loader.ts:1060`）把它们记成诊断，先加载的赢。这也是为什么"冲突"和 `/reload` 语义是按 extension 而非按 package 计算的。
+两个文件各自被 `loadExtensionsCached()` 加载成两个独立 `Extension` 对象，各自有独立的 tools / commands / flags 注册表。重名 tool 或 flag 不合并，`DefaultResourceLoader.detectExtensionConflicts()` 把它们记成诊断，先加载的赢（重名 command 则保留全部并自动追加 `:1`、`:2` 后缀）。这也是为什么冲突检测和 `/reload` 语义都是按 extension 而非按 package 计算的。
 
 ## 为什么必须分成两个概念
 
@@ -92,40 +116,34 @@ CLI 的 `--extension` 参数走 `resolveExtensionSources(sources, {temporary: tr
 
 1. **代码形态**与**分发形态**松耦合。同一个 extension 可以从 `~/.pi/agent/extensions/foo.ts` 直接加载，也可以被 npm 包分发；调用方看到的运行时对象完全一样。
 2. **资源种类**比代码多。skills、prompt templates、themes 都不是可执行模块（skill 是 `SKILL.md`，theme 是 `.json`），它们没有 `ExtensionAPI`，但同样需要"打包分享"。如果只有 extension 概念，这些资源就没法成套分发。
-3. **安装生命周期**只对远程源成立。本地 `.ts` 不需要 install/update/dedupe/pin；npm/git 需要。用 `packages` 键承载这部分，才能让 `pi update --extensions`、lockfile、`autoload` delta 这些机制有明确作用域。
+3. **安装生命周期**只对远程源成立。本地 `.ts` 不需要 install / update / dedupe / pin；npm / git 需要。用 `packages` 键承载这部分，才能让 `pi update --extensions`、`autoload: false` 增量过滤、资源过滤对象这些机制有明确作用域。
 
 反过来说：把所有东西都叫 package 也不行——`~/.pi/agent/extensions/snake.ts` 这种"就是丢一个文件进去"的用法是 pi 的默认体验，给它套上 package manifest 是多余的仪式。
 
 ## 常见误解纠正
 
 - **"package 就是 extension 的别名"**：package 是容器，extension 是内容；纯 skills 包不含任何 extension 也完全合法。
-- **"`packages` 和 `extensions` 是同一个列表的两种写法"**：前者触发安装/更新/pin 语义，后者是纯本地路径；但两者最终都汇入同一个 `ResolvedPaths`，所以从"加载了什么"看确实同源。
-- **"一个 package 就是一个 extension"**：1:N 关系，`:2153` 的 manifest/约定目录分支会展开出多个 extension。
+- **"把目录写进 `settings.extensions` 会按 package 规则把四类资源全展开"**：错。`settings.extensions` 走 `resolveLocalEntries(..., "extensions", ...)` → `collectAutoExtensionEntries()`，绝不调用 `collectPackageResources()`，也绝不展开 skills / prompts / themes；多类资源目录必须放进 `settings.packages`（或 `-e`）。
+- **"只要 `package.json` 里写了 `pi` 对象，约定目录自动发现就失效"**：错。`collectPackageResources()` 用 `hasManifestResourceFields(manifest)` 判断——只有 `pi` 对象声明了至少一个资源数组字段时才接管资源列表；仅含 `changelogPath` 或 gallery 预览字段（`image`/`video`）时仍回落到约定目录扫描。
+- **"一个 package 就是一个 extension"**：1:N 关系，`collectPackageResources()` 的 manifest 或约定目录分支可以展开出多个独立 `Extension`。
 - **"`pi install` 装的是 extension"**：装的是 package；它可能一个 extension 都没有。
-- **"`-e` 只能传本地文件"**：`-e npm:@foo/bar` 是官方用法，走的是 package 安装路径，只是 scope 为 `temporary`。
+- **"`-e` 只能传本地文件"**：`-e npm:@foo/bar`、`-e ./my-kit`、`-e builtin:mcp` 都是官方支持的用法，非内置源走的是 `resolveExtensionSources()` → `resolvePackageSources()`，只是 `scope` 为 `temporary`。
+
+## 三层模型下的两类官方特例：内置扩展与官方库包
+
+在 Extension / Package / Source 三层模型之外，仓库中存在两类容易混淆的官方组件形态：
+
+1. **官方内置扩展（`builtin:<name>`）**：`packages/coding-agent/src/extensions/index.ts` 注册了 4 个随 CLI 附带的内置扩展——`builtin:llama.cpp`、`builtin:codemode`、`builtin:tool-search`、`builtin:mcp`。其中后三者标记为 `replaceable: true`：当第三方扩展（例如 `pi-mcp-adapter`）注册了同名工具、命令或 flag（如 `/mcp`）时，`omitReplacedExtensions()` 会跳过该内置扩展并发出提示。内置扩展在 `resourcePrecedenceRank()` 中排 rank 5（低于所有本地资源和 package 资源），可通过 `--no-extensions` 关闭、通过 `settings.extensions` 中的 `-builtin:<name>` / `+builtin:<name>` 控制、或通过 `-e builtin:<name>` 显式加载。与此同时，`@earendil-works/pi-mcp`（`packages/mcp`）与 `@earendil-works/pi-codemode`（`packages/codemode`）本身是独立 npm 库包，由内置扩展在代码层 `import` 消费——即"底层能力库 + 内置扩展薄壳"两层拆分。
+2. **纯官方库包（非 Pi Package）**：以 `@earendil-works/pi-env`（`packages/env`）为例，它是 monorepo 内的正式 npm 库包（依赖 `@earendil-works/chord` 与 `@earendil-works/pi-durable`，并被 `apps/p2` 与 `apps/p4` 两个官方应用直接作为 `dependencies` 消费），但**不是 Pi Package**：它的 `package.json` 没有 `pi` 字段，也没有 `extensions/`/`skills/`/`prompts/`/`themes/` 约定目录，不进 `settings.packages`，也不能通过 `pi install` 当扩展包装载。这正好构成对照样本：**普通 npm 库依赖**（走模块 `import`，对 `DefaultPackageManager` 完全不可见）vs **Pi Package**（走资源解析、`origin: "package"` 与包安装生命周期），进一步印证了"仅有普通 `package.json` 不足以成为 Pi Package"的判据。
 
 ## 引用
 
-- `packages/coding-agent/src/core/package-manager.ts@d981de122`（`resolve:912`、`resolvePackageSources:1251`、`resolveLocalExtensionSource:1327`、`collectPackageResources:2153`、`resolveLocalEntries:2329`、`resourcePrecedenceRank:188`）
-- `packages/coding-agent/src/core/resource-loader.ts@d981de122`（`reload:388`、`loadFinalExtensionSet:574`、`detectExtensionConflicts:1060`）
-- `packages/coding-agent/src/core/pi-manifest.ts@d981de122`
-- `packages/coding-agent/src/core/settings-manager.ts@d981de122`（`PackageSource:82`、`Settings.packages:119`、`Settings.extensions:120`）
-- `packages/coding-agent/docs/packages.md`、`docs/extensions.md`
+- `packages/coding-agent/src/core/package-manager.ts`（`DefaultPackageManager.resolve`、`resolveExtensionSources`、`listConfiguredPackages`、`resolvePackageSources`、`resolveLocalExtensionSource`、`collectPackageResources`、`hasManifestResourceFields`、`resolveLocalEntries`、`addAutoDiscoveredResources`、`collectFilesFromPaths`、`collectResourceFiles`、`collectAutoExtensionEntries`、`resolveExtensionEntries`、`resourcePrecedenceRank`）
+- `packages/coding-agent/src/core/resource-loader.ts`（`DefaultResourceLoader.reload`、`loadExtensionPaths`、`loadFinalExtensionSet`、`loadExtensionFactories`、`omitReplacedExtensions`、`detectExtensionConflicts`）
+- `packages/coding-agent/src/core/pi-manifest.ts`（`PiManifest`、`readPiManifest`）
+- `packages/coding-agent/src/core/source-info.ts`（`BUILTIN_PATH_PREFIX`、`getSyntheticPathSource`、`createSourceInfo`）
+- `packages/coding-agent/src/core/settings-schema.ts`、`packages/coding-agent/src/core/settings-manager.ts`（`PackageSource`、`Settings`）
+- `packages/coding-agent/src/extensions/index.ts`（内置扩展清单）
+- `apps/p2/package.json`、`apps/p4/package.json`（`@earendil-works/pi-env` 消费方）
+- `packages/coding-agent/docs/packages.md`、`packages/coding-agent/docs/extensions.md`、`packages/coding-agent/docs/settings.md`
 - 相关：[`07_pi_usage_scenarios/05_package_ecosystem.md`](../07_pi_usage_scenarios/05_package_ecosystem.md)、[`06_pi_vs_dsh/03_mechanism_table.md`](../06_pi_vs_dsh/03_mechanism_table.md)
-
-## v1.0.0 注记（2026-10-02 同步后）
-
-三层模型（Extension/Package/Source）**继续成立**，v1.0.0 给了两个新样本：
-
-- **官方内置扩展有了机器名 `builtin:<name>`**（v0.99.0 起，取代 `<inline:name>`），出现在错误、诊断、RPC source info 中；`--no-extensions` 现在会**连带关闭内置扩展**（含 MCP/codemode/tool-search/llama.cpp），想留需 `-e builtin:<name>` 显式加载（4259686d9）。
-- **"包 + 内置扩展消费"的新组合样本**：官方 `packages/mcp`（MCP 客户端）与 `packages/codemode`（QuickJS 沙箱）是独立 npm 包，由 coding-agent 内置扩展消费——即"一个 capability 可以拆成独立库 + 内置扩展两层"。详见 `_digested/harness/02-Boundaries/2.2`（v1.0.0 重写版）与 `_digested/extensions/04-Ecosystem/`。
-
-## v1.0.3 后注记（2026-10-06 sync-0008 同步）
-
-**二分法新增第三形态样本：官方库包。** v1.0.3 之后 main 上新增的 `@earendil-works/pi-env`（`packages/env`，Unreleased，`package.json` 版本号 1.0.3 但尚未随任何 release 发布）是 `@earendil-works` 官方 monorepo npm 包（依赖方向是 **env → durable**，durable 不依赖 env），但**不是 Pi Package**：`package.json` 无 `pi` 字段、没有 `extensions/`/`skills/` 等约定目录（对照上文判据——两者都没有就不进 package 解析层）、不进 `settings.packages`、不被 `pi install`。它是 Durable 宿主 `import` 的**库依赖**（实现 durable 的 `ExecutionEnv` 接口）。与 v1.0.0 注记里 `packages/mcp`/`packages/codemode` 的"库 + 内置扩展消费"同族但更纯——连消费它的内置扩展都没有。"Extension 是运行时单位、Package 是分发单位"的二分法由此多出一个干净的对照样：**官方库包**（library dependency，走 npm import，对 pi 的资源解析/package-manager 完全不可见）vs **pi package**（分发容器，走 `pi install`/lockfile/`origin: "package"` 生命周期）。判据不受影响——pi-env 恰好反证了"仅有普通 `package.json` 不足以成为 package"这条规则。
-
-**v1.2.0 更新（sync-0009）**：上一段的两处时间性描述已过时——
-
-- **不再是 Unreleased**：`packages/env` 在 v1.2.0 的 `package.json` 版本号为 **`1.2.0`**，随 release 正式发布（`3b. env-daemons` 进 `build-binaries.yml` 的发布链）。
-- **"monorepo 内没有任何消费者"仍然成立**：v1.2.0 时 repo 内依赖 `pi-env` 的仍只有它自己。它依旧是"官方库包"这一形态最干净的样——比 `mcp`/`codemode` 更纯，因为连消费它的内置扩展都没有。
-- 二分法判据**不受影响**：这仍是"仅有普通 `package.json` 不足以成为 pi package"的反证。

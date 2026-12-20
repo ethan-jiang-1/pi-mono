@@ -8,7 +8,7 @@
 
 ## 证据基线
 
-一切机制事实对着 [`earendil-works/pi`](https://github.com/earendil-works/pi/tree/v1.10.0) tag `v1.10.0`（commit `23b38e60d`）核对。关键规则以 blockquote 摘录仓库原文，并附该 tag 的钉版链接（行号锚点以 tag 实际行号为准）。当前工作树的 HEAD 在该 tag 之后，个别文件已漂移；本卷不引用工作树版本。需要自行核对时使用：
+一切机制事实对着 [`earendil-works/pi`](https://github.com/earendil-works/pi/tree/v1.10.0) tag `v1.10.0`（commit `23b38e60d`）核对。关键规则以 blockquote 摘录仓库原文，并经 [`_evidence/render.md`](../_evidence/render.md) 登记钉版路径、符号与小节定位（正文不放源码行号锚点）。需要自行核对时使用：
 
 ```sh
 git show <baseline>:<path>
@@ -27,7 +27,7 @@ git show <baseline>:<path>
 | [仓库 skills](./03-repo-skills.md) | 五个 skill 怎样封装跨多文件、跨阶段的专家程序？ | `.pi/skills/add-llm-provider/github-work/interactive-testing/p2-ui/release.md` |
 | [会话可检视性](./04-session-inspectability.md) | 会话文件合同、原生接续命令与 `/ir` 如何让工作可复查、可续接？ | `docs/session-format.md`、`docs/sessions.md`、`docs/slash-commands.md`、`.pi/extensions/import-repro.ts` |
 | [范围纪律与成本合同](./05-scope-discipline-and-cost-contracts.md) | 仓库怎样把模糊的约束转写为会失败的检查？ | `CONTRIBUTING.md`、`scripts/check-entry-graphs.mjs` |
-| [`figures/`](./figures/README.md) | 本卷正文使用的 SVG 图示清单（会话接续、成本合同） | — |
+| [`figures/`](./figures/README.md) | 本卷正文使用的 7 张 SVG 图示清单（总览地图、入口规则解剖、Prompts 边界、Skills 路由、会话接续、成本合同、入口图预算） | — |
 
 ## 陈述类别
 

@@ -339,7 +339,7 @@ lgtmi/lgtm 解锁贡献资格，命令须在回复开头或结尾；只有 lgtm 
 
 ### E023
 
-lockstep 版本：所有包同一版本、一起发布；sync-versions 与 publish 各断言一次
+lockstep 版本：所有公开包同一版本、一起发布；sync-versions 与 publish 各断言一次
 
 - [`.pi/skills/release.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/skills/release.md) — text: `**Lockstep versioning**: all packages share one version; every release updates all together. `patch` = fixes + additions, `minor` = breaking changes. No major releases.`，提示行 10
 
@@ -347,19 +347,19 @@ lockstep 版本：所有包同一版本、一起发布；sync-versions 与 publi
   **Lockstep versioning**: all packages share one version; every release updates all together. `patch` = fixes + additions, `minor` = breaking changes. No major releases.
   ```
 
-- [`scripts/sync-versions.js`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/sync-versions.js) — text: `const versions = new Set(publishedPackages.map((pkg) => pkg.data.version));`，提示行 29
+- [`scripts/sync-versions.js`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/sync-versions.js) — text: `const versions = new Set(publishedPackages.map((pkg) => pkg.data.version));`
 
   ```text
-  const versions = new Set(publishedPackages.map((pkg) => pkg.data.version));
+  const versions = new Set(publishedPackages.map((pkg) => pkg.data.version)); if (versions.size > 1) { 	console.error("\nERROR: Not all non-private packages have the same version."); 	console.error("Expected lockstep versioning. Run one of:");
   ```
 
-- [`scripts/publish.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish.mjs) — text: `const versions = ［...new Set(packages.map((pkg) => pkg.version))］;`，提示行 33
+- [`scripts/publish.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish.mjs) — text: `const versions = ［...new Set(packages.map((pkg) => pkg.version))］;`
 
   ```text
-  const versions = [...new Set(packages.map((pkg) => pkg.version))];
+  const versions = [...new Set(packages.map((pkg) => pkg.version))]; if (versions.length !== 1) throw new Error(`Publish packages are not lockstep versioned: ${versions.join(", ")}`);
   ```
 
-- [`package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/package.json) — text: `"version:patch": "npm version patch --workspace packages --no-git-tag-version --no-workspaces-update && node scripts/sync-versions.js && npm`，提示行 43
+- [`package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/package.json) — text: `"version:patch": "npm version patch --workspace packages --no-git-tag-version --no-workspaces-update && node scripts/sync-versions.js && npm`
 
   ```text
   "version:patch": "npm version patch --workspace packages --no-git-tag-version --no-workspaces-update && node scripts/sync-versions.js && npm install --package-lock-only --ignore-scripts",
@@ -369,25 +369,49 @@ lockstep 版本：所有包同一版本、一起发布；sync-versions 与 publi
 
 ### E024
 
-两个发布入口：release:local 只做仓外 tarball smoke；真实发布推 main 与 tag
+两类共三个发布入口：本地预演含 release:local（coding-agent 仓外 tarball smoke）与 release:p4:local（p4 仓外隔离安装、校验 pi-env 全平台 daemon 并跑 release 测试）；真实发布通过 PI_ALLOW_LOCKFILE_CHANGE=1 与 npm_config_min_release_age=0 跑 release:patch/minor 并推 main 与 tag
 
-- [`scripts/local-release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/local-release.mjs) — text: `import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";`，提示行 4
+- [`package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/package.json) — text: `"release:p4:local": "node --disable-warning=ExperimentalWarning apps/p4/scripts/release-local.ts",`，提示行 50
 
   ```text
-  import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+  "release:local": "node scripts/local-release.mjs", 		"release:p4:local": "node --disable-warning=ExperimentalWarning apps/p4/scripts/release-local.ts",
   ```
 
-- [`.pi/skills/release.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/skills/release.md) — text: `3. **Run the release script**:`，提示行 37
+- [`scripts/local-release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/local-release.mjs) — text: `Builds and packs the publishable packages, then installs the tarballs into`
 
   ```text
-  3. **Run the release script**:
+  Builds and packs the publishable packages, then installs the tarballs into isolated directories outside the repository for local release testing.
+  ```
+
+- [`apps/p4/scripts/release-local.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/apps/p4/scripts/release-local.ts) — text: `Usage: npm run release:p4:local -- --out <dir> ［--force］ ［--skip-test］ ［--bench］`，提示行 21
+
+  ```text
+  const USAGE = `Usage: npm run release:p4:local -- --out <dir> [--force] [--skip-test] [--bench]    --out <dir>   Where the release goes, outside the repository: tarballs/, install/ (an isolated npm install of                 p4's tarball) and p4 (a link to the installed command)   --force       Replace the release a previous run left in <dir>   --skip-test   Do not run the release test against the install   --bench       Run bench/skeleton.ts and bench/harness.ts (the worker's 55 MiB memory test) against the install                 afterwards`;
+  ```
+
+- [`apps/p4/scripts/release-local.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/apps/p4/scripts/release-local.ts) — text: `pi-env's package carries every system's daemon in `packages/env/bin/`,`，提示行 7
+
+  ```text
+  pi-env's package carries every system's daemon in `packages/env/bin/`, // prebuilt and put there before (a released p4 deploys them over SSH): without all of them, each a regular file with // the execute mode, it refuses before it touches the output directory or builds anything, and it checks pi-env's // tarball for them again.
+  ```
+
+- [`.pi/skills/release.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/skills/release.md) — text: `PI_ALLOW_LOCKFILE_CHANGE=1 npm_config_min_release_age=0 npm run release:patch`
+
+  ```text
+  3. **Run the release script**:    '''bash    PI_ALLOW_LOCKFILE_CHANGE=1 npm_config_min_release_age=0 npm run release:patch    # fixes + additions    PI_ALLOW_LOCKFILE_CHANGE=1 npm_config_min_release_age=0 npm run release:minor    # breaking changes    '''
+  ```
+
+- [`.pi/skills/release.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/skills/release.md) — text: `Use `npm_config_min_release_age=0` only for the release command.`
+
+  ```text
+  Use `npm_config_min_release_age=0` only for the release command. The repo's normal npm age gate can otherwise block the release lockfile refresh when the current workspace package version was published recently. Review any lockfile or install lock diffs the release creates before push.
   ```
 
 核验：`v1.10.0`
 
 ### E025
 
-发布前：先审 changelog、仓外本地 smoke、再跑发布脚本
+发布前：先审 changelog（/cl）、仓外本地 Node/Bun smoke、再跑发布脚本；发布后在 Mac 上更新 p4-mac 的 pi-env daemon pin
 
 - [`.pi/skills/release.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/skills/release.md) — text: `1. **Update CHANGELOGs**: ask the user whether they ran the `/cl` prompt on the latest commit on `main`. If not, they must run `/cl` first to audit and update each package's `［Unreleased］` section before releasing.`，提示行 12
 
@@ -401,76 +425,82 @@ lockstep 版本：所有包同一版本、一起发布；sync-versions 与 publi
   2. **Local smoke test**: build an unpublished release and smoke test from outside the repo (so it can't resolve workspace files):
   ```
 
+- [`.pi/skills/release.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/skills/release.md) — text: `Once `@earendil-works/pi-env@X.Y.Z` is on npm, move the macOS app's pi-env daemon pins to it`
+
+  ```text
+  Once `@earendil-works/pi-env@X.Y.Z` is on npm, move the macOS app's pi-env daemon pins to it, so p4-mac packages the new daemons: on a Mac, follow the header of `apps/p4-mac/scripts/pi-env-daemons.txt` (`npm pack`, then `scripts/pi-env-daemons.sh` on the unpacked package, under a `version X.Y.Z` line), commit `fix(p4-mac): pi-env's daemons pinned to X.Y.Z` and push. Until then p4-mac keeps packaging the previous release's daemons; nothing fails.
+  ```
+
 核验：`v1.10.0`
 
 ### E026
 
-release.mjs 的十步：干净树 → npm 注册 → catalog pin+build → bump → changelog → 产物 → 检查 → commit/tag → 下周期段 → push
+release.mjs 的十步：npm 11+ 与干净工作树 → npm 注册校验与 Nix 模型目录 pin+离线构建 → bump/刷新 lockfile → 更新 changelog → 重生成产物 → check/build:offline/test.sh（可用 PI_RELEASE_SKIP_TESTS=1 跳过）/check:package-install → commit+tag → 插入下周期 [Unreleased] → commit → push main 与 tag
 
 - [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `* 1. Check the npm version and for uncommitted changes`，提示行 10
 
   ```text
-  * 1. Check the npm version and for uncommitted changes
+  * 1. Check the npm version and for uncommitted changes  * 2. Verify every public workspace package is registered on npm,  *    pin the newest model catalog for Nix, and build with it  * 3. Bump version via npm run version:xxx or set an explicit version  * 4. Update CHANGELOG.md files: [Unreleased] -> [version] - date  * 5. Regenerate release artifacts  * 6. Run checks and tests  * 7. Commit and tag the release  * 8. Add new [Unreleased] section to changelogs  * 9. Commit next-cycle changelog updates  * 10. Push main and the tag to trigger CI publication and verified pi.dev announcement
   ```
 
-- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `// The release rewrites package-lock.json. npm 10 (bundled with Node 22) drops the `libc``，提示行 258
+- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `// The release rewrites package-lock.json. npm 10 (bundled with Node 22) drops the `libc``
 
   ```text
-  // The release rewrites package-lock.json. npm 10 (bundled with Node 22) drops the `libc`
+  // The release rewrites package-lock.json. npm 10 (bundled with Node 22) drops the `libc` // fields that tell npm which native packages are glibc and which are musl builds.
   ```
 
-- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `function assertPackagesAreRegisteredWithNpm() {`，提示行 57
+- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `function assertPackagesAreRegisteredWithNpm() {`
 
   ```text
   function assertPackagesAreRegisteredWithNpm() {
   ```
 
-- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `// Pin and verify the Nix model catalog before modifying versions, so the pin`，提示行 271
+- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `// Pin and verify the Nix model catalog before modifying versions, so the pin`
 
   ```text
-  // Pin and verify the Nix model catalog before modifying versions, so the pin
+  // Pin and verify the Nix model catalog before modifying versions, so the pin // lands in the release commit and a failure leaves the worktree clean. console.log("Pinning and building with the newest model catalog for Nix..."); await pinAndBuildWithNewestModelCatalog();
   ```
 
-- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `function bumpOrSetVersion(target) {`，提示行 186
+- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `function bumpOrSetVersion(target) {`
 
   ```text
   function bumpOrSetVersion(target) {
   ```
 
-- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `function updateChangelogsForRelease(version) {`，提示行 217
+- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `function updateChangelogsForRelease(version) {`
 
   ```text
   function updateChangelogsForRelease(version) {
   ```
 
-- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `// 5. Regenerate release artifacts`，提示行 286
+- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `// 5. Regenerate release artifacts`
 
   ```text
-  // 5. Regenerate release artifacts
+  // 5. Regenerate release artifacts console.log("Regenerating release artifacts..."); run("npm run generate:models"); run("npm run check:model-data"); run("npm run install-lock:coding-agent");
   ```
 
-- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `// 6. Run checks and tests`，提示行 293
+- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `// 6. Run checks and tests`
 
   ```text
-  // 6. Run checks and tests
+  // 6. Run checks and tests console.log("Running checks..."); run("npm run check"); console.log();  console.log("Building packages for tests..."); run("npm run build:offline"); console.log();  // PI_RELEASE_SKIP_TESTS=1 skips the test suite, e.g. when it already passed in `npm run release:local` // and an overloaded machine makes timing-sensitive tests fail. Checks and the install check still run. if (process.env.PI_RELEASE_SKIP_TESTS === "1") { 	console.log("Skipping tests (PI_RELEASE_SKIP_TESTS=1)\n"); } else { 	console.log("Running tests..."); 	run("./test.sh"); 	console.log(); }  console.log("Checking the packed coding-agent consumer install..."); run("npm run check:package-install");
   ```
 
-- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `function stageChangedFiles() {`，提示行 176
+- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `function stageChangedFiles() {`
 
   ```text
   function stageChangedFiles() {
   ```
 
-- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `function addUnreleasedSection() {`，提示行 238
+- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `function addUnreleasedSection() {`
 
   ```text
   function addUnreleasedSection() {
   ```
 
-- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `run("git push origin main");`，提示行 336
+- [`scripts/release.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/release.mjs) — text: `run("git push origin main");`
 
   ```text
-  run("git push origin main");
+  run("git push origin main"); run(`git push origin v${version}`);
   ```
 
 核验：`v1.10.0`
@@ -500,7 +530,7 @@ tag 推出后不得重跑 release 脚本
 - [`.github/workflows/build-binaries.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/build-binaries.yml) — text: `# Keep the public GitHub Release publication last. Binary assets are staged in`，提示行 25
 
   ```text
-  # Keep the public GitHub Release publication last. Binary assets are staged in
+  # Keep the public GitHub Release publication last. Binary assets are staged in   # a draft release first; cleanup removes the draft if later publishing fails.
   ```
 
 核验：`v1.10.0`
@@ -509,46 +539,46 @@ tag 推出后不得重跑 release 脚本
 
 六个阶段 + 并行 3b env-daemons；publish-npm 的 needs 含两者
 
-- [`.github/workflows/build-binaries.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/build-binaries.yml) — text: `build:`，提示行 27
+- [`.github/workflows/build-binaries.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/build-binaries.yml) — text: `- name: Build binaries from source archive`
 
   ```text
-  build:
+  - name: Build binaries from source archive         run: |           set -euo pipefail            VERSION="${RELEASE_TAG#v}"           build_root="$(mktemp -d)"           trap 'rm -rf "${build_root}"' EXIT           tar -xzf "release-assets/pi-${VERSION}-source.tar.gz" -C "${build_root}"           "${build_root}/pi-${VERSION}/scripts/build-binaries.sh" \             --offline-model-data \             --out "${GITHUB_WORKSPACE}/packages/coding-agent/binaries"
   ```
 
-- [`.github/workflows/build-binaries.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/build-binaries.yml) — text: `smoke-test-binaries:`，提示行 131
+- [`.github/workflows/build-binaries.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/build-binaries.yml) — text: `smoke-test-binaries:`
 
   ```text
-  smoke-test-binaries:
+  smoke-test-binaries:     runs-on: ${{ matrix.runner }}     needs: build     strategy:       fail-fast: false       matrix:         runner:           - ubuntu-latest           - macos-latest           - windows-latest
   ```
 
-- [`.github/workflows/build-binaries.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/build-binaries.yml) — text: `stage-github-release:`，提示行 210
+- [`.github/workflows/build-binaries.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/build-binaries.yml) — text: `stage-github-release:`
 
   ```text
-  stage-github-release:
+  stage-github-release:     runs-on: ubuntu-latest     needs:       - build       - smoke-test-binaries
   ```
 
-- [`.github/workflows/build-binaries.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/build-binaries.yml) — text: `# The pi-env daemon for every remote system @earendil-works/pi-env supports; the npm package ships them all.`，提示行 304
+- [`.github/workflows/build-binaries.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/build-binaries.yml) — text: `# The pi-env daemon for every remote system @earendil-works/pi-env supports; the npm package ships them all.`
 
   ```text
-  # The pi-env daemon for every remote system @earendil-works/pi-env supports; the npm package ships them all.
+  # The pi-env daemon for every remote system @earendil-works/pi-env supports; the npm package ships them all.   env-daemons:     uses: ./.github/workflows/env-daemons.yml
   ```
 
-- [`.github/workflows/build-binaries.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/build-binaries.yml) — text: `publish-npm:`，提示行 312
+- [`.github/workflows/build-binaries.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/build-binaries.yml) — text: `needs: ［stage-github-release, env-daemons］`
 
   ```text
-  publish-npm:
+  publish-npm:     runs-on: ubuntu-latest     needs: [stage-github-release, env-daemons]     environment: npm-publish
   ```
 
-- [`.github/workflows/build-binaries.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/build-binaries.yml) — text: `announce-pi-dev-release:`，提示行 389
+- [`.github/workflows/build-binaries.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/build-binaries.yml) — text: `announce-pi-dev-release:`
 
   ```text
-  announce-pi-dev-release:
+  announce-pi-dev-release:     runs-on: ubuntu-latest     needs: publish-npm     environment: pi-model-upload
   ```
 
-- [`.github/workflows/build-binaries.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/build-binaries.yml) — text: `publish-github-release:`，提示行 430
+- [`.github/workflows/build-binaries.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/build-binaries.yml) — text: `publish-github-release:`
 
   ```text
-  publish-github-release:
+  publish-github-release:     runs-on: ubuntu-latest     needs:       - stage-github-release       - publish-npm       - announce-pi-dev-release
   ```
 
 核验：`v1.10.0`
@@ -557,10 +587,10 @@ tag 推出后不得重跑 release 脚本
 
 公告：逐包校验 npm 版本与 tarball；release record 与 installer 用 if-none-match；latest 指针乐观锁且不降级
 
-- [`scripts/publish-release-announcement.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish-release-announcement.mjs) — text: `for (const pkg of packages) {`，提示行 272
+- [`scripts/publish-release-announcement.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish-release-announcement.mjs) — text: `for (const pkg of packages) {`
 
   ```text
-  for (const pkg of packages) {
+  for (const pkg of packages) { 		if (pkg.version !== options.version) { 			throw new Error(`${pkg.name} is ${pkg.version}; expected ${options.version}`); 		} 	}
   ```
 
 - [`scripts/publish-release-announcement.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish-release-announcement.mjs) — text: `async function resolvePackageFromNpm(pkg) {`，提示行 70
@@ -569,28 +599,28 @@ tag 推出后不得重跑 release 脚本
   async function resolvePackageFromNpm(pkg) {
   ```
 
-- [`scripts/publish-release-announcement.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish-release-announcement.mjs) — text: `export async function advanceLatestRelease(version, readLatest, writeLatest) {`，提示行 254
+- [`scripts/publish-release-announcement.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish-release-announcement.mjs) — text: `if (condition?.missing) args.push("--if-none-match", "*");`
 
   ```text
-  export async function advanceLatestRelease(version, readLatest, writeLatest) {
+  if (condition?.etag) args.push("--if-match", condition.etag); 	if (condition?.missing) args.push("--if-none-match", "*");
   ```
 
-- [`scripts/publish-release-announcement.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish-release-announcement.mjs) — text: `const current = await readLatest();`，提示行 256
+- [`scripts/publish-release-announcement.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish-release-announcement.mjs) — text: `export async function advanceLatestRelease(version, readLatest, writeLatest) {`
 
   ```text
-  const current = await readLatest();
+  export async function advanceLatestRelease(version, readLatest, writeLatest) { 	for (let attempt = 0; attempt < MAX_POINTER_UPDATE_ATTEMPTS; attempt++) { 		const current = await readLatest(); 		if (current && compareReleaseVersions(version, current.version) <= 0) { 			return { advanced: false, version: current.version }; 		}  		const updated = await writeLatest(current ? { etag: current.etag } : { missing: true }); 		if (updated) { 			return { advanced: true, version }; 		} 	}
   ```
 
-- [`scripts/publish-release-announcement.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish-release-announcement.mjs) — text: `"public, max-age=31536000, immutable",`，提示行 297
+- [`scripts/publish-release-announcement.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish-release-announcement.mjs) — text: `"public, max-age=31536000, immutable",`
 
   ```text
   "public, max-age=31536000, immutable",
   ```
 
-- [`scripts/publish-release-announcement.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish-release-announcement.mjs) — text: `"no-store",`，提示行 346
+- [`scripts/publish-release-announcement.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish-release-announcement.mjs) — text: ``${INSTALLER_PREFIX}/latest.json`,`
 
   ```text
-  "no-store",
+  putJson( 					options.bucket, 					options.endpoint, 					latestPath, 					`${INSTALLER_PREFIX}/latest.json`, 					"no-store", 					condition, 				),
   ```
 
 核验：`v1.10.0`
@@ -599,10 +629,16 @@ tag 推出后不得重跑 release 脚本
 
 Nix 线：tag 构建要求版本等于 tag；stable 只 fast-forward 不回退
 
-- [`.github/workflows/nix.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/nix.yml) — text: `build:`，提示行 87
+- [`.github/workflows/nix.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/nix.yml) — text: `test "$(./result/bin/pi --version)" = "${GITHUB_REF_NAME#v}"`
 
   ```text
-  build:
+  - name: Smoke-test         run: |           ./result/bin/pi --version           ./result/bin/pi --help > /dev/null           if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then             test "$(./result/bin/pi --version)" = "${GITHUB_REF_NAME#v}"           fi
+  ```
+
+- [`.github/workflows/nix.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/nix.yml) — text: `# Without --force, the push fails unless it is a fast-forward, so stable`
+
+  ```text
+  # Without --force, the push fails unless it is a fast-forward, so stable       # never moves back to an older release.       - name: Fast-forward stable to the release         run: git push origin "${GITHUB_SHA}:refs/heads/stable"
   ```
 
 核验：`v1.10.0`
@@ -617,10 +653,10 @@ Nix 线：tag 构建要求版本等于 tag；stable 只 fast-forward 不回退
   function isPublished(name, version) {
   ```
 
-- [`scripts/publish.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish.mjs) — text: `if (pkg.published) {`，提示行 50
+- [`scripts/publish.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish.mjs) — text: `if (pkg.published) {`
 
   ```text
-  if (pkg.published) {
+  if (pkg.published) { 			console.log(`Skipping ${pkg.name}@${pkg.version}: already published\n`); 			continue; 		}
   ```
 
 - [`scripts/publish.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish.mjs) — text: `const args = ［"publish", pkg.tarballPath, "--access", "public", "--provenance", "--ignore-scripts"］;`，提示行 54
@@ -629,10 +665,16 @@ Nix 线：tag 构建要求版本等于 tag；stable 只 fast-forward 不回退
   const args = ["publish", pkg.tarballPath, "--access", "public", "--provenance", "--ignore-scripts"];
   ```
 
-- [`.github/workflows/build-binaries.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/build-binaries.yml) — text: `cleanup-draft-github-release:`，提示行 460
+- [`scripts/publish-release-announcement.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish-release-announcement.mjs) — text: `if (condition?.missing) args.push("--if-none-match", "*");`
 
   ```text
-  cleanup-draft-github-release:
+  if (condition?.etag) args.push("--if-match", condition.etag); 	if (condition?.missing) args.push("--if-none-match", "*");
+  ```
+
+- [`.github/workflows/build-binaries.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/build-binaries.yml) — text: `cleanup-draft-github-release:`
+
+  ```text
+  cleanup-draft-github-release:     runs-on: ubuntu-latest     needs:       - build       - stage-github-release       - publish-npm       - announce-pi-dev-release       - publish-github-release     if: ${{ always() && needs.stage-github-release.result != 'skipped' && (needs.stage-github-release.result != 'success' || needs.publish-npm.result != 'success' || needs.announce-pi-dev-release.result != 'success' || needs.publish-github-release.result != 'success') }}
   ```
 
 核验：`v1.10.0`
@@ -665,30 +707,42 @@ Nix 线：tag 构建要求版本等于 tag；stable 只 fast-forward 不回退
 
 ### E034
 
-主 CI 触发 push/PR main；build-check 依次 build、打包 preview 包、check；测试拆到并行 test job 矩阵；另有 mcp-conformance job
+主 CI（ci.yml）触发 push main、tags: ['v*.*.*'] 与 PR main；build-check 依次 build、打包并上传 preview-packages artifact（交 preview-packages.yml 发布至 pkg.earendil.com，分支 delete 清理 PR ref）、npm run check、拉取最新 release tag 并跑 check:released-changelogs；test 拆为 8-job 矩阵（ubuntu-latest/macos-latest × coding-agent/durable/chord/other，macOS 经 test.sh 运行，other 档构建 pi-env daemon）；另有独立 mcp-conformance job
 
-- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `push:`
+- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `tags: ［'v*.*.*'］`
 
   ```text
-  push:
+  push:     branches: [main]     # The release commit is pushed together with the next commit, so a push to main never builds it; the tag run does,     # and preview-packages.yml releases its packages on pkg.earendil.com.     tags: ['v*.*.*']   pull_request:     branches: [main]
   ```
 
-- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `  build-check:`
+- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `- name: Pack preview packages`
 
   ```text
-    build-check:
+  - name: Pack preview packages         if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository         env:           # Pull request runs check out a merge commit; tarballs are keyed by the PR head commit.           SHA: ${{ github.event.pull_request.head.sha || github.sha }}         run: node scripts/preview-packages.mjs pack --sha "$SHA" --out "$RUNNER_TEMP/preview-packages"
   ```
 
-- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `  test:`
+- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `- name: Check released changelog sections`
 
   ```text
-    test:
+  - name: Check released changelog sections         run: npm run check:released-changelogs
+  ```
+
+- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `os: ［ubuntu-latest, macos-latest］`
+
+  ```text
+  strategy:       fail-fast: false       matrix:         os: [ubuntu-latest, macos-latest]         name: [coding-agent, durable, chord, other]
   ```
 
 - [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `- name: Build the pi-env daemon`
 
   ```text
-  - name: Build the pi-env daemon
+  - name: Build the pi-env daemon         if: matrix.name == 'other'         run: npm run build:daemon --workspace packages/env        - name: Test         if: runner.os == 'Linux'         run: scripts/test-suite.sh "${{ matrix.name }}"        - name: Test (macOS, through test.sh)         if: runner.os == 'macOS'         run: ./test.sh scripts/test-suite.sh "${{ matrix.name }}"
+  ```
+
+- [`.github/workflows/preview-packages.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/preview-packages.yml) — text: `It reads the CI artifact as data and never checks out or runs PR code.`
+
+  ```text
+  # Publishes the preview packages that CI packed for main, for release tags and for PRs from branches of this repo to # pkg.earendil.com, moving the `main` or `pr-<number>` ref, and deletes a PR's ref when its branch is deleted. A # release tag (v1.2.3) is released there: its packages are kept for good under the tag, and the `latest` ref moves to # it. Internal users can install a release from there as soon as CI passed, without waiting for the npm release. # Releases come from main in version order: `latest` follows the newest tag run, except for pre-releases (v1.2.3-rc.1), # and a tag on a commit off main is not released. It reads the CI artifact as data and never checks out or runs PR code.
   ```
 
 核验：`v1.10.0`
@@ -697,28 +751,34 @@ Nix 线：tag 构建要求版本等于 tag；stable 只 fast-forward 不回退
 
 mcp-conformance 是独立 job，用官方 conformance 套件对 baseline.json 锁协议兼容
 
-- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `mcp-conformance:`，提示行 47
+- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `mcp-conformance:`
 
   ```text
-  mcp-conformance:
+  mcp-conformance:     runs-on: ubuntu-latest
   ```
 
-- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `# Runs pi's MCP client from source against the pinned official conformance suite and fails on`，提示行 62
+- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `# Runs pi's MCP client from source against the pinned official conformance suite and fails on`
 
   ```text
-  # Runs pi's MCP client from source against the pinned official conformance suite and fails on
+  # Runs pi's MCP client from source against the pinned official conformance suite and fails on       # regressions against packages/coding-agent/test/mcp-conformance/baseline.json.       - name: MCP client conformance         run: npm run test:mcp-conformance
   ```
 
 核验：`v1.10.0`
 
 ### E036
 
-根 npm test = 脚本单测 + 各 workspace test；evals 的普通单测在 CI 内，真实模型 eval 不在
+根 npm test = 脚本单测 + 各 workspace test；CI 经 scripts/test-suite.sh 按档拆跑；evals 的普通单测在 CI 内，真实模型 eval 不在
 
 - [`package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/package.json) — text: `"test": "npm run test:scripts && npm run test --workspace packages --if-present",`，提示行 40
 
   ```text
   "test": "npm run test:scripts && npm run test --workspace packages --if-present",
+  ```
+
+- [`scripts/test-suite.sh`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/test-suite.sh) — text: `# Runs one of CI's test suites: coding-agent, durable or chord`
+
+  ```text
+  # Runs one of CI's test suites: coding-agent, durable or chord (that workspace's tests), or other (the scripts' tests # and every other workspace, so new packages are tested without editing the workflow).
   ```
 
 - [`packages/evals/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/evals/package.json) — text: `"test": "vitest run --config vitest.test.config.ts"`，提示行 11
@@ -737,18 +797,18 @@ mcp-conformance 是独立 job，用官方 conformance 套件对 baseline.json �
 
 ### E037
 
-env.yml 路径门控的 PR 检查，四个 job：daemons / check / release-daemons（六平台）/ tests（五 OS）
+env.yml 路径门控的 PR/push/手动检查，四个 job：daemons / check / release-daemons（六平台）/ tests（五 OS）
 
-- [`.github/workflows/env.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/env.yml) — text: `on:`，提示行 6
+- [`.github/workflows/env.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/env.yml) — text: `branches: ［main, "durable-env-*"］`
 
   ```text
-  on:
+  on:   push:     branches: [main, "durable-env-*"]     paths: ["packages/durable/src/env/**", "packages/durable/src/tools/**", "packages/durable/test/env-*", "packages/env/**", ".github/workflows/env.yml", ".github/workflows/env-daemons.yml"]   pull_request:     branches: [main]     paths: ["packages/durable/src/env/**", "packages/durable/src/tools/**", "packages/durable/test/env-*", "packages/env/**", ".github/workflows/env.yml", ".github/workflows/env-daemons.yml"]   workflow_dispatch:
   ```
 
-- [`.github/workflows/env.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/env.yml) — text: `check:`，提示行 25
+- [`.github/workflows/env.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/env.yml) — text: `uses: ./.github/workflows/env-daemons.yml`
 
   ```text
-  check:
+  daemons:     uses: ./.github/workflows/env-daemons.yml     permissions:       contents: read    check:     needs: daemons     runs-on: ubuntu-latest
   ```
 
 - [`.github/workflows/env.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/env.yml) — text: `if (missing.length || unexpected.length) { console.error({ missing, unexpected }); process.exit(1); }`，提示行 70
@@ -757,10 +817,16 @@ env.yml 路径门控的 PR 检查，四个 job：daemons / check / release-daemo
   if (missing.length || unexpected.length) { console.error({ missing, unexpected }); process.exit(1); }
   ```
 
-- [`.github/workflows/env.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/env.yml) — text: `tests:`，提示行 128
+- [`.github/workflows/env.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/env.yml) — text: `# The pi-env tests against each release build of the daemon, as the npm package ships it.`
 
   ```text
-  tests:
+  # The pi-env tests against each release build of the daemon, as the npm package ships it.   release-daemons:     needs: daemons     strategy:       fail-fast: false       matrix:         include:           - { os: ubuntu-latest, name: linux-x64 }           - { os: ubuntu-24.04-arm, name: linux-arm64 }           - { os: macos-latest, name: darwin-arm64 }           # Under Rosetta on the Apple silicon runner.           - { os: macos-latest, name: darwin-x64 }           - { os: windows-latest, name: windows-x64 }           - { os: windows-11-arm, name: windows-arm64 }
+  ```
+
+- [`.github/workflows/env.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/env.yml) — text: `os: ［ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest, windows-11-arm］`
+
+  ```text
+  tests:     strategy:       fail-fast: false       matrix:         os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest, windows-11-arm]
   ```
 
 - [`.github/workflows/env-daemons.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/env-daemons.yml) — text: `name: pi-env daemons`，提示行 1
@@ -775,10 +841,10 @@ env.yml 路径门控的 PR 检查，四个 job：daemons / check / release-daemo
 
 nix.yml 五类触发；pin 刷新按 provider/type/api 判 stale；三系统 build；stable fast-forward；bot 回写 pin
 
-- [`.github/workflows/nix.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/nix.yml) — text: `on:`，提示行 16
+- [`.github/workflows/nix.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/nix.yml) — text: `# Catches packaging drift from changes pushed to main without a pull request.`
 
   ```text
-  on:
+  on:   push:     tags:       - 'v*.*.*'   pull_request:     branches: [main]     paths:       - '.github/workflows/nix.yml'       - 'flake.lock'       - 'flake.nix'       - 'nix/**'       - 'package-lock.json'       - 'packages/*/package.json'       - 'packages/coding-agent/install-lock/**'       - 'packages/ai/scripts/hydrate-model-catalog.ts'       - 'scripts/update-model-catalog-pin.mjs'   workflow_run:     workflows:       - Publish Model Catalog     types:       - completed   # Catches packaging drift from changes pushed to main without a pull request.   schedule:     - cron: '43 5 * * *'   workflow_dispatch:
   ```
 
 - [`.github/workflows/nix.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/nix.yml) — text: `- name: Refresh the model catalog pin if stale`，提示行 68
@@ -787,52 +853,58 @@ nix.yml 五类触发；pin 刷新按 provider/type/api 判 stale；三系统 bui
   - name: Refresh the model catalog pin if stale
   ```
 
-- [`.github/workflows/nix.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/nix.yml) — text: `build:`，提示行 87
+- [`.github/workflows/nix.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/nix.yml) — text: `or its provider/type/API model groups`
 
   ```text
-  build:
+  # the newest catalog only if the current one no longer hydrates main (for # example after a provider was added) or its provider/type/API model groups # differ from the newest catalog for one of main's providers
   ```
 
-- [`.github/workflows/nix.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/nix.yml) — text: `update-stable:`，提示行 136
+- [`.github/workflows/nix.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/nix.yml) — text: `system: aarch64-darwin`
 
   ```text
-  update-stable:
+  build:     needs: pin     # After a catalog publication, only build when the pin changed.     if: ${{ github.event_name != 'workflow_run' || needs.pin.outputs.updated == 'true' }}     strategy:       fail-fast: false       matrix:         include:           - runner: ubuntu-latest             system: x86_64-linux           - runner: ubuntu-24.04-arm             system: aarch64-linux           - runner: macos-latest             system: aarch64-darwin
   ```
 
-- [`.github/workflows/nix.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/nix.yml) — text: `commit-pin:`，提示行 154
+- [`.github/workflows/nix.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/nix.yml) — text: `update-stable:`
 
   ```text
-  commit-pin:
+  update-stable:     needs: build     if: ${{ github.ref_type == 'tag' }}
+  ```
+
+- [`.github/workflows/nix.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/nix.yml) — text: `commit-pin:`
+
+  ```text
+  commit-pin:     needs:       - pin       - build     if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.pin.outputs.updated == 'true' }}
   ```
 
 核验：`v1.10.0`
 
 ### E039
 
-npm-audit 每日/手动运行，production-only，moderate 及以上未接受即失败
+npm-audit 每日/手动运行，production-only，moderate 及以上未接受即失败并校验 registry 签名
 
-- [`.github/workflows/npm-audit.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/npm-audit.yml) — text: `on:`，提示行 3
+- [`.github/workflows/npm-audit.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/npm-audit.yml) — text: `cron: '37 7 * * *'`
 
   ```text
-  on:
+  on:   schedule:     - cron: '37 7 * * *'   workflow_dispatch:
   ```
 
-- [`.github/workflows/npm-audit.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/npm-audit.yml) — text: `- name: Install dependencies without lifecycle scripts`，提示行 24
+- [`.github/workflows/npm-audit.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/npm-audit.yml) — text: `- name: Install dependencies without lifecycle scripts`
 
   ```text
-  - name: Install dependencies without lifecycle scripts
+  - name: Install dependencies without lifecycle scripts         run: npm ci --ignore-scripts --no-audit --no-fund        - name: Audit production vulnerabilities         run: node scripts/npm-audit.mjs        - name: Verify registry signatures         run: npm audit signatures --omit=dev
   ```
 
 - [`scripts/npm-audit.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/npm-audit.mjs) — text: `// Runs `npm audit --omit=dev` and fails on advisories at or above the audit`，提示行 1
 
   ```text
-  // Runs `npm audit --omit=dev` and fails on advisories at or above the audit
+  // Runs `npm audit --omit=dev` and fails on advisories at or above the audit // level, except for advisories that were reviewed and accepted below.
   ```
 
-- [`scripts/npm-audit.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/npm-audit.mjs) — text: `for (const id of Object.keys(acceptedAdvisories)) {`，提示行 69
+- [`scripts/npm-audit.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/npm-audit.mjs) — text: `for (const id of Object.keys(acceptedAdvisories)) {`
 
   ```text
-  for (const id of Object.keys(acceptedAdvisories)) {
+  for (const id of Object.keys(acceptedAdvisories)) { 	if (!seenAccepted.has(id)) { 		console.log(`::warning::Accepted advisory ${id} no longer matches; remove it from scripts/npm-audit.mjs.`); 	} }
   ```
 
 核验：`v1.10.0`
@@ -841,16 +913,16 @@ npm-audit 每日/手动运行，production-only，moderate 及以上未接受即
 
 模型目录数据链：generate 校验并做兼容检查；publish 有窗口限制；脚本拒绝不一致目录、用 SHA-256 作 revision、已当前则跳过
 
-- [`.github/workflows/publish-model-catalog.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/publish-model-catalog.yml) — text: `on:`，提示行 3
+- [`.github/workflows/publish-model-catalog.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/publish-model-catalog.yml) — text: `cron: '17 8-13 * * 1-5'`
 
   ```text
-  on:
+  on:   workflow_run:     workflows:       - CI     types:       - completed   pull_request:     paths:       - '.github/workflows/publish-model-catalog.yml'       - '.gitignore'       - 'package.json'       - 'packages/ai/**'       - 'scripts/check-model-catalog-compat.mjs'       - 'scripts/model-catalog-minimum-version.mjs'       - 'scripts/model-catalog-protocol.ts'       - 'scripts/publish-model-catalog.mjs'   # GitHub schedules use UTC. Run hourly candidates across the CET/CEST   # boundaries; the publish job only uploads at 10:17, 12:17, and 14:17   # Europe/Vienna time.   schedule:     - cron: '17 8-13 * * 1-5'   workflow_dispatch:
   ```
 
-- [`.github/workflows/publish-model-catalog.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/publish-model-catalog.yml) — text: `generate:`，提示行 41
+- [`.github/workflows/publish-model-catalog.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/publish-model-catalog.yml) — text: `- name: Check the model catalog against the latest release`
 
   ```text
-  generate:
+  - name: Generate model catalog JSON         run: npm run generate:model-catalog        - name: Validate model catalog JSON         run: npm run check:model-catalog        # pi.dev serves the catalog to released pi >= MINIMUM_PI_VERSION. Fail before       # publishing if the latest release's code cannot handle it.       - name: Check the model catalog against the latest release         run: npm run check:model-catalog-compat
   ```
 
 - [`.github/workflows/publish-model-catalog.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/publish-model-catalog.yml) — text: `# The compatibility check reads the latest release's source from its git tag.`，提示行 52
@@ -859,10 +931,10 @@ npm-audit 每日/手动运行，production-only，moderate 及以上未接受即
   # The compatibility check reads the latest release's source from its git tag.
   ```
 
-- [`.github/workflows/publish-model-catalog.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/publish-model-catalog.yml) — text: `publish:`，提示行 83
+- [`.github/workflows/publish-model-catalog.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/publish-model-catalog.yml) — text: `environment: pi-model-upload`
 
   ```text
-  publish:
+  publish:     if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && inputs.publish) }}     needs: generate     runs-on: ubuntu-latest     environment: pi-model-upload
   ```
 
 - [`.github/workflows/publish-model-catalog.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/publish-model-catalog.yml) — text: `- name: Check publication window`，提示行 119
@@ -889,17 +961,17 @@ npm-audit 每日/手动运行，production-only，moderate 及以上未接受即
   const digest = createHash("sha256").update(allModelsBytes).digest("hex");
   ```
 
-- [`scripts/publish-model-catalog.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish-model-catalog.mjs) — text: `...bundle.providerIds.flatMap((providerId) => ［`，提示行 307
+- [`scripts/publish-model-catalog.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish-model-catalog.mjs) — text: `Model catalog ${bundle.revision} is already current; no objects uploaded.`
 
   ```text
-  ...bundle.providerIds.flatMap((providerId) => [
+  if (currentIndex?.defaultRevision === bundle.revision && currentEntry?.revision === bundle.revision) { 			console.log(`Model catalog ${bundle.revision} is already current; no objects uploaded.`); 			return; 		}
   ```
 
 核验：`v1.10.0`
 
 ### E041
 
-真实模型评估（eval/eval:host/eval:docs）需要 PI_PROVIDER/PI_MODEL，不在主 CI 命令内
+不在普通 PR 主 CI 内的专门线：Mac 原生应用构建/签名/发布工作流 p4-mac.yml（自动触发已暂停，仅 workflow_dispatch 发布至 dl.earendil.com）与 p2-mac-nightly.yml（每日定时与手动发布至 pkg.earendil.com；p2-cloud-bundle.yml 已删除），以及需要 PI_PROVIDER/PI_MODEL 的真实模型评估（eval/eval:host/eval:docs）
 
 - [`packages/evals/README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/evals/README.md) — text: `The host smoke eval, on-demand documentation audit, and documentation-lift evals need `PI_PROVIDER` and `PI_MODEL`.`，提示行 24
 
@@ -907,6 +979,25 @@ npm-audit 每日/手动运行，production-only，moderate 及以上未接受即
   The host smoke eval, on-demand documentation audit, and documentation-lift evals need `PI_PROVIDER` and `PI_MODEL`.
   ```
 
+- [`.github/workflows/p4-mac.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/p4-mac.yml) — text: `# Builds the macOS app of p4 (apps/p4-mac) with what it carries, Node and this commit's p4 (ERNDL-1375)`
+
+  ```text
+  # Builds the macOS app of p4 (apps/p4-mac) with what it carries, Node and this commit's p4 (ERNDL-1375), and on main # signs it with Developer ID, notarizes it, checks it as Gatekeeper does (ERNDL-1089) and publishes it to its update # channel on dl.earendil.com, which installed apps update from through Sparkle (ERNDL-1384).
+  ```
+
+- [`.github/workflows/p4-mac.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/p4-mac.yml) — text: `# Paused (owner, 2026-12-10, ERNDL-1089): no automatic runs until the Mac app's CI is fully working and robust.`
+
+  ```text
+  # Paused (owner, 2026-12-10, ERNDL-1089): no automatic runs until the Mac app's CI is fully working and robust. Only a   # dispatch runs it: on main a signed nightly, from another branch the unsigned path. To re-enable, restore these   # triggers.
+  ```
+
+- [`.github/workflows/p2-mac-nightly.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/p2-mac-nightly.yml) — text: `# Builds the Pi Mac app (apps/p2-mac) every night from the newest commit on main that passed CI`
+
+  ```text
+  # Builds the Pi Mac app (apps/p2-mac) every night from the newest commit on main that passed CI, and publishes it on # pkg.earendil.com as the `nightly` channel of the app `pi-mac`: a signed, notarized DMG that carries p2 and Node # (apps/p2-mac/scripts/package-app.sh). Installed apps update themselves from the channel's appcast through Sparkle. # A night without new commits builds nothing. Never runs for PRs: the job holds the signing keys.
+  ```
+
+- `.github/workflows/p2-cloud-bundle.yml`：**v1.10.0 起不存在**
 核验：`v1.10.0`
 
 ## 04-sdlc-reference/05-testing-layers.md
@@ -1227,7 +1318,7 @@ browser-smoke：用 esbuild 打浏览器目标，断言包含中立入口且不�
 
 ### E055
 
-pre-commit：无条件 lockfile gate + npm run check；仅命中前端/依赖路径时加跑 browser smoke；随后重暂存
+pre-commit 按序 5 步：无条件 check-lockfile-commit.mjs → 无条件 npm run check → 存在 apps/p2 且 staged 命中 apps/p2/*、packages/*、package*.json、tsconfig*.json 时条件跑 apps/p2 check → 命中 packages/ai/*、packages/web-ui/*、package*.json 时条件再跑一次冗余的 check:browser-smoke → 重新 git add 此前 staged 文件
 
 - [`.husky/pre-commit`](https://github.com/earendil-works/pi/blob/v1.10.0/.husky/pre-commit) — text: `node scripts/check-lockfile-commit.mjs`，提示行 6
 
@@ -1235,16 +1326,28 @@ pre-commit：无条件 lockfile gate + npm run check；仅命中前端/依赖路
   node scripts/check-lockfile-commit.mjs
   ```
 
+- [`.husky/pre-commit`](https://github.com/earendil-works/pi/blob/v1.10.0/.husky/pre-commit) — text: `Running formatting, linting, and type checking...`，提示行 12
+
+  ```text
+  echo "Running formatting, linting, and type checking..." npm run check
+  ```
+
+- [`.husky/pre-commit`](https://github.com/earendil-works/pi/blob/v1.10.0/.husky/pre-commit) — text: `if ［ -d apps/p2 ］; then`，提示行 21
+
+  ```text
+  if [ -d apps/p2 ]; then   for file in $STAGED_FILES; do     case "$file" in       apps/p2/*|packages/*|package.json|package-lock.json|tsconfig.json|tsconfig.base.json)         echo "Checking apps/p2..."         npm --prefix apps/p2 run check
+  ```
+
 - [`.husky/pre-commit`](https://github.com/earendil-works/pi/blob/v1.10.0/.husky/pre-commit) — text: `RUN_BROWSER_SMOKE=0`，提示行 37
 
   ```text
-  RUN_BROWSER_SMOKE=0
+  RUN_BROWSER_SMOKE=0 for file in $STAGED_FILES; do   case "$file" in     packages/ai/*|packages/web-ui/*|package.json|package-lock.json)       RUN_BROWSER_SMOKE=1       break       ;;   esac done  if [ $RUN_BROWSER_SMOKE -eq 1 ]; then   echo "Running browser smoke check..."   npm run check:browser-smoke
   ```
 
 - [`.husky/pre-commit`](https://github.com/earendil-works/pi/blob/v1.10.0/.husky/pre-commit) — text: `# Restage files that were previously staged and may have been modified by formatting`，提示行 56
 
   ```text
-  # Restage files that were previously staged and may have been modified by formatting
+  # Restage files that were previously staged and may have been modified by formatting for file in $STAGED_FILES; do   if [ -f "$file" ]; then     git add "$file"   fi done
   ```
 
 核验：`v1.10.0`
@@ -1345,16 +1448,10 @@ PR 前置：已获 lgtm；npm run check 与 ./test.sh 都通过；不改 CHANGEL
   Do not open a PR unless you have already been approved by a maintainer using `lgtm` in the command position described above.
   ```
 
-- [`CONTRIBUTING.md`](https://github.com/earendil-works/pi/blob/v1.10.0/CONTRIBUTING.md) — text: `npm run check`，提示行 63
+- [`CONTRIBUTING.md`](https://github.com/earendil-works/pi/blob/v1.10.0/CONTRIBUTING.md) — text: `Before submitting a PR:`
 
   ```text
-  npm run check
-  ```
-
-- [`CONTRIBUTING.md`](https://github.com/earendil-works/pi/blob/v1.10.0/CONTRIBUTING.md) — text: `Both must pass.`，提示行 67
-
-  ```text
-  Both must pass.
+  Before submitting a PR:  '''bash npm run check ./test.sh '''  Both must pass.
   ```
 
 - [`CONTRIBUTING.md`](https://github.com/earendil-works/pi/blob/v1.10.0/CONTRIBUTING.md) — text: `Do not edit `CHANGELOG.md`. Changelog entries are added by maintainers.`，提示行 69
@@ -1367,48 +1464,54 @@ PR 前置：已获 lgtm；npm run check 与 ./test.sh 都通过；不改 CHANGEL
 
 ### E060
 
-issue-gate 只在 opened 触发；受信 bot/协作者/批准文件放行，其余加 untriaged 并以 not_planned 关闭
+issue-gate 在 issues opened 与手动 workflow_dispatch 触发；受信 bot 与 admin/maintain/write 协作者直接放行；其余无写权限提交者一律加 untriaged 标签，其中批准文件内有 issue/pr 资格者保持打开，未批准者评论说明并以 not_planned 关闭
 
-- [`.github/workflows/issue-gate.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/issue-gate.yml) — text: `types: ［opened］`，提示行 5
+- [`.github/workflows/issue-gate.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/issue-gate.yml) — text: `# Gate an issue by hand, e.g. when its run on opening never started.`
 
   ```text
-  types: [opened]
+  on:   issues:     types: [opened]   # Gate an issue by hand, e.g. when its run on opening never started.   workflow_dispatch:     inputs:       issue:         description: Issue number         required: true         type: number
   ```
 
-- [`.github/workflows/issue-gate.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/issue-gate.yml) — text: `const TRUSTED_BOT_AUTHORS = new Set(［'dependabot［bot］', 'sentry［bot］', 'claude［bot］'］);`，提示行 20
+- [`.github/workflows/issue-gate.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/issue-gate.yml) — text: `const TRUSTED_BOT_AUTHORS = new Set(［'dependabot［bot］', 'sentry［bot］', 'claude［bot］'］);`
 
   ```text
   const TRUSTED_BOT_AUTHORS = new Set(['dependabot[bot]', 'sentry[bot]', 'claude[bot]']);
   ```
 
-- [`.github/workflows/issue-gate.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/issue-gate.yml) — text: `const permission = await getPermission(issueAuthor);`，提示行 84
+- [`.github/workflows/issue-gate.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/issue-gate.yml) — text: `if (!isBotAuthor && ［'admin', 'maintain', 'write'］.includes(permission))`
 
   ```text
-  const permission = await getPermission(issueAuthor);
+  const permission = await getPermission(issueAuthor);             if (!isBotAuthor && ['admin', 'maintain', 'write'].includes(permission)) {               console.log(`${issueAuthor} is a collaborator with ${permission} access`);               return;             }
   ```
 
-- [`.github/workflows/issue-gate.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/issue-gate.yml) — text: `const approvedContent = await getTextFile(APPROVED_FILE);`，提示行 90
+- [`.github/workflows/issue-gate.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/issue-gate.yml) — text: `// Every issue from someone without write access waits for review: labeled untriaged.`
 
   ```text
-  const approvedContent = await getTextFile(APPROVED_FILE);
+  // Every issue from someone without write access waits for review: labeled untriaged. Those from approved             // contributors stay open, the others are closed until a maintainer reopens them.             await github.rest.issues.addLabels({               owner: context.repo.owner,               repo: context.repo.repo,               issue_number: issue.number,               labels: ['untriaged'],             });              if (!isBotAuthor && (capability === 'issue' || capability === 'pr')) {               console.log(`${issueAuthor} is approved for ${capability}`);               return;             }
   ```
 
-- [`.github/workflows/issue-gate.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/issue-gate.yml) — text: `const message = ［`，提示行 99
+- [`.github/workflows/issue-gate.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/issue-gate.yml) — text: `state_reason: 'not_planned',`
 
   ```text
-  const message = [
+  await github.rest.issues.update({               owner: context.repo.owner,               repo: context.repo.repo,               issue_number: issue.number,               state: 'closed',               state_reason: 'not_planned',             });
   ```
 
 核验：`v1.10.0`
 
 ### E061
 
-untriaged 标签由 issue-triage-labels 维护（重开/标记时清理）；关单时 inprogress/untriaged 由 remove-labels-on-close 摘除
+issue-triage-labels.yml 在 reopened/labeled 维护分诊标签：重开时移除 untriaged 与 no-action；标 no-action 时移除 untriaged；标 mcp/codemode（指派 mitsuhiko）或 durable（指派 badlogic）时指派负责人，若已关闭则自动重开并清理关闭态标签（不含已删除的 last-read 批量关闭逻辑）；关单时 remove-labels-on-close.yml 摘除 inprogress 与 untriaged
 
-- [`.github/workflows/issue-triage-labels.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/issue-triage-labels.yml) — text: `const UNTRIAGED_LABEL = 'untriaged';`，提示行 17
+- [`.github/workflows/issue-triage-labels.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/issue-triage-labels.yml) — text: `// Applying one of these labels assigns the user and reopens the issue if it is closed.`
 
   ```text
-  const UNTRIAGED_LABEL = 'untriaged';
+  const UNTRIAGED_LABEL = 'untriaged';             const NO_ACTION_LABEL = 'no-action';             // Applying one of these labels assigns the user and reopens the issue if it is closed.             const LABEL_ASSIGNEES = new Map([               ['mcp', 'mitsuhiko'],               ['codemode', 'mitsuhiko'],               ['durable', 'badlogic'],             ]);
+  ```
+
+- [`.github/workflows/issue-triage-labels.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/issue-triage-labels.yml) — text: `if (context.payload.action === 'reopened') {`
+
+  ```text
+  if (context.payload.action === 'reopened') {               await removeClosedStateLabels(context.issue.number, context.payload.issue);               return;             }              if (context.payload.action === 'labeled' && context.payload.label?.name === NO_ACTION_LABEL) {               await removeLabelIfPresent(context.issue.number, context.payload.issue, UNTRIAGED_LABEL);               return;             }
   ```
 
 - [`.github/workflows/remove-labels-on-close.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/remove-labels-on-close.yml) — text: `Remove inprogress and untriaged labels`，提示行 17
@@ -1421,30 +1524,30 @@ untriaged 标签由 issue-triage-labels 维护（重开/标记时清理）；关
 
 ### E062
 
-pr-gate 只在 pull_request_target opened 触发；批准文件需 capability 恰为 pr，否则关闭 PR
+pr-gate 只在 pull_request_target opened 触发；受信 bot（含 robopipi[bot]）与协作者放行，其余批准文件需 capability 恰为 pr，否则关闭 PR
 
-- [`.github/workflows/pr-gate.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/pr-gate.yml) — text: `types: ［opened］`，提示行 5
+- [`.github/workflows/pr-gate.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/pr-gate.yml) — text: `pull_request_target:`
 
   ```text
-  types: [opened]
+  on:   pull_request_target:     types: [opened]
   ```
 
-- [`.github/workflows/pr-gate.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/pr-gate.yml) — text: `const permission = await getPermission(prAuthor);`，提示行 101
+- [`.github/workflows/pr-gate.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/pr-gate.yml) — text: `const TRUSTED_BOT_AUTHORS = new Set(［'dependabot［bot］', 'sentry［bot］', 'claude［bot］', 'robopipi［bot］'］);`
 
   ```text
-  const permission = await getPermission(prAuthor);
+  const TRUSTED_BOT_AUTHORS = new Set(['dependabot[bot]', 'sentry[bot]', 'claude[bot]', 'robopipi[bot]']);
   ```
 
-- [`.github/workflows/pr-gate.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/pr-gate.yml) — text: `const approvedContent = await getTextFile(APPROVED_FILE);`，提示行 107
+- [`.github/workflows/pr-gate.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/pr-gate.yml) — text: `const permission = await getPermission(prAuthor);`
 
   ```text
-  const approvedContent = await getTextFile(APPROVED_FILE);
+  const permission = await getPermission(prAuthor);             if (!isBotAuthor && ['admin', 'maintain', 'write'].includes(permission)) {               console.log(`${prAuthor} is a collaborator with ${permission} access`);               return;             }
   ```
 
-- [`.github/workflows/pr-gate.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/pr-gate.yml) — text: `console.log(`${prAuthor} is not approved, closing PR`);`，提示行 116
+- [`.github/workflows/pr-gate.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/pr-gate.yml) — text: `if (!isBotAuthor && capability === 'pr') {`
 
   ```text
-  console.log(`${prAuthor} is not approved, closing PR`);
+  if (!isBotAuthor && capability === 'pr') {               console.log(`${prAuthor} is approved for PRs`);               return;             }              console.log(`${prAuthor} is not approved, closing PR`);
   ```
 
 核验：`v1.10.0`
@@ -1465,22 +1568,16 @@ approve-contributor 在 issue_comment created 生效；评论者需写权限，l
   const { data: permissionLevel } = await github.rest.repos.getCollaboratorPermissionLevel({
   ```
 
-- [`.github/workflows/approve-contributor.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/approve-contributor.yml) — text: `const content = fs.readFileSync(APPROVED_FILE, 'utf8');`，提示行 133
+- [`.github/workflows/approve-contributor.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/approve-contributor.yml) — text: `if (existingCapability === 'pr' || existingCapability === targetCapability) {`
 
   ```text
-  const content = fs.readFileSync(APPROVED_FILE, 'utf8');
+  if (existingCapability === 'pr' || existingCapability === targetCapability) {                 alreadyTargets.push(existingEntry?.username ?? username);                 console.log(`${username} is already approved for ${existingCapability}`);                 continue;               }
   ```
 
-- [`.github/workflows/approve-contributor.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/approve-contributor.yml) — text: `for (const username of approvalTargets) {`，提示行 140
+- [`.github/workflows/approve-contributor.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/approve-contributor.yml) — text: `- name: Commit and push`
 
   ```text
-  for (const username of approvalTargets) {
-  ```
-
-- [`.github/workflows/approve-contributor.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/approve-contributor.yml) — text: `- name: Commit and push`，提示行 176
-
-  ```text
-  - name: Commit and push
+  - name: Commit and push         if: steps.update.outputs.status == 'changed'         run: |           git config user.name "github-actions[bot]"           git config user.email "github-actions[bot]@users.noreply.github.com"           git add .github/APPROVED_CONTRIBUTORS
   ```
 
 核验：`v1.10.0`
@@ -1567,18 +1664,24 @@ approve-contributor 在 issue_comment created 生效；评论者需写权限，l
 
 ### E067
 
-issue-analysis 由 pi-analyze 标签或 staff 评论 @issuron analyze 触发
+issue-analysis 由 pi-analyze 标签或 staff 评论 @issuron analyze（可附 #run-on-linux/windows/mac）触发
 
 - [`.github/workflows/issue-analysis.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/issue-analysis.yml) — text: `# Runs the repo's /is prompt against an issue when the `pi-analyze` label is added`，提示行 1
 
   ```text
-  # Runs the repo's /is prompt against an issue when the `pi-analyze` label is added
+  # Runs the repo's /is prompt against an issue when the `pi-analyze` label is added # or when a staff member comments `@issuron analyze` anywhere on an issue.
   ```
 
-- [`.github/workflows/issue-analysis.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/issue-analysis.yml) — text: `on:`，提示行 50
+- [`.github/workflows/issue-analysis.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/issue-analysis.yml) — text: `issue_comment:`
 
   ```text
-  on:
+  on:   issues:     types: [labeled]   issue_comment:     types: [created]
+  ```
+
+- [`.github/workflows/issue-analysis.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/issue-analysis.yml) — text: `const TRIGGER_RE = /@issuron\s+analyze\b/i;`
+
+  ```text
+  const ANALYZE_LABEL = 'pi-analyze';             const TRIGGER_RE = /@issuron\s+analyze\b/i;             const RUN_ON_TAG_RE = /#run-on-([a-z0-9][a-z0-9_-]*)\b/gi;
   ```
 
 核验：`v1.10.0`
@@ -2289,7 +2392,7 @@ prompt template 机制：文件名即命令名，支持 $ARGUMENTS/$@ 等替换
 
 ### E095
 
-/wr：固定免责行；单 issue 时 push 后以 completed 关闭，使 issue-close 工作流运行
+/wr：固定免责行；单 issue 时 push 后以 completed 关闭，使 issue-close 工作流运行；仅目标分支非 main 时才跳过 changelog
 
 - [`.pi/prompts/wr.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/prompts/wr.md) — text: `This comment is AI-generated by `/wr``，提示行 22
 
@@ -2301,6 +2404,12 @@ prompt template 机制：文件名即命令名，支持 $ARGUMENTS/$@ 等替换
 
   ```text
   7. If this task is tied to exactly one GitHub issue, explicitly close that issue with reason `completed` after the push so the issue-close workflows in `.github/` run. This applies to issues only, not PRs.
+  ```
+
+- [`.pi/prompts/wr.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/prompts/wr.md) — text: `- Skip the changelog only when the work targets a branch other than `main`. Feature branches, worktrees, and PRs that target `main` get changelog entries.`，提示行 41
+
+  ```text
+  - Skip the changelog only when the work targets a branch other than `main`. Feature branches, worktrees, and PRs that target `main` get changelog entries.
   ```
 
 核验：`v1.10.0`
@@ -2375,7 +2484,7 @@ prompt template 机制：文件名即命令名，支持 $ARGUMENTS/$@ 等替换
 
 ### E100
 
-README 包表列出全部包；chord 是跨进程对象运行时（contracts/documents/store/links/plugins/HTTP/workers/clients），durable 是可重开续接的持久运行时（Experimental 横幅）
+根 README 包表列出 7 个包（chord/pi-telemetry/pi-ai/pi-durable/pi-agent-core/pi-coding-agent/pi-tui）；chord 是跨进程对象运行时（contracts/documents/store/links/plugins/HTTP/workers/clients），durable 是可重开续接的持久运行时（带 Experimental 横幅）
 
 - [`README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/README.md) — text: `| **［@earendil-works/chord］(packages/chord)** | Object runtime for apps across processes: contracts, documents, a store, links, plugins with`，提示行 78
 
@@ -2398,28 +2507,39 @@ README 包表列出全部包；chord 是跨进程对象运行时（contracts/doc
 - [`packages/durable/README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/durable/README.md) — text: `> **Experimental.** The API changes without notice between releases.`，提示行 3
 
   ```text
-  > **Experimental.** The API changes without notice between releases.
+  > **Experimental.** The API changes without notice between releases.  A durable agent harness. Conversations, model turns, tool calls, and your own state are committed to storage before anything is shown. If the process dies mid-turn, reopening the storage picks the work up where it stopped
   ```
 
 核验：`v1.10.0`
 
 ### E101
 
-chord 依赖 pi-schema 与 pi-telemetry；durable 依赖 chord（全部精确 pin 同一 release 版本）
+chord 依赖 pi-schema 与 pi-telemetry；telemetry 为 ai/chord/durable 共用横切层；durable 依赖 chord、pi-ai、pi-codemode、pi-schema 与 pi-telemetry（内部包全部精确 pin 同一 release 版本）
 
 - [`packages/chord/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/chord/package.json) — pin: `@earendil-works/pi-schema`
 - [`packages/chord/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/chord/package.json) — pin: `@earendil-works/pi-telemetry`
+- [`packages/ai/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/ai/package.json) — pin: `@earendil-works/pi-telemetry`
 - [`packages/durable/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/durable/package.json) — pin: `@earendil-works/chord`
+- [`packages/durable/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/durable/package.json) — pin: `@earendil-works/pi-ai`
+- [`packages/durable/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/durable/package.json) — pin: `@earendil-works/pi-codemode`
+- [`packages/durable/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/durable/package.json) — pin: `@earendil-works/pi-schema`
+- [`packages/durable/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/durable/package.json) — pin: `@earendil-works/pi-telemetry`
 核验：`v1.10.0`
 
 ### E102
 
-codemode/mcp/env/evals 不在 README 表：前三个是发布包，evals 私有
+codemode/mcp/env/schema/evals 五包不在根 README 表中：前四个为公开 npm 发布包，evals 为私有包；其中 pi-schema 为零运行时依赖的无 eval JSON Schema 校验底座（被 ai/agent/chord/coding-agent/durable/mcp 六包依赖，codemode 仅依赖 quickjs-wasi）；pi-mcp README 虽仍称不依赖其他 pi 包，但 v1.10.0 的 package.json 实际在 dependencies 中声明了 @earendil-works/pi-schema（供 ./config-schema 使用，根入口仅类型导入）
 
 - [`packages/codemode/README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/codemode/README.md) — text: `Runs model-written JavaScript in a QuickJS VM (compiled to WebAssembly) where the only capability is calling injected tools. Nested tool calls never enter the LLM context; only the script's output and return value do.`，提示行 3
 
   ```text
   Runs model-written JavaScript in a QuickJS VM (compiled to WebAssembly) where the only capability is calling injected tools. Nested tool calls never enter the LLM context; only the script's output and return value do.
+  ```
+
+- [`packages/codemode/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/codemode/package.json) — pin: `quickjs-wasi`
+
+  ```text
+  "dependencies": { 		"quickjs-wasi": "3.6.2" 	},
   ```
 
 - [`packages/mcp/README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/mcp/README.md) — text: `A small, standalone Model Context Protocol client. It does not depend on the official MCP SDK or other pi packages.`，提示行 3
@@ -2428,16 +2548,35 @@ codemode/mcp/env/evals 不在 README 表：前三个是发布包，evals 私有
   A small, standalone Model Context Protocol client. It does not depend on the official MCP SDK or other pi packages.
   ```
 
+- [`packages/mcp/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/mcp/package.json) — pin: `@earendil-works/pi-schema`
+- [`scripts/check-entry-graphs.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/check-entry-graphs.mjs) — text: `// The config schema's builders load only through ./config-schema: the root imports its types, never its values.`
+
+  ```text
+  // The config schema's builders load only through ./config-schema: the root imports its types, never its values. 		// The root's 18 files: the client, its transports and protocol, the config validator, and the tool helpers. 		".": { maxFiles: 18, forbid: ["packages/schema/src/", "mcp/src/config-schema.ts"] },
+  ```
+
 - [`packages/env/README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/env/README.md) — text: `Remote execution environments for ［Pi Durable］(../durable): an agent's tools run on another machine, usually over SSH,`，提示行 3
 
   ```text
   Remote execution environments for [Pi Durable](../durable): an agent's tools run on another machine, usually over SSH,
   ```
 
-- [`packages/evals/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/evals/package.json) — text: `"private": true,`，提示行 4
+- [`packages/schema/README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/schema/README.md) — text: `JSON Schema builders and validation without `eval`. A schema compiles once into plain closures`
 
   ```text
-  "private": true,
+  JSON Schema builders and validation without `eval`. A schema compiles once into plain closures, so it checks values at close to the speed of validators that generate code, also under a strict Content Security Policy, and needs no dependencies.
+  ```
+
+- [`packages/schema/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/schema/package.json) — text: `"description": "JSON Schema validation without eval: drafts 2020-12 and 7, compiled into plain closures",`
+
+  ```text
+  "name": "@earendil-works/pi-schema", 	"version": "1.10.0", 	"description": "JSON Schema validation without eval: drafts 2020-12 and 7, compiled into plain closures",
+  ```
+
+- [`packages/evals/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/evals/package.json) — text: `"name": "@earendil-works/pi-evals",`
+
+  ```text
+  "name": "@earendil-works/pi-evals", 	"version": "1.10.0", 	"private": true,
   ```
 
 核验：`v1.10.0`
@@ -2453,7 +2592,13 @@ client/protocol/server 三包已删除，不再发布
 
 ### E104
 
-宿主向扩展提供五个包，扩展须声明为 peerDependencies 且不打包
+宿主向扩展提供五个包（pi-ai/pi-agent-core/pi-coding-agent/pi-tui/typebox），扩展须声明为 peerDependencies 且不打包
+
+- [`packages/coding-agent/docs/packages.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/packages.md) — text: `Pi supplies these packages to extensions and skills:`
+
+  ```text
+  Pi supplies these packages to extensions and skills:  - `@earendil-works/pi-ai` - `@earendil-works/pi-agent-core` - `@earendil-works/pi-coding-agent` - `@earendil-works/pi-tui` - `typebox`
+  ```
 
 - [`packages/coding-agent/docs/packages.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/packages.md) — text: `Declare the host-provided packages listed above in `peerDependencies` with a `"*"` range and do not bundle them. Pi suppresses automatic peer installation for managed npm packages and git packages installed with npm, pnpm, or Bun. Local packages are not installed or modified, so their dependency tree remains the package author's responsibility.`，提示行 88
 
@@ -2467,10 +2612,10 @@ client/protocol/server 三包已删除，不再发布
 
 lockstep：所有公开包同一版本，sync-versions 校验集合唯一
 
-- [`scripts/sync-versions.js`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/sync-versions.js) — text: `const versions = new Set(publishedPackages.map((pkg) => pkg.data.version));`，提示行 29
+- [`scripts/sync-versions.js`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/sync-versions.js) — text: `const versions = new Set(publishedPackages.map((pkg) => pkg.data.version));`
 
   ```text
-  const versions = new Set(publishedPackages.map((pkg) => pkg.data.version));
+  const versions = new Set(publishedPackages.map((pkg) => pkg.data.version)); if (versions.size > 1) { 	console.error("\nERROR: Not all non-private packages have the same version.");
   ```
 
 核验：`v1.10.0`
@@ -2499,23 +2644,23 @@ skill 启动时只把 name/description/path 放进系统提示，完整指令按
 
 github-work 不承载流程，路由到 is/pr/wr 三个 prompt 模板
 
-- [`.pi/skills/github-work.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/skills/github-work.md) — text: `|---|---|`，提示行 11
+- [`.pi/skills/github-work.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/skills/github-work.md) — text: `The repo's prompt templates in `.pi/prompts/` (two directories above this skill) define the workflow.`
 
   ```text
-  |---|---|
+  The repo's prompt templates in `.pi/prompts/` (two directories above this skill) define the workflow. Read the matching template in full and follow it.
   ```
 
-- [`.pi/skills/github-work.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/skills/github-work.md) — text: `| Wrap up issue or PR work: changelog, final comment, commit, push, close | `.pi/prompts/wr.md` |`，提示行 14
+- [`.pi/skills/github-work.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/skills/github-work.md) — text: `| Investigate, analyze, or fix an issue | `.pi/prompts/is.md` |`
 
   ```text
-  | Wrap up issue or PR work: changelog, final comment, commit, push, close | `.pi/prompts/wr.md` |
+  | Request | Template | |---|---| | Investigate, analyze, or fix an issue | `.pi/prompts/is.md` | | Review a pull request | `.pi/prompts/pr.md` | | Wrap up issue or PR work: changelog, final comment, commit, push, close | `.pi/prompts/wr.md` |
   ```
 
 核验：`v1.10.0`
 
 ### E108
 
-add-llm-provider 是有序检查单：核心类型→实现→懒注册→模型生成→测试矩阵→接线→文档
+add-llm-provider 是有序 7 步检查单：核心类型（KnownProvider/KnownApi/ApiOptionsMap）→ API 实现与懒包装（src/api/<api-id>.ts + .lazy.ts 经 lazyApi() 注册到 src/compat.ts）→ 模型目录（catalog/providers/<id>.ts 的 defineProvider() 与 generate-models）→ Provider 工厂与认证（createProvider、src/providers/all.ts、src/env-api-keys.ts）→ 测试矩阵（packages/ai/test/）→ coding-agent 接线（model-resolver.ts、args.ts、docs/providers.md）→ 文档（packages/ai/README.md、CHANGELOG.md）
 
 - [`.pi/skills/add-llm-provider.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/skills/add-llm-provider.md) — text: `A new provider touches multiple files. Work through these steps in order.`，提示行 8
 
@@ -2523,10 +2668,40 @@ add-llm-provider 是有序检查单：核心类型→实现→懒注册→模型
   A new provider touches multiple files. Work through these steps in order.
   ```
 
-- [`.pi/skills/add-llm-provider.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/skills/add-llm-provider.md) — text: `- For `cross-provider-handoff.test.ts`, add at least one provider/model pair. If the provider exposes multiple model families (e.g. GPT and Claude), add at least one pair per family.`，提示行 43
+- [`.pi/skills/add-llm-provider.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/skills/add-llm-provider.md) — text: `## 1. Core Types (`packages/ai/src/types.ts`)`，提示行 10
+
+  ```text
+  ## 1. Core Types (`packages/ai/src/types.ts`)  - Add the provider name to the `KnownProvider` union. - Only for a new API: add the API identifier to `KnownApi` (e.g. `"bedrock-converse-stream"`) and its options type to `ApiOptionsMap`.
+  ```
+
+- [`.pi/skills/add-llm-provider.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/skills/add-llm-provider.md) — text: `- Add a lazy wrapper `src/api/<api-id>.lazy.ts` (`<name>Api()` via `lazyApi()`) so providers can reference the implementation without importing its SDK.`，提示行 22
+
+  ```text
+  - Add a lazy wrapper `src/api/<api-id>.lazy.ts` (`<name>Api()` via `lazyApi()`) so providers can reference the implementation without importing its SDK. - Register the lazy wrapper in the builtin API list in `src/compat.ts`.
+  ```
+
+- [`.pi/skills/add-llm-provider.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/skills/add-llm-provider.md) — text: `## 3. Model Catalog (`packages/ai/catalog/providers/<id>.ts`)`，提示行 26
+
+  ```text
+  ## 3. Model Catalog (`packages/ai/catalog/providers/<id>.ts`)  - Add a provider definition with `defineProvider()` and register it in `catalog/providers/index.ts`. Read `packages/ai/catalog/README.md` first. - For a models.dev provider, use `modelsDevModels()`; set compat defaults per API in `compat` and provider-specific behavior in `finalize`. - Regenerate with `npm run generate-models` in `packages/ai`. This writes the stable catalog wrapper `src/providers/<id>.models.ts` (exporting `<ID>_MODELS`) that the provider factory imports, and updates `src/models.generated.ts`.
+  ```
+
+- [`.pi/skills/add-llm-provider.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/skills/add-llm-provider.md) — text: `- Create `src/providers/<id>.ts` exporting `<id>Provider()`, which calls `createProvider({ id, name, baseUrl, auth, models, api })`.`，提示行 34
+
+  ```text
+  - Create `src/providers/<id>.ts` exporting `<id>Provider()`, which calls `createProvider({ id, name, baseUrl, auth, models, api })`. `name` is the display name shown by `/login` and related UI. See `deepseek.ts` for a minimal example. - Auth: `envApiKeyAuth()` for standard API keys, a custom `ApiKeyAuth` for ambient credentials (AWS profiles, ADC), `lazyOAuth()` where an OAuth flow exists. - Pass the lazy API wrapper (e.g. `openAICompletionsApi()`) as `api`; do not statically import API implementation modules. - Register the factory in `src/providers/all.ts`. - Add the env var to `src/env-api-keys.ts` so the compat `getEnvApiKey()` finds it.
+  ```
+
+- [`.pi/skills/add-llm-provider.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/skills/add-llm-provider.md) — text: `- For `cross-provider-handoff.test.ts`, add at least one provider/model pair. If the provider exposes multiple model families (e.g. GPT and Claude), add at least one pair per family.`，提示行 44
 
   ```text
   - For `cross-provider-handoff.test.ts`, add at least one provider/model pair. If the provider exposes multiple model families (e.g. GPT and Claude), add at least one pair per family.
+  ```
+
+- [`.pi/skills/add-llm-provider.md`](https://github.com/earendil-works/pi/blob/v1.10.0/.pi/skills/add-llm-provider.md) — text: `## 6. Coding Agent (`packages/coding-agent/`)`，提示行 47
+
+  ```text
+  ## 6. Coding Agent (`packages/coding-agent/`)  - `src/core/model-resolver.ts`: add default model ID to `defaultModelPerProvider`. - `src/cli/args.ts`: add env var documentation. - `docs/providers.md`: add setup instructions, env var, and `auth.json` key.  ## 7. Documentation  - `packages/ai/README.md`: add to providers table, document options/auth, add env vars. - `packages/ai/CHANGELOG.md`: add entry under `## [Unreleased]`.
   ```
 
 核验：`v1.10.0`
@@ -2607,24 +2782,48 @@ release：lockstep、仓外本地 smoke、tag 后不重跑脚本；smoke 未过�
 
 ### E112
 
-入口即成本合同：按 entries 声明 maxFiles/forbid/allow 预算，超预算在提交时失败；未列出的入口不受检查
+入口即成本合同：check-entry-graphs.mjs 为 5 个包共 12 个显式入口声明 maxFiles/forbid/allow 预算（schema `.` 10；ai `./models` 20、`./utils/*` 3 与特例 `./utils/validation` 42；mcp `.` 18；codemode `.` 12、`./portable` 8、`./cloudflare` 9；durable `.` 123、`./tools` 27、`./images/pi-images` 6、`./images/pi-images/cloudflare` 7、`./images/fit` 102），仅计值导入、超预算在提交时失败；未列出的入口不受检查
 
 - [`scripts/check-entry-graphs.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/check-entry-graphs.mjs) — text: `* Entry points are cost contracts.`，提示行 3
 
   ```text
-  * Entry points are cost contracts.
+  * Entry points are cost contracts.  *  * A package's `exports` map is the only place that says which modules are public, and one stray  * `export *` can silently make a narrow entry drag an entire barrel: importing a 1-file pure  * function through a barrel costs ~37 MB of evaluated module graph, and nothing fails until someone  * measures a process. This walks the value-import graph of every declared entry point and enforces a  * budget per entry, so that regression fails at commit time instead.  *  * Only value imports count. `import type` / `export type` are erased before Node sees them.
   ```
 
 - [`scripts/check-entry-graphs.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/check-entry-graphs.mjs) — text: `* Budgets are deliberate. Entries with no budget remain unbounded; each listed entry states the`，提示行 33
 
   ```text
-  * Budgets are deliberate. Entries with no budget remain unbounded; each listed entry states the
+  * Budgets are deliberate. Entries with no budget remain unbounded; each listed entry states the  * graph it is allowed to reach.
   ```
 
-- [`scripts/check-entry-graphs.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/check-entry-graphs.mjs) — text: `"./models": {`，提示行 38
+- [`scripts/check-entry-graphs.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/check-entry-graphs.mjs) — text: `"packages/schema": {`
 
   ```text
-  "./models": {
+  "packages/schema": { 		// The format checks (vendored from TypeBox, about 40 KB) load only through ./formats. 		".": { maxFiles: 10, forbid: ["schema/src/formats/"] }, 	},
+  ```
+
+- [`scripts/check-entry-graphs.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/check-entry-graphs.mjs) — text: `"./utils/validation": { maxFiles: 42,`
+
+  ```text
+  "packages/ai": { 		"./models": { 			// Request telemetry reaches pi-ai's telemetry.ts and pi-telemetry's root (index, noop, metrics, memory). 			// Request identity reaches utils/identity.ts and its version constant. 			maxFiles: 20, 			forbid: ["providers/", "models.generated.ts", "index.ts", "utils/validation.ts", "utils/string-enum.ts"], 			allow: ["packages/telemetry/src/index.ts"], 		}, 		"./utils/*": { 			maxFiles: 3, 			forbid: ["providers/", "api/", "index.ts"], 			overrides: { 				// Tool argument validation runs on pi-schema: its validator, coercion and format checks (the checks TypeBox's 				// validator ran by default). TypeBox, an external package, was not counted before. 				"./utils/validation": { maxFiles: 42, forbid: ["providers/", "api/", "packages/ai/src/index.ts"] }, 			}, 		}, 	},
+  ```
+
+- [`scripts/check-entry-graphs.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/check-entry-graphs.mjs) — text: `"packages/codemode": {`
+
+  ```text
+  "packages/mcp": { 		// The config schema's builders load only through ./config-schema: the root imports its types, never its values. 		// The root's 18 files: the client, its transports and protocol, the config validator, and the tool helpers. 		".": { maxFiles: 18, forbid: ["packages/schema/src/", "mcp/src/config-schema.ts"] }, 	}, 	"packages/codemode": { 		// Node and Bun users never load the Cloudflare entry, which imports the `cloudflare:workers` built-in. 		".": { maxFiles: 12, forbid: ["codemode/src/cloudflare.ts"] }, 		// Runtimes without Node built-ins (Workers, browsers) import these; neither may reach the worker-thread host 		// or the file-based wasm loader. 		"./portable": { 			maxFiles: 8, 			forbid: ["codemode/src/index.ts", "runtime/host.ts", "runtime/worker.ts", "codemode/src/wasm.ts"], 		}, 		"./cloudflare": { 			maxFiles: 9, 			forbid: ["codemode/src/index.ts", "runtime/host.ts", "runtime/worker.ts", "codemode/src/wasm.ts"], 		}, 	},
+  ```
+
+- [`scripts/check-entry-graphs.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/check-entry-graphs.mjs) — text: `maxFiles: 123,`
+
+  ```text
+  maxFiles: 123, 			forbid: [ 				"packages/ai/src/index.ts", 				"packages/ai/src/utils/string-enum.ts", 				// The image processors (WebAssembly) load only through `./images` and `./images/pi-images`. 				"packages/durable/src/images/", 			],
+  ```
+
+- [`scripts/check-entry-graphs.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/check-entry-graphs.mjs) — text: `"./images/fit": {`
+
+  ```text
+  "./tools": { maxFiles: 27, forbid: ["packages/durable/src/images/", "packages/schema/src/formats/"] }, 		// pi-images' processor (6 files, 7 for the Workers entry): the shared policy and the header readers, never 		// Photon's processor, whose 1.9 MB wasm a Workers bundle of `/images/pi-images/cloudflare` would otherwise carry. 		"./images/pi-images": { 			maxFiles: 6, 			forbid: ["packages/durable/src/images/index.ts", "packages/durable/src/images/node.ts"], 		}, 		"./images/pi-images/cloudflare": { 			maxFiles: 7, 			forbid: ["packages/durable/src/images/index.ts", "packages/durable/src/images/node.ts"], 		}, 		// The fit-images extension hooks the Harness's tool task, so it reaches most of the root's graph (what a Harness 		// user loads anyway); the processors stay behind `./images` and `./images/pi-images`. The tool task resolves a 		// pending namespace's tools (harness/namespaces.ts) by pi-codemode's name matching (`/names`, one file). 		"./images/fit": { 			maxFiles: 102, 			forbid: [ 				"packages/durable/src/images/index.ts", 				"packages/durable/src/images/node.ts", 				"packages/durable/src/images/pi-images/", 			], 		},
   ```
 
 核验：`v1.10.0`
@@ -2669,7 +2868,7 @@ release：lockstep、仓外本地 smoke、tag 后不重跑脚本；smoke 未过�
 
 ### E115
 
-运行时三层：agent core / coding-agent / 扩展运行时；/reload 会计数重载；会话持有模型、工具、队列、压缩与扩展运行时
+运行时三层：agent core / coding-agent / 扩展运行时；/reload 触发重载（重新加载 keybindings、extensions、skills、templates、themes 与 context 文件）；会话持有模型、工具、队列、压缩与扩展运行时
 
 - [`packages/coding-agent/docs/slash-commands.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/slash-commands.md) — text: `| `/reload` | Reload keybindings, extensions, skills, templates, themes, and context files |`，提示行 49
 
@@ -2811,24 +3010,42 @@ agent 从仓库根运行并遵守 AGENTS；CONTRIBUTING 对 AI 生成代码要�
 
 ### E123
 
-主仓权威位置表：批准文件、nix pin、changelog、MCP baseline 与各 workflow
+主仓权威位置表：批准文件（.github/APPROVED_CONTRIBUTORS）、install-lock、nix pin（nix/model-catalog.json）、changelog（packages/*/CHANGELOG.md）、MCP baseline（baseline.json）与 R2 latest 指针（releases/v1/latest.json）
 
-- [`.github/workflows/approve-contributor.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/approve-contributor.yml) — text: `on:`，提示行 3
+- [`.github/workflows/approve-contributor.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/approve-contributor.yml) — text: `const APPROVED_FILE = '.github/APPROVED_CONTRIBUTORS';`
 
   ```text
-  on:
+  const APPROVED_FILE = '.github/APPROVED_CONTRIBUTORS';
+  ```
+
+- [`.github/workflows/approve-contributor.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/approve-contributor.yml) — text: `git add .github/APPROVED_CONTRIBUTORS`
+
+  ```text
+  git config user.name "github-actions[bot]"           git config user.email "github-actions[bot]@users.noreply.github.com"           git add .github/APPROVED_CONTRIBUTORS           git diff --staged --quiet || git commit -m "chore: approve contributors from issue #${{ github.event.issue.number }}"
+  ```
+
+- [`package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/package.json) — text: `"check:install-lock:coding-agent": "node scripts/generate-coding-agent-install-lock.mjs --check",`
+
+  ```text
+  "check:install-lock:coding-agent": "node scripts/generate-coding-agent-install-lock.mjs --check",
   ```
 
 - [`.github/workflows/nix.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/nix.yml) — text: `# The flake builds with the model catalog revision pinned in`，提示行 3
 
   ```text
-  # The flake builds with the model catalog revision pinned in
+  # The flake builds with the model catalog revision pinned in # nix/model-catalog.json.
   ```
 
-- [`AGENTS.md`](https://github.com/earendil-works/pi/blob/v1.10.0/AGENTS.md) — text: `## Changelog`，提示行 102
+- [`.github/workflows/nix.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/nix.yml) — text: `# A release tag must build with its committed pin; it cannot be changed.`
 
   ```text
-  ## Changelog
+  # A release tag must build with its committed pin; it cannot be changed.
+  ```
+
+- [`AGENTS.md`](https://github.com/earendil-works/pi/blob/v1.10.0/AGENTS.md) — heading: `Changelog`
+
+  ```text
+  Location: `packages/*/CHANGELOG.md` (one per package).  Sections under `## [Unreleased]`: `### Breaking Changes` (API changes requiring migration), `### Added`, `### Changed`, `### Fixed`, `### Removed`.
   ```
 
 - [`CONTRIBUTING.md`](https://github.com/earendil-works/pi/blob/v1.10.0/CONTRIBUTING.md) — text: `Do not edit `CHANGELOG.md`. Changelog entries are added by maintainers.`，提示行 69
@@ -2837,10 +3054,16 @@ agent 从仓库根运行并遵守 AGENTS；CONTRIBUTING 对 AI 生成代码要�
   Do not edit `CHANGELOG.md`. Changelog entries are added by maintainers.
   ```
 
-- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `- name: Install dependencies`，提示行 59
+- [`.github/workflows/ci.yml`](https://github.com/earendil-works/pi/blob/v1.10.0/.github/workflows/ci.yml) — text: `packages/coding-agent/test/mcp-conformance/baseline.json`
 
   ```text
-  - name: Install dependencies
+  # Runs pi's MCP client from source against the pinned official conformance suite and fails on       # regressions against packages/coding-agent/test/mcp-conformance/baseline.json.       - name: MCP client conformance         run: npm run test:mcp-conformance
+  ```
+
+- [`scripts/publish-release-announcement.mjs`](https://github.com/earendil-works/pi/blob/v1.10.0/scripts/publish-release-announcement.mjs) — text: `const RELEASES_PREFIX = "releases/v1";`
+
+  ```text
+  const RELEASES_PREFIX = "releases/v1"; const INSTALLER_PREFIX = "installer/v1";
   ```
 
 核验：`v1.10.0`
@@ -2849,12 +3072,24 @@ agent 从仓库根运行并遵守 AGENTS；CONTRIBUTING 对 AI 生成代码要�
 
 ### E124
 
-宿主提供包放 peerDependencies 用 "*"，不打包
+宿主向扩展提供的五个包（@earendil-works/pi-ai、@earendil-works/pi-agent-core、@earendil-works/pi-coding-agent、@earendil-works/pi-tui、typebox）须放 peerDependencies 用 "*" 且不打包，不得放 dependencies
+
+- [`packages/coding-agent/docs/packages.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/packages.md) — text: `Pi supplies these packages to extensions and skills:`
+
+  ```text
+  Pi supplies these packages to extensions and skills:  - `@earendil-works/pi-ai` - `@earendil-works/pi-agent-core` - `@earendil-works/pi-coding-agent` - `@earendil-works/pi-tui` - `typebox`
+  ```
 
 - [`packages/coding-agent/docs/packages.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/packages.md) — text: `Declare the host-provided packages listed above in `peerDependencies` with a `"*"` range and do not bundle them. Pi suppresses automatic peer installation for managed npm packages and git packages installed with npm, pnpm, or Bun. Local packages are not installed or modified, so their dependency tree remains the package author's responsibility.`，提示行 88
 
   ```text
   Declare the host-provided packages listed above in `peerDependencies` with a `"*"` range and do not bundle them. Pi suppresses automatic peer installation for managed npm packages and git packages installed with npm, pnpm, or Bun. Local packages are not installed or modified, so their dependency tree remains the package author's responsibility.
+  ```
+
+- [`packages/coding-agent/docs/packages.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/packages.md) — text: `Do not list host-provided packages in `dependencies`.`
+
+  ```text
+  Do not list host-provided packages in `dependencies`. A physical copy can bypass Pi's extension module mapping in compiled ESM and create duplicate classes, registries, and initialization work. Pi reports an extension warning when it detects this manifest configuration.
   ```
 
 核验：`v1.10.0`
@@ -3145,12 +3380,18 @@ p4 的设计写进它改动的文档（同一提交），指南错了或沉默�
 
 ### E135
 
-决策被编号记录，且一物一名：247 条决策与 names.md（新词由 Mario 决定）
+决策被编号记录，且一物一名：things-decisions.md 实际已记至第 260 条决策（文件头注仍写 items 1 to 247），names.md 规定新词由 Mario 决定
 
 - [`apps/p4/docs/things-decisions.md`](https://github.com/earendil-works/pi/blob/v1.10.0/apps/p4/docs/things-decisions.md) — text: `The decisions behind the target API (［`target-api.md`］(target-api.md)), items 1 to 247, newest last, with who decided an`，提示行 3
 
   ```text
   The decisions behind the target API ([`target-api.md`](target-api.md)), items 1 to 247, newest last, with who decided and why.
+  ```
+
+- [`apps/p4/docs/things-decisions.md`](https://github.com/earendil-works/pi/blob/v1.10.0/apps/p4/docs/things-decisions.md) — text: `260. DECIDED (Mario's issue, ［ERNDL-1664 Groups: rename, delete and invite from the group's`，提示行 3228
+
+  ```text
+  260. DECIDED (Mario's issue, [ERNDL-1664 Groups: rename, delete and invite from the group's
   ```
 
 - [`apps/p4/docs/names.md`](https://github.com/earendil-works/pi/blob/v1.10.0/apps/p4/docs/names.md) — text: `One name per thing, the same in plugins, contracts, code and docs. A plugin is named after the one thing it owns, and ev`，提示行 3

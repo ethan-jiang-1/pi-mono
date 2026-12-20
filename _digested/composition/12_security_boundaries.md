@@ -2,144 +2,119 @@
 
 ## 用户问题
 
-Pi YOLO 默认——agent 在终端里全权操作。这听上去很危险。"全权"意味着什么？我真的能安全地用它吗？
+Pi 默认按当前操作系统用户权限运行——agent 不为每次工具调用弹窗审批，扩展与托管包也在同一进程内执行。这听上去很危险。“全权”到底意味着什么？不同隔离方案各自保住了什么，又漏掉了什么？
 
-## 四档隔离
+## 四档隔离与各运行时的沙箱定位
 
-**核心判断**（来自 `_digested/harness/02-Boundaries/2.1_no_sandbox.md`）：
+**核心判断**（来自 `harness/02-Boundaries/2.1_no_sandbox.md` 与 `packages/coding-agent/docs/security.md`）：
 
-Pi 没有内置沙箱。你只有 YOLO 全权和工具白名单两个内置机制。其余的都是"你自己加的"——容器、VM、bwrap——它们和 pi 无关，只是你在运行 pi 之前就把环境准备好了。
+Pi coding-agent 不内置 OS 沙箱。内置控制面只有 **project trust**（控制是否加载项目 `.pi/` 配置、包与扩展）、**工具白名单 / `--no-mcp`**（收窄模型能调的接口）以及**临时输出文件权限加固**。真正的安全边界来自外部操作系统或虚拟化隔离（Docker / Docker Sandboxes / OpenShell / Gondolin micro-VM / bwrap / 专用 VM）。
 
-> **⚠️ scope 限定（v0.85.1 追加）**：上面这句对 **`core/extensions` 这条扩展轴**（也就是本框架前七条轴、以及你日常写的所有扩展）**仍然成立**——普通扩展就是宿主进程里的一段 JS，没有隔离。
->
-> 但 v0.85 引入的**第二条扩展轴**（chord facet 插件，见 [`10_extension_axes/10i_process_axis.md`](10_extension_axes/10i_process_axis.md)）**在规格上已经选了另一条路**：facet 投递路径的隔离方案是 **isolated-vm + 字符串膜**（`packages/agent/docs/mobile-handoff/02-plugins/02-sandbox/`，自述"Unmodified pi facet code running in a V8 isolate with no ambient authority"，**412 条属性断言**，配套 escape audit 与 bench）。
->
-> **但这是"规格 + PoC"，不是产品。** 三点必须分清：
-> 1. `mobile-handoff/README.md:22` 自己写着 "**Three units ship working code. Four are specifications.** Do not assume a doc describes something that exists."；`02-plugins/02-sandbox/` 被标为 `[CODE + 412 tests]`，但它是独立 PoC 包（要 `npm install` 单独跑），**不是 pi 的内置沙箱**，也**没有**接入可安装的 pi 发行物。
-> 2. 隔离对象是 **facet bundle**，不是 bash 工具——所以它**不改变**"agent 在终端里全权操作"这件事。你的 `rm -rf` 风险与 v0.84 完全一样。
-> 3. facet 路径本身目前只在 repo checkout + `PI_EXPERIMENTAL=1` 下可用（不在 npm 包/二进制里）。
->
-> 一句话：**四档隔离这张表仍然是你要配的东西；facet 沙箱不是它的第五档，而是一条还没落地的另一条路。**
+**不同运行组件自带的局部边界必须分清**：
 
-从最松到最严：
+- **`coding-agent` 普通扩展（轴 1–7）**：与 Pi 同进程运行，**没有进程或文件系统隔离**；扩展代码可访问宿主全部用户权限与环境变量。
+- **Codemode QuickJS 沙箱（`packages/codemode`）**：只隔离脚本求值本身（无 Node API / 文件系统 / 网络 / 定时器，256 MB 内存上限）；脚本调用的任何工具仍经由宿主 `ctx.executeTool()` 与 `tool_call` 管线以宿主权限执行。
+- **Chord v2 多宿主边界（轴 8，见 [`10_extension_axes/10i_process_axis.md`](10_extension_axes/10i_process_axis.md)）**：在 `apps/p4` 中，每个会话拥有独立 worker 进程（`@earendil-works/chord/workers`），终端客户端运行在受控子进程沙箱（`@earendil-works/chord/tui` + `@earendil-works/chord/tui/launcher`），对象调用受 principal 与 ticks 准入控制。但执行 shell 工具的宿主机权限边界依然由运行环境决定。
 
-| 档位 | 配置 | 保护范围 | 配置成本 | 日常成本 |
-|------|------|---------|---------|---------|
-| 0 | YOLO 默认 | 无 | 0 | 0 |
-| 1 | 工具白名单 | 限制 agent 可调用的内置工具 | 零（一行 settings.json） | 零 |
-| 2 | bwrap / 容器 | OS 级文件系统隔离 | ~10 分钟配一次 | 容器管理开销 |
-| 3 | 专用 VM / 一次性环境 | 完全硬件隔离 | ~30 分钟配一次 | VM 管理 |
+从最松到最严的四档隔离：
+
+| 档位 | 配置 / 手段 | 保护范围 | 配置成本 | 日常成本 |
+|---|---|---|---|---|
+| 0 | YOLO 默认 | 仅受当前 OS 账号权限约束 | 0 | 0 |
+| 1 | 工具白名单 + `--no-mcp` + project trust | 收窄模型可调用工具与项目资源加载（安全网，非 OS 边界） | 极低（一行 CLI 或 `settings.json`） | 极低 |
+| 2 | 工具级隔离（Gondolin micro-VM / bwrap）或整进程容器（Plain Docker / Docker Sandboxes / OpenShell） | 文件系统、进程与网络隔离（按方案不同保护凭据） | ~10 分钟配一次 | 容器 / VM 启动与挂载管理 |
+| 3 | 专用 VM / 一次性环境 | 完全硬件/虚拟化隔离，exit 即销毁 | ~30 分钟配一次 | VM 编排 |
 
 ### 档位 0：YOLO 默认
 
 代理可以：
-- 读、写、删除、执行任何文件
-- 运行任何命令（包括 `rm -rf`、`git push`、`curl` 到生产 API）
-- 修改系统配置
-- 访问密钥和凭证
+- 读、写、删除、执行当前 OS 用户可访问的任何文件
+- 运行任何命令（包括破坏性删除、推送代码、访问内网或生产 API）
+- 读取当前环境可见的密钥和凭证
 
-**什么情况下安全**：这台机器上没有敏感数据、没有生产凭证、不是生产 CI。
+**适用前提**：本地无敏感生产凭证、非共享机器，或已配合版本控制/快照且可接受误操作恢复成本。
 
-**什么情况下不安全**：这台机器上有密钥、有生产数据库访问权限、是共享机器。
+### 档位 1：工具白名单、`--no-mcp` 与输出文件权限边界
 
-### 档位 1：工具白名单
-
-`settings.json` 或 `--tools` 限制 agent 可调用的工具。
+通过 `settings.json` 的 `defaultTools` 或启动参数收窄工具面：
 
 ```bash
-pi --tools read,grep,find,ls   # 只读模式
-pi --tools bash                 # 只能跑命令不能写文件
-pi --no-tools                   # 纯对话，无工具
-pi --no-mcp                     # 不加载内置 MCP 扩展（v1.0.3+）
+pi --tools read,grep,find,ls         # 只读声明面（注意不隐式剔除 MCP，需配合 --no-mcp 或 --exclude-tools）
+pi --tools read,grep,find,ls --no-mcp # 只读且不加载任何 MCP 服务器
+pi --exclude-tools 'mcp__*'          # 剔除全部 MCP 工具
+pi --no-tools                        # 纯对话，无工具
+pi --no-approve                      # 非交互/一次性拒绝加载受保护项目资源
 ```
 
-**工具白名单可以做到的事**：
-- 只读模式：agent 只能读文件（不能改、不能执行）
-- 执行模式：agent 只能跑 bash（不能读项目文件？不能——`bash cat` 不算"bash 工具"吗？这是 pi 工具系统的一个粗糙边界：白名单管的是"是否允许调用 bash 工具"，不是"bash 允许跑什么命令"）
+需要记住三条边界事实：
 
-**两个 v1.0.3+ 的补充**：
+- **白名单管的是“能否调某工具”，不是命令语义沙箱**：一旦允许 `bash` 或 `powershell`，shell 可以读任意宿主可见文件；`tool_call` 拦截只能做防误操作护栏。
+- **`--no-mcp` 是收窄外部工具面的直接开关**：直接不加载内置 `builtin:mcp` 扩展——不连任何 MCP server、无 MCP 工具、无 `/mcp` 命令，即使 settings 或 `-e` 显式启用也压掉。此外，`mcp.json` 中用于向远端发送 Pi provider 凭证的 `auth` 字段只允许写在用户级 `~/.pi/agent/mcp.json`，禁止项目 `.pi/mcp.json` 将存储凭证导向不可信 URL。
+- **输出文件统一 `0o600` + `wx` 标志**：所有 Pi 写向系统临时目录、供模型读取的落盘输出（bash 截断输出、codemode spill、MCP 二进制资源、图片等）统一经 `packages/coding-agent/src/utils/output-files.ts`（`OUTPUT_FILE_MODE`、`writeOutputFile`）创建，权限 `0o600`（仅当前用户可读）且用 `wx` 防止跟随预置符号链接抢占。
 
-- `--no-mcp` 是"临时收窄攻击面"的现成旋钮：直接不加载内置 `builtin:mcp` 扩展——不连任何 MCP server、无 MCP 工具、无 `/mcp` 命令，即使 settings 或 `-e` 显式启用也压掉（`main.ts:785` → `resource-loader.ts:578`）。对不信任 `.pi/mcp.json` 所指 server 的会话，这是一行启动参数就能闭合的通道。
-- **输出文件统一 0o600 + `wx` flag**（d677d0ee7，v1.0.3）：所有 pi 写出的"模型要用的输出文件"——bash 截断输出、output-accumulator、codemode spill、MCP 二进制资源、图片——统一经 `packages/coding-agent/src/utils/output-files.ts` 创建（存 OS temp 目录），权限 **0o600**（"Output can carry private data, so only the user may read the files"）、`wx` flag 保证不跟随他人预置在路径上的符号链接（防符号链接抢占/防泄露）。这是硬事实级别的文件系统边界，不是可配置项。
+### 档位 2：工具级隔离与整进程容器（见 `docs/containerization.md`）
 
-### 档位 2：bwrap / 容器
+官方文档按隔离覆盖面给出四类标准落地方案（另含社区 Linux bwrap 包装）：
 
-Bwrap（`@trim21/personal-pi-extensions`，v0.84.4，39.2K/月）给 bash 工具加 bwrap 包装：
+| 方案 | Pi 跑在哪 | 被隔离的对象 | 凭据暴露面 |
+|---|---|---|---|
+| **Plain Docker** | 容器内 | Pi、内置工具、`!` 命令与全部扩展 | 传入容器的环境变量（不要挂载宿主 `~/.pi/agent`） |
+| **Docker Sandboxes (`sbx`)** | 受管沙箱内 | Pi、内置工具、`!` 命令与全部扩展 | 真实 provider 凭据留在宿主机，由代理在出口替换占位符 |
+| **NVIDIA OpenShell** | 本地或远端沙箱 | Pi、内置工具、`!` 命令与全部扩展 | 策略控制凭据与推理路由 |
+| **Gondolin 扩展** | 宿主机 | 仅内置工具（`read`/`write`/`edit`/`bash`/`grep`/`find`/`ls`）与 `!` 命令 | 文件凭据留在宿主机，但 VM 内命令默认继承宿主环境变量，其他扩展工具仍在宿主机运行 |
+| **bwrap 扩展（Linux 社区）** | 宿主机 | 仅包装后的 `bash` 子进程 | 仅限绑定挂载目录 |
+
+示例（Plain Docker，不挂载宿主 `~/.pi/agent`）：
 
 ```bash
-bwrap --ro-bind /workspace /workspace \
-      --proc /proc \
-      --dev /dev \
-      bash
+docker run --rm -it \
+  -e ANTHROPIC_API_KEY \
+  -v "$PWD:/workspace" \
+  -v pi-agent-home:/root/.pi/agent \
+  pi-sandbox
 ```
-
-或者直接在容器里跑 pi：
-
-```bash
-docker run -it --rm -v $(pwd):/workspace pi bash
-```
-
-**容器可以做到的事**：
-- 文件系统只读绑定（agent 只能读不能写）
-- 网络隔离（agent 不能 curl）
-- 进程隔离（agent 不能访问宿主机进程）
-- 持久性控制（exit 即销毁）
 
 ### 档位 3：专用 VM / 一次性环境
 
-社区实践（`_faq_on_digested/07/06_field_usage.md` C5）：
+社区共识（`_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md` C5）：
 
 > "Run this in a VM, container, or disposable environment."
 > "Treat this like giving a very fast junior operator shell access."
 
-典型做法：
-- 一次性 VM（Terraform 创建，用完销毁）
-- CI 环境（GitHub Actions runner，每次干净）
-- 非敏感研究仓库（Simon Willison 模式）
+典型做法：一次性 VM、干净 CI runner、或仅包含无敏感数据工作副本的隔离主机。
 
 ## 安全模型的核心哲学
 
-Pi 的安全模型不是"保护你"，是**让你自己决定她保护边界**。
+Pi 的安全模型不是靠弹窗数量制造“安全感”，而是明确区分**防误操作护栏**与**真正的操作系统隔离边界**：
 
-这话意味着：
-- 没有内置的弹窗问"可以运行这个命令吗"
-- 没有内置的文件删除确认
-- 没有内置的网络限制
+- `project trust` 阻止不受信任仓库静默加载 `.pi/extensions`、`.pi/settings.json`、`.pi/mcp.json` 等受保护资源，但它**不限制**已启用工具的 OS 权限，也不阻止仓库内 `AGENTS.md` / 代码注释中的 prompt injection。
+- `tool_call` 权限扩展是防 honest mistake 的安全网，不是防对抗性越狱的牢笼。
+- 真正要保护宿主机文件、密钥和内网服务，必须上容器、受管沙箱或 VM。
 
-它给的是：工具白名单（简单隔离）→ bwrap（OS 隔离）→ 容器/VM（硬件隔离）。你选哪一档。
-
-**芒特格**（来自 `_faq_on_digested/07/06_field_usage.md` C5）：
-
-> "Permission guard is not a security boundary. It's a safety net for honest mistakes, not a jail."
-
-## 推荐的降权配置
+## 推荐的分阶段降权用法
 
 ```bash
-# 探索阶段（只读）
-pi --tools read,grep,find,ls "理解 auth 模块"
+# 探索阶段（只读且关闭 MCP）
+pi --tools read,grep,find,ls --no-mcp "理解 auth 模块"
 
 # 计划阶段（只读 + 写 PLAN.md）
-pi --tools read,grep,find,ls,write "把方案写成 PLAN.md"
+pi --tools read,grep,find,ls,write --no-mcp "把方案写成 PLAN.md"
 
-# 实现阶段（全工具）
+# 实现阶段（在可信仓库或容器内全工具）
 pi "实现 PLAN.md"
-
-# 敏感操作（容器内全工具）
-docker run -v $(pwd):/workspace pi "deploy to staging"
 ```
 
 ## 锚点
 
-- `harness/02-Boundaries/2.1_no_sandbox.md`（无内置沙箱的分析）——**结论截至 v0.85.1 对 `core/extensions` 仍成立**
-- `_faq_on_digested/07/06_field_usage.md` C5（YOLO + 隔离是共识）
-- `@trim21/personal-pi-extensions`：bwrap 扩展源码
-- `packages/coding-agent/docs/containerization.md`
-- `--no-mcp`（v1.0.3+）：`packages/coding-agent/src/cli/args.ts:185` → `main.ts:785` → `core/resource-loader.ts:578`
-- 输出文件 0o600/`wx`（v1.0.3）：`packages/coding-agent/src/utils/output-files.ts`（`OUTPUT_FILE_MODE`、`writeOutputFile`）
-- facet 沙箱（**规格 + PoC，非产品**）：`packages/agent/docs/mobile-handoff/02-plugins/02-sandbox/`、`packages/agent/docs/mobile-handoff/README.md:22`、[`10_extension_axes/10i_process_axis.md`](10_extension_axes/10i_process_axis.md)
+- `packages/coding-agent/docs/security.md`：安全边界与 project trust 规则
+- `packages/coding-agent/docs/containerization.md`：Plain Docker、Docker Sandboxes、OpenShell、Gondolin 完整配置指南
+- `packages/coding-agent/src/utils/output-files.ts`：临时输出文件 `0o600` + `wx` 创建边界
+- `harness/02-Boundaries/2.1_no_sandbox.md`：无内置沙箱的设计边界分析
+- [`10_extension_axes/10i_process_axis.md`](10_extension_axes/10i_process_axis.md)：Chord v2 worker 与 TUI 沙箱进程边界
+- `_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md` C5（社区安全共识）
 
 ## 最小例证
 
-**例证 1（白名单降权）**：启动 `pi --tools read,grep,find,ls` → 对 pi 说"改这个文件" → agent 回复"I don't have the write tool to modify files"。证明白名单有效。
+**例证 1（白名单 + `--no-mcp` 收窄能力面）**：启动 `pi --tools read,grep,find,ls --no-mcp`，要求修改文件时模型没有 `write`/`edit`/`bash` 或 MCP 写工具可用，只能停留在分析层。
 
-**例证 2（容器隔离）**：`docker run -v $(pwd):/workspace:ro pi "find /workspace -type f"` → agent 可以读但不能改。`rm /workspace/foo.ts` → Permission denied。
+**例证 2（容器只读挂载提供硬边界）**：`docker run --rm -v "$PWD:/workspace:ro" pi-sandbox -p "find /workspace -type f"` 下即使命令里执行 `rm`，也会被内核文件系统挂载属性直接拒绝——这才是操作系统级边界。

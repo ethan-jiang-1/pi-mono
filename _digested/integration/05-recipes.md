@@ -1,340 +1,372 @@
 # 05 Recipes：按产品形态选接法
 
-> 本文已对照 v0.86.1 复核。代码示例中的 API 均按 `@earendil-works/pi-coding-agent`（SDK/RPC）与 `@earendil-works/pi-ai`（模型对象）逐一核对。
+代码示例中的 API 均对照 `@earendil-works/pi-coding-agent`（SDK / RPC）与 `@earendil-works/pi-ai` 源码核对。若你的产品需要崩溃可恢复的长任务、SSH 远程工作区或多进程插件化 Web/TUI，请在评估下方 Track 1 方案的同时对照 Track 2（[`07-chord-and-facets.md`](07-chord-and-facets.md) 与 [`../architecture-next/durable-and-storage.md`](../architecture-next/durable-and-storage.md)）。
 
 ## 这张表解决什么问题
 
-不同产品形态对 agent runtime 的需求完全不同。Web App 需要 server 包装，CLI 工具需要流式输出，IDE 插件需要深度嵌入，CI 需要一次性执行和 JSON 输出。
+不同产品形态对 agent runtime 的需求完全不同：Web/桌面应用需要后端包装，CI 需要一次性执行与超时控制，后台 supervisor 需要进程隔离，IDE 插件需要深度进程内嵌入，非 JS 后端需要跨语言协议。本文给每种形态一个最小可落地方案。
 
-本文给每种形态一个**最小可行方案**。不追求完整，追求能跑。
-
-## Recipe 1：Web App（Electron / Tauri / 自建 server）
+## Recipe 1：Web / 桌面 App（Electron / Tauri / 自建 Node server）
 
 ### 场景
 
-你有一个桌面或 Web 应用，想要一个 AI coding 助手面板。用户输入 prompt，看到 agent 的流式文本和工具卡片，可以确认权限。
+桌面或 Web 应用内置 AI coding 助手面板：用户输入 prompt，实时看流式文本和工具卡片，可弹窗确认敏感工具调用。
 
 ### 推荐接法
 
-**SDK in-process + 自建传输层**
+**Track 1 SDK in-process + 自建传输层（IPC / WebSocket / HTTP）**
 
-```
-┌─────────────────────────────────────────┐
-│ 前端 (React/Vue/Svelte)                 │
-│   - 聊天面板                            │
-│   - 工具卡片                            │
-│   - 权限弹窗                            │
-└──────────────┬──────────────────────────┘
-               │ IPC / WebSocket / HTTP
-┌──────────────┴──────────────────────────┐
-│ 后端 (Node/Bun - Electron主进程/Tauri后端) │
-│   - createAgentSession()                │
-│   - 事件订阅 → 推送给前端               │
-│   - 前端命令 → session.prompt()          │
-└──────────────────────────────────────────┘
+```text
++-----------------------------------------+
+| 前端 (React / Vue / Svelte)             |
+|   - 聊天面板 / 工具卡片 / 权限弹窗       |
++--------------------+--------------------+
+                     | IPC / WebSocket / HTTP
++--------------------+--------------------+
+| 后端 (Node / Bun - 主进程或服务进程)     |
+|   - createAgentSession() / Runtime      |
+|   - session.subscribe() -> 推给前端     |
+|   - 前端命令 -> session.prompt()        |
++-----------------------------------------+
 ```
 
 ### 核心代码（后端）
 
 ```ts
-import { createAgentSession } from "@earendil-works/pi-coding-agent"
-import { getBuiltinModel } from "@earendil-works/pi-ai/providers/all"
+import { getBuiltinModel } from "@earendil-works/pi-ai/providers/all";
+import { createAgentSession, DefaultResourceLoader, type ToolDefinition } from "@earendil-works/pi-coding-agent";
+import { Type } from "typebox"; // 注意：v1.5.0 起不要从 @earendil-works/pi-ai 导入 Type；也可用 @earendil-works/pi-schema
 
-// 每个用户 session 一个 AgentSession
-// 注意：createAgentSession 返回 { session, extensionsResult, modelFallbackMessage? }，
-// 要解构出 session；model 是 Model 对象（getBuiltinModel(provider, modelId)），不是字符串
+// 可选：定义业务自定义工具（支持 outputSchema 供 codemode 等程序化调用）
+const deployPreviewTool: ToolDefinition = {
+  name: "deploy_preview",
+  label: "Deploy Preview",
+  description: "Trigger a preview deployment for a branch",
+  parameters: Type.Object({ branch: Type.String() }),
+  execute: async (_toolCallId, params) => ({
+    content: [{ type: "text", text: `Preview queued for ${params.branch}` }],
+    details: { branch: params.branch },
+  }),
+};
+
+// 可选：通过内联扩展实现交互式权限审批
+const loader = new DefaultResourceLoader({
+  cwd: projectPath,
+  extensionFactories: [
+    (pi) => {
+      pi.on("tool_call", async (event) => {
+        if (event.toolName === "bash") {
+          const ok = await askFrontendPermission(event.input);
+          if (!ok) return { block: true, reason: "Denied by user" };
+        }
+      });
+    },
+  ],
+});
+await loader.reload();
+
 const { session } = await createAgentSession({
   cwd: projectPath,
   model: getBuiltinModel("anthropic", "claude-sonnet-4-6"),
-})
+  resourceLoader: loader,
+  customTools: [deployPreviewTool],
+});
+await session.bindExtensions({});
 
-// 事件 → 前端（subscribe 返回取消函数；没有 .on("event") 这种 EventEmitter API）
-session.subscribe((event) => {
-  sendToRenderer(event)
-})
+// 事件 -> 前端（subscribe 返回取消函数）
+const unsubscribe = session.subscribe((event) => {
+  sendToRenderer(event);
+});
 
-// 前端命令 → agent
-onRendererMessage("prompt", async (text) => {
-  await session.prompt(text)
-})
+onRendererMessage("prompt", async (text: string) => {
+  await session.prompt(text);
+});
 
 onRendererMessage("abort", async () => {
-  await session.abort()
-})
+  await session.abort();
+});
+
+// 清理
+function shutdown() {
+  unsubscribe();
+  session.dispose();
+}
 ```
 
 ### 关键点
 
-- **权限弹窗**：在 `beforeToolCall` hook（pi-agent-core `AgentOptions`/`AgentLoopConfig`）中实现。当 tool 需要确认时，先不执行，推送到前端展示确认对话框，等待用户决策后继续。
-- **多 session**：每个用户或每个项目一个 AgentSession 实例。
-- **重连**：前端断连重建时，用 `session.messages` 和 `session.state` getter（不是 `getMessages()`/`getState()` 方法）恢复上下文；`session.getSessionStats()` 给 token 统计。收尾时调 `session.dispose()`。
+- **工具 schema 导入**：v1.5.0 起 `@earendil-works/pi-ai` 不再 re-export TypeBox（`Type` / `Static`），且移除了 `typebox` 依赖。自定义工具请使用 `import { Type } from "typebox"` 或 `@earendil-works/pi-schema`（`obj`/`str`/`num`）。
+- **权限弹窗**：在 `AgentSession` 上通过内联扩展的 `tool_call` 事件拦截最直接（若直接使用低层 `pi-agent-core` `Agent`，则用 `AgentLoopConfig.beforeToolCall`）。
+- **多会话与切换**：多用户/多项目用多个 `AgentSession` 实例；单面板内需要 `/new`、`/fork`、`/resume` 切换会话时，用 `createAgentSessionRuntime`（见 [`03-runtime-api.md`](03-runtime-api.md)）。
+- **断连恢复**：前端重建时用只读 getter `session.messages` 与 `session.state` 同步历史与状态，用 `session.getSessionStats()` 获取用量统计。
 
 ## Recipe 2：CLI 脚本 / CI Pipeline
 
 ### 场景
 
-你在 CI pipeline 中跑 pi-mono 做自动代码审查、自动修 bug、自动生成 changelog。只需要结果，不需要交互。
+在 CI 中跑 pi-mono 做自动代码审查、修复或检查。只需要结果、明确超时与退出码。
 
 ### 推荐接法
 
-**RPC 子进程 + 超时控制**
+**TypeScript `RpcClient`（推荐）或 `pi --mode json` / RPC 子进程**
 
-```bash
-#!/bin/bash
-# 启动 agent（stdin 必须保持连接，命令从 stdin 写入）
-mkfifo /tmp/pi-in
-node dist/cli.js --mode rpc --provider anthropic --model claude-sonnet-4-6 < /tmp/pi-in > /tmp/pi-out &
-AGENT_PID=$!
-exec 3> /tmp/pi-in   # 保持 FIFO 打开
-
-# 发送任务
-echo '{"type":"prompt","message":"review this PR and report issues"}' >&3
-
-# 轮询 /tmp/pi-out，看到 {"type":"event","event":{"type":"agent_settled"}} 即完成
-# （stdout 每行要么是命令应答 {"type":"response",...}，要么是带外层 {"type":"event",...} 的事件行）
-kill $AGENT_PID
-```
-
-更稳健的做法是用 RpcClient（从包根导出，构造参数 `{ cliPath?, cwd?, env?, provider?, model?, args? }`）：
+如果是一次性无交互批处理，直接用 `pi --mode json "review this PR"` 即可流式输出 JSONL 并自动退出；如果需要多轮命令控制与细粒度超时，使用包根导出的 `RpcClient`：
 
 ```ts
-import { RpcClient } from "@earendil-works/pi-coding-agent"
+import { RpcClient } from "@earendil-works/pi-coding-agent";
 
 const client = new RpcClient({
   cwd: "/path/to/repo",
   provider: "anthropic",
   model: "claude-sonnet-4-6",
-})
+});
 
-await client.start() // 必须：spawn `node dist/cli.js --mode rpc ...`
+await client.start(); // spawn `node <cliPath> --mode rpc ...`
 
 const unsubscribe = client.onEvent((event) => {
-  // RpcClient.onEvent 拿到的已是剥掉外层 {"type":"event",...} 的 JsonAgentSessionEvent
+  // RpcClient.onEvent 直接接收顶层 JsonAgentSessionEvent
   if (event.type === "message_update" && event.assistantMessageEvent.type === "text_delta") {
-    process.stdout.write(event.assistantMessageEvent.delta)
+    process.stdout.write(event.assistantMessageEvent.delta);
   }
-})
+});
 
-// prompt() 只负责发送（返回 void）；promptAndWait() 发送并收集事件直到 agent_settled
-const events = await client.promptAndWait("review the code for security issues", undefined, 120_000)
-unsubscribe()
-
-// 拿最终文本走 RPC 命令，而不是解析事件流
-const text = await client.getLastAssistantText() // get_last_assistant_text
-
-await client.stop() // 不是 close()
+try {
+  // prompt() 仅发送并返回 PromptDisposition；promptAndWait() 收集事件直到 agent_settled
+  await client.promptAndWait("review the code for security issues", undefined, 120_000);
+  const text = await client.getLastAssistantText(); // 走 get_last_assistant_text 命令
+  console.log("\nFinal answer length:", text?.length ?? 0);
+} finally {
+  unsubscribe();
+  await client.stop(); // 不是 close()
+}
 ```
 
 ### 关键点
 
-- **超时**：`promptAndWait`/`waitForIdle`/`collectEvents` 默认 60s 超时；每个命令的响应另有 30s 超时。CI 里按任务时长显式传 timeout。
-- **非交互**：agent 模式下权限应该设为宽松（允许所有工具）或用 hook 自动拒绝高风险操作。
-- **输出格式**：如果需要机器可读输出，用 `getLastAssistantText()`（`get_last_assistant_text` 命令）或解析事件流中的 `message_update` delta 事件，自己构建 JSON 输出。
-- **exit code**：基于 agent 是否成功完成任务来决定 exit 0 还是 1。
+- **超时**：`promptAndWait` / `waitForIdle` / `collectEvents` 默认 60s 超时；单条 RPC 命令响应默认 30s 超时。CI 长任务需显式传入 timeout。
+- **非交互安全边界**：通过 `--tools` / `excludeTools` 收紧可用工具集合，或挂一个自动拒绝高危命令的扩展。
+- **取最终结果**：优先调 `getLastAssistantText()`（或读取 `message_end` 权威消息），避免自己手工拼装 delta。
+- **退出码**：由宿主基于任务校验结果决定 `process.exit(0)` 或 `1`。
 
 ## Recipe 3：本地后台任务 / Supervisor
 
 ### 场景
 
-你有一个常驻的后台进程，管理多个 pi-mono agent 实例。每个实例看一个项目或一个分支，定时巡检或响应事件。
+常驻后台进程管理多个独立的 pi-mono agent 实例，按仓库或分支分派巡检、修复任务。
 
 ### 推荐接法
 
-**RPC 子进程（每个 agent 一个进程）+ supervisor 管理生命周期**
+**RPC 子进程（每个 agent 独立进程）+ supervisor 管理生命周期**
 
 ```ts
-import { RpcClient } from "@earendil-works/pi-coding-agent"
+import { RpcClient } from "@earendil-works/pi-coding-agent";
 
 class AgentWorker {
-  private client: RpcClient
-  private status: "idle" | "running" = "idle"
+  private client: RpcClient;
+  private started = false;
+  status: "idle" | "running" = "idle";
 
-  constructor(private repoPath: string) {
+  constructor(repoPath: string) {
     this.client = new RpcClient({
       cwd: repoPath,
       provider: "anthropic",
       model: "claude-haiku-4-5",
-    })
+    });
   }
 
-  async start() {
-    await this.client.start()
+  async ensureStarted() {
+    if (this.started) return;
+    await this.client.start();
+    this.started = true;
   }
 
   async runTask(prompt: string) {
-    this.status = "running"
+    await this.ensureStarted();
+    this.status = "running";
     try {
-      // prompt() 发送后立即返回；等待完成用 waitForIdle()（监听 agent_settled 事件）
-      await this.client.prompt(prompt)
-      await this.client.waitForIdle(5 * 60_000)
+      const disposition = await this.client.prompt(prompt);
+      if (disposition !== "handled") {
+        await this.client.waitForIdle(5 * 60_000);
+      }
     } finally {
-      this.status = "idle"
+      this.status = "idle";
     }
   }
 
   async shutdown() {
-    await this.client.stop()
+    if (!this.started) return;
+    await this.client.stop();
+    this.started = false;
   }
 }
 
-// Supervisor
-const workers = new Map<string, AgentWorker>()
+const workers = new Map<string, AgentWorker>();
 
 async function dispatchTask(repo: string, task: string) {
-  if (!workers.has(repo)) {
-    workers.set(repo, new AgentWorker(repo))
+  let worker = workers.get(repo);
+  if (!worker) {
+    worker = new AgentWorker(repo);
+    workers.set(repo, worker);
   }
-  const worker = workers.get(repo)!
   if (worker.status === "idle") {
-    await worker.runTask(task)
+    await worker.runTask(task);
   }
 }
 ```
 
 ### 关键点
 
-- **进程隔离**：每个 agent 独立进程，一个崩溃不影响其他。
-- **资源控制**：限制并发 agent 数，避免资源耗尽。
-- **健康检查**：如果 agent 进程僵死或超时，kill 并 restart（`RpcClient` 会把子进程退出码汇成 error 抛给 pending 请求）。
-- **队列**：通过 `setSteeringMode`/`setFollowUpMode`（命令 `set_steering_mode`/`set_follow_up_mode`，取值 `"all" | "one-at-a-time"`）控制并发。
+- **进程隔离**：每个 worker 独立子进程，单个崩溃不影响其余仓库。
+- **健康检查与重启**：子进程异常退出时 `RpcClient` 会把退出码/信号汇成 error 拒绝所有 pending 请求，supervisor 据此销毁并重建 worker。
+- **队列控制**：通过 `setSteeringMode` / `setFollowUpMode`（`"all" | "one-at-a-time"`）控制运行中队列消费方式。
 
 ## Recipe 4：IDE 插件（VS Code / JetBrains）
 
 ### 场景
 
-你的 IDE 插件需要一个 AI coding 助手。用户可以在侧边栏聊天、内联编辑、看到 diff 预览。
+IDE 插件内置聊天侧边栏、内联编辑与 diff 预览。
 
 ### 推荐接法
 
-**SDK in-process（VS Code extension 的 Node 进程）**
-
-IDE 插件的扩展进程本身就是 Node 环境，SDK 可以直接在里面运行：
+**Track 1 SDK in-process（VS Code 扩展进程本身是 Node 环境）**
 
 ```ts
-// VS Code extension
-import * as vscode from "vscode"
-import { createAgentSession } from "@earendil-works/pi-coding-agent"
+import * as vscode from "vscode";
+import { createAgentSession } from "@earendil-works/pi-coding-agent";
 
 export async function activate(context: vscode.ExtensionContext) {
-  // createAgentSession 返回 { session, ... }，需解构
   const { session } = await createAgentSession({
     cwd: vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? process.cwd(),
-    model: resolveModelFromConfig(), // Model 对象
-  })
+    model: resolveModelFromConfig(), // 返回 pi-ai Model 对象
+  });
 
-  // 事件 → VS Code UI（subscribe，不是 .on("event")）
-  session.subscribe((event) => {
+  const unsubscribe = session.subscribe((event) => {
     if (event.type === "message_update") {
-      chatPanel.applyDelta(event.assistantMessageEvent)
+      chatPanel.applyDelta(event.assistantMessageEvent);
     }
     if (event.type === "tool_execution_end" && event.toolName === "edit") {
-      // 触发 diff 预览（event: { toolCallId, toolName, result, isError }）
-      diffPanel.showDiff(event.result)
+      diffPanel.showDiff(event.result);
     }
-  })
+  });
 
-  // 注册 VS Code 命令
-  vscode.commands.registerCommand("pi.prompt", async () => {
-    const text = await vscode.window.showInputBox({ prompt: "What should I do?" })
-    if (text) await session.prompt(text)
-  })
-
-  vscode.commands.registerCommand("pi.abort", () => session.abort())
+  context.subscriptions.push(
+    vscode.commands.registerCommand("pi.prompt", async () => {
+      const text = await vscode.window.showInputBox({ prompt: "What should I do?" });
+      if (text) await session.prompt(text);
+    }),
+    vscode.commands.registerCommand("pi.abort", () => session.abort()),
+    {
+      dispose: () => {
+        unsubscribe();
+        session.dispose();
+      },
+    },
+  );
 }
 ```
 
 ### 关键点
 
-- **cwd**：设为 VS Code workspace 根目录，让 agent 有正确的文件访问上下文。
-- **权限**：在 `beforeToolCall` 中集成 IDE 的确认对话框。
-- **Diff**：`edit` 和 `write` 工具完成后，用 VS Code 的 DiffEditor 展示变更。
-- **配置**：从 VS Code settings 读 provider/apiKey/model 配置。
+- **cwd**：设为 workspace 根目录，确保工具和项目级 `.pi/` 资源发现对齐。
+- **权限与 Diff**：通过内联扩展 `tool_call` 接入 IDE 确认弹窗；在 `tool_execution_end` 时对接 IDE 的 DiffEditor。
+- **资源释放**：在 `ExtensionContext.subscriptions` 中注册 `unsubscribe()` 与 `session.dispose()`。
 
 ## Recipe 5：非 JS/TS 语言集成（Python / Go / Rust）
 
 ### 场景
 
-你的后端是 Python/Go/Rust，想调用 pi-mono 做代码分析或自动修复。
+Python / Go / Rust 后端希望调用 pi-mono 执行代码分析或自动修复。
 
 ### 推荐接法
 
-**RPC 子进程 + JSONL 协议**
-
-在 Python 中实现：
+**RPC 子进程 + LF-only 二进制管道解析**
 
 ```python
-import subprocess
 import json
+import subprocess
+
 
 class PiAgent:
     def __init__(self, cwd=".", provider="anthropic", model="claude-sonnet-4-6"):
+        # 使用二进制管道，仅按 LF (\n) 分割，避免 Unicode 行分隔符 U+2028/U+2029 破坏 JSONL 帧
         self.process = subprocess.Popen(
-            ["node", "dist/cli.js", "--mode", "rpc",
-             "--provider", provider, "--model", model],
+            ["pi", "--mode", "rpc", "--provider", provider, "--model", model],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             cwd=cwd,
-            text=True,
         )
+        self._req_id = 0
 
-    def send(self, command: dict) -> None:
-        line = json.dumps(command) + "\n"
-        self.process.stdin.write(line)
+    def send(self, command: dict) -> str:
+        self._req_id += 1
+        req_id = f"req-{self._req_id}"
+        payload = {**command, "id": req_id}
+        assert self.process.stdin is not None
+        self.process.stdin.write(json.dumps(payload).encode("utf-8") + b"\n")
         self.process.stdin.flush()
+        return req_id
 
-    def read_response(self) -> dict:
-        line = self.process.stdout.readline()
-        return json.loads(line)
+    def read_record(self) -> dict | None:
+        assert self.process.stdout is not None
+        raw = self.process.stdout.readline()
+        if not raw:
+            return None
+        return json.loads(raw.decode("utf-8"))
 
     def prompt(self, message: str):
-        # v0.84.2 协议（rpc-types.ts / rpc-mode.ts）：
-        #   stdout 上混合两类行——事件行和命令应答行
-        #   事件行：{"type":"event","event":{...AgentSessionEvent（message_update 已裁成纯 delta）...}}
-        #   应答行：{"id":..., "type":"response","command":...,"success":true/false,"data":...}
-        #           （prompt 的 preflight 成功也会先发一条 success 应答，表示"已接受"）
-        # 一轮 prompt 的完成信号是 type=="event" 且 event.type=="agent_settled"
-        self.send({"type": "prompt", "message": message})
-        while True:
-            line = self.read_response()
-            if line.get("type") == "event" and line["event"]["type"] == "agent_settled":
+        # stdout 上每行都是顶层对象：
+        #   - 命令应答：{"id": "...", "type": "response", "command": "prompt", "success": true, "data": {"disposition": ...}}
+        #   - 会话事件：{"type": "message_update" | "tool_execution_*" | "agent_settled", ...}（无外层 event 包装）
+        req_id = self.send({"type": "prompt", "message": message})
+        while (record := self.read_record()) is not None:
+            if record.get("type") == "response" and record.get("id") == req_id:
+                if not record.get("success"):
+                    raise RuntimeError(record.get("error", "prompt failed"))
+                if record.get("data", {}).get("disposition") == "handled":
+                    break  # 已被扩展命令/input handler 消费，不会触发 agent_settled
+                continue
+            yield record
+            if record.get("type") == "agent_settled":
                 break
-            if line.get("type") == "response":
-                continue  # 命令应答，流式场景可忽略
-            yield line
 
     def close(self):
-        self.process.terminate()
+        # 关闭 stdin 触发有序关机，等待收尾与凭证刷新落盘
+        if self.process.stdin:
+            self.process.stdin.close()
+        try:
+            self.process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            self.process.terminate()
+            self.process.wait(timeout=5)
 ```
 
 ### 关键点
 
-- **JSONL 成帧**：只用 `\n` 分割，不要用 Python 的 `splitlines()`（它会把 U+2028/U+2029 等 Unicode 行分隔符也当作换行，而它们在 JSON 字符串里合法——这正是 `jsonl.ts` 不用 Node readline 的原因）。
-- **编码**：stdin/stdout 使用 UTF-8。
-- **进程管理**：确保 agent 进程在宿主退出时被 kill。
-- **超时**：设置读写超时，避免卡死。
-- **其他路径**：~~多客户端/远程场景可评估 experimental 的 `@earendil-works/pi-client` + `pi-server`（CBOR framing，见 `integration/02-advanced.md`）~~——**该路径已于 v1.2.0 删除**（`7472cda0d`：`packages/client`、`packages/server`、`packages/protocol` 三包整体移除，CBOR 协议线本体一并删除），**官方未提供替代的远程栈**。若仍需多客户端/远程场景，只能自行在 RPC 子进程路径（本页上文）之上构建，或改用 SDK 进程内路径。
+- **JSONL 成帧**：用二进制流按 `\n` 切分，绝不用 `str.splitlines()`（会把 `U+2028`/`U+2029` 当换行）。
+- **有序关机**：关闭 stdin 触发有序退出，不要一开始就强杀，避免中断收尾或 OAuth token 写盘。
+- **远程执行与多进程场景**：早期实验性的 `packages/protocol` / `packages/client` / `packages/server`（CBOR 协议）已于 v1.2.0 删除。如今需要远程工作区或多进程架构，直接评估 **Track 2**：[`@earendil-works/pi-env`](../../packages/env/README.md)（`RemoteExecutionEnv` + Rust `pi-env` daemon，跨 SSH/relay 远程执行）+ [`@earendil-works/pi-durable`](../../packages/durable/README.md) + [`@earendil-works/chord`](../../packages/chord/README.md) v2（驱动 `apps/p4`）。
 
 ## 各 Recipe 对比
 
 | Recipe | 集成方式 | 事件通道 | 权限模型 | 进程模型 |
 |---|---|---|---|---|
-| Web App | SDK in-process | `session.subscribe` + IPC/WS | hook 阻断 + 前端弹窗 | 主进程内 |
-| CLI/CI | RPC 子进程 | JSONL stdout | 宽松/自动拒绝 | 子进程 |
-| 后台 Supervisor | RPC 子进程 | JSONL stdout | hook 阻断 | 每 worker 一进程 |
-| IDE 插件 | SDK in-process | `session.subscribe` | hook 阻断 + IDE 对话框 | 扩展进程内 |
-| 非 JS 语言 | RPC 子进程 | JSONL stdout | 宽松/自建交互 | 子进程 |
+| Web / 桌面 App | Track 1 SDK in-process | `session.subscribe` + IPC/WS | 扩展 `tool_call` hook + 前端弹窗 | 主进程/后端进程内 |
+| CLI / CI | Track 1 RPC（或 `--mode json`） | JSONL stdout | 收紧工具集 / 自动策略 | 子进程 |
+| 后台 Supervisor | Track 1 RPC 子进程 | JSONL stdout | 扩展 hook | 每 worker 一进程 |
+| IDE 插件 | Track 1 SDK in-process | `session.subscribe` | 扩展 `tool_call` + IDE 对话框 | 扩展进程内 |
+| 非 JS 语言 | Track 1 RPC 子进程 | 二进制管道 JSONL stdout | 扩展 hook / `extension_ui_request` | 子进程 |
 
 ## 进阶组合
 
-- **多 agent 协作**：spawn 多个 RPC 子进程，通过 supervisor 分配任务。
-- **Session 持久化**：通过 `SessionManager` 的本地 JSONL 文件实现重启恢复。
-- **自定义工具**：SDK 路线通过 `createAgentSession({ customTools })` 注入业务工具；RPC 路线上子进程不接受 customTools，需把工具做成 extension/skill 装进 agent 侧（`~/.pi/agent` 或项目 `.pi/`）再走 RPC。
+- **多 agent 协作**：Track 1 可由 supervisor 管理多个 RPC 子进程；需要可重启的父子任务编排与工具挂起等待子 agent（`SubmissionSettled` signal）时，选用 Track 2 `@earendil-works/pi-durable`。
+- **Session 持久化**：Track 1 通过 `SessionManager` 读写本地 JSONL v3 文件，替换会话走 `AgentSessionRuntime`；Track 2 支持 Memory / SQLite / JSONL / IndexedDB / `StoreStorage` 五种后端。
+- **自定义工具**：SDK 通过 `createAgentSession({ customTools })` 注入；RPC 子进程则将工具打包为 extension 放入全局 `~/.pi/agent/extensions/` 或项目 `.pi/extensions/`。
 
 ## 常见陷阱
 
-1. **promise 不等于完成**：`session.prompt()`（SDK）与 `client.prompt()`（RPC）都在消息入队/发送后立即返回，agent 可能还在运行工具。SDK 等 `session.waitForIdle()` 或 `agent_settled` 事件；RPC 用 `client.waitForIdle()`/`promptAndWait()`——协议里没有 `ended` 消息。
-2. **多次同时 prompt**：Agent 有队列模式控制，默认 steering `one-at-a-time`（串行）。如果需要同时处理多个 prompt，用多个 AgentSession/RpcClient 实例。
-3. **cwd 不一致**：Agent 的 cwd 决定了它能看到哪些文件。确保 cwd 和宿主预期的项目根目录一致。
-4. **进程不清理**：RPC 子进程在宿主退出时必须 kill（`await client.stop()`；异常路径用 `process.on("exit", ...)` 兜底）。SDK 侧对应 `session.dispose()`。
-5. **自定义 provider（v0.86.0 起）**：pi-ai 的 provider 输入已改为 branded `TranscriptContext`（#9548）——自定义 `StreamFunction` 不能再读 `context.systemPrompt`/`context.tools`，必须用 `getCurrentSystemPrompt()`/`getCurrentTools()` 从 `context.messages` 重放；`ToolCall.arguments`/`ToolResultMessage.details` 只接受 JSON 兼容值。详见 03 的警示与 [`packages/ai/README.md`](../../packages/ai/README.md)。扩展侧想调已配置的模型，直接用 `ctx.modelRegistry.stream()/streamSimple()`（#8964），不用自己管 key。
-6. **报障渠道（v0.86.0 起）**：pi 自带 `/bug [description]`（interactive mode）打包 redact 后的环境/model/extension 元数据生成报告（zip 或上传 Radius gateway），崩溃记入 `~/.pi/agent/crashes.json` 并在下次启动通告。宿主集成遇到问题需要用户提交诊断信息时，可提示走这条路径；自建 harness 的等价物需自己实现。
+1. **混淆 SDK 与 RPC 的 `prompt()` 完成语义**：SDK 中对被接受的 run，`await session.prompt()` 会等到该 run 完成（含自动重试）才 resolve，但排队或被扩展消费的调用会提前返回；RPC 中 `client.prompt()` / `{"type":"prompt"}` 在 preflight 接受后立即返回 `disposition`，非 `"handled"` 时须等待顶层 `agent_settled` 事件（`client.waitForIdle()` / `promptAndWait()`），协议里没有 `ended` 消息。
+2. **在运行中盲调 `prompt()`**：session 正在 streaming 时调用 `prompt()` 必须带 `streamingBehavior: "steer" | "followUp"`，否则会报错；并发到达空闲 session 的两次 `prompt()` 也会遵循这一规则。
+3. **旧版 TypeBox 导入路径**：v1.5.0 起 `@earendil-works/pi-ai` 不再导出 `Type` / `Static`，工具参数请从 `"typebox"` 或 `"@earendil-works/pi-schema"` 导入。
+4. **忘记 `dispose()` / `stop()`**：RPC 子进程退出应优先关闭 stdin 或调用 `await client.stop()`；SDK 单会话调用 `session.dispose()`，`AgentSessionRuntime` 调用 `await runtime.dispose()` 以确保 OAuth 凭证刷新落盘。
+5. **自定义 provider 的 `TranscriptContext`**：自定义 `StreamFunction` 接收 branded `TranscriptContext`，不能再读 `context.systemPrompt` / `context.tools`，需用 `getCurrentSystemPrompt()` / `getCurrentTools()` 从 `context.messages` 重放；扩展内调模型直接走 `ctx.modelRegistry.stream()` / `streamSimple()` / `classify()` / `generateImages()`（见 [`packages/ai/README.md`](../../packages/ai/README.md)）。
+6. **崩溃日志与报障渠道**：`pi-coding-agent` 在 interactive 模式下提供 `/bug [description]`（打包脱敏后的环境/模型/扩展诊断），崩溃与终端意外断开记录写入 `<agentDir>/crashes.json`（默认 `~/.pi/agent/crashes.json`，含 `uncaught_exception`、`fatal_error` 与 v1.8.0 新增的 `terminal_lost`，见 [`packages/coding-agent/src/core/crash-log.ts`](../../packages/coding-agent/src/core/crash-log.ts)），并在下次启动时提示；自建外部 harness 的崩溃采集需自行实现。

@@ -34,7 +34,7 @@ pi-mono 的测试不是一个套件而是四层机制：运行隔离（test.sh�
 **能证明**：AgentSession 生命周期、事件序列、extension 钩子、工具调用编排等核心逻辑在脚本化模型行为下的正确性；确定性、可重复、无网络。
 **不能证明**：真实模型输出质量、真实 provider API 的兼容性、网络层行为；faux 响应是测试自己写的，模型侧回归（prompt/解析变化）不在此层暴露。
 
-**faux provider 是公开可复用的**（**运行时事实**）：`@earendil-works/pi-ai` 的 exports map 含 `./compat` 子路径；`packages/ai/src/compat.ts` 导出 `registerFauxProvider`与自己实现的 `streamSimple`——后者经 api-provider 注册表分发到各 API 的实现（； 的逐 API `export *` 只转发懒工厂）；主仓 harness 自己就是从 `@earendil-works/pi-ai/compat` 导入这两个符号。独立扩展仓可以用同一模式测自己的 extension：真实 `AgentSession`（需要真实发现路径时再传入真实 `ResourceLoader`）+ faux provider，不碰真实 API。这是**扩展仓建议**中最直接可移用的一层。
+**faux provider 是公开可复用的**（**运行时事实**）：`@earendil-works/pi-ai` 的 exports map 含 `./compat` 子路径；`packages/ai/src/compat.ts` 导出 `registerFauxProvider` 与自己实现的 `streamSimple`——后者经 api-provider 注册表分发到各 API 的实现（`packages/ai/src/compat.ts` 顶部对 `packages/ai/src/api/` 的逐 API `export *` 只转发懒工厂）；主仓 harness 自己就是从 `@earendil-works/pi-ai/compat` 导入这两个符号。独立扩展仓可以用同一模式测自己的 extension：真实 `AgentSession`（需要真实发现路径时再传入真实 `ResourceLoader`）+ faux provider，不碰真实 API。这是**扩展仓建议**中最直接可移用的一层。
 
 [E045](../_evidence/render.md#e045)
 

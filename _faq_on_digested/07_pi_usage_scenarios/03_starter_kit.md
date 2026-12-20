@@ -4,12 +4,12 @@
 
 ## pi 启动时"看到"的文件系统
 
-pi 没有中心化配置页,它的"能力视图"就是三层文件系统(v0.84.4,见 `packages/coding-agent/docs/usage.md`、`skills.md`、`prompt-templates.md`):
+pi 没有中心化配置页,它的"能力视图"就是三层文件系统(见 `packages/coding-agent/docs/usage.md`、`skills.md`、`prompt-templates.md`、`mcp.md`):
 
 | 层 | 位置 | 放什么 | 备注 |
 |---|---|---|---|
-| 全局层 | `~/.pi/agent/` | `AGENTS.md`(个人规则)、`prompts/*.md`、`skills/`、`extensions/`、`settings.json` | 所有项目生效,无 trust 问题 |
-| 项目层 | 项目根 + `.pi/` | 根 `AGENTS.md`(或 `CLAUDE.md`)、`.pi/prompts/*.md`、`.pi/skills/`、`.agents/skills/` | 项目 `.pi/` 资源要等项目被 trust 后才加载(首次交互启动会问;`/trust` 保存) |
+| 全局层 | `~/.pi/agent/` | `AGENTS.md`(个人规则)、`prompts/*.md`、`skills/`、`extensions/`、`settings.json`、`mcp.json` | 所有项目生效,无 trust 问题 |
+| 项目层 | 项目根 + `.pi/` | 根 `AGENTS.md`(或 `CLAUDE.md`)、`.pi/prompts/*.md`、`.pi/skills/`、`.agents/skills/`、`.pi/mcp.json` | 项目 `.pi/` 资源(含 `.pi/mcp.json`)要等项目被 trust 后才加载(首次交互启动会问;`/trust` 保存) |
 | CLI 层 | 启动参数 | `--skill <path>`、`--prompt-template <path>`、`-e <extension>`、`--tools <list>` | 一次性覆盖,叠加在上两层之上 |
 
 验证"pi 真的看到了":启动 header 会列出载入的 context files、prompt templates、skills、extensions;或启动后输入 `/` 看模板与 `/skill:` 命令补全。
@@ -42,12 +42,14 @@ npx skills add mattpocock/skills --agent pi -g
 
 ## 第二层:按场景装包(不要一次全装,货号见 [05 篇](05_package_ecosystem.md))
 
+> 注：Pi 自 `v1.0.0` 起已内置 MCP 支持（`builtin:mcp`，读取 `~/.pi/agent/mcp.json` 与 `.pi/mcp.json`，可通过 `pi mcp add` 或会话内 `/mcp` 管理）；仅在希望用第三方 `/mcp` 扩展替代内置实现（如复用既有 `.mcp.json`）时再按需选装 `pi-mcp-adapter`（安装后会接管 `/mcp` 并替代内置 `mcp.json` 加载）。
+
 ```bash
 # 开发栈(按需挑)
 pi install npm:pi-lens                    # 每次 edit 自动跑 LSP/linter/类型检查——把"验证回路"机械化
 pi install npm:@juicesharp/rpiv-todo      # 任务状态抗 compaction
 pi install npm:pi-subagents               # reviewer/oracle 第二意见、scout 调查
-pi install npm:pi-mcp-adapter             # 需要接 MCP 时(导入现有 .mcp.json 即可)
+pi install npm:pi-mcp-adapter             # 可选替代件:接管 /mcp 并导入现有 .mcp.json(常规 MCP 直接用内置 builtin:mcp / mcp.json)
 
 # 研究/信息加工栈
 pi install npm:pi-web-access              # 零配置搜索/抓取/PDF/YouTube

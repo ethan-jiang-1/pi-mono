@@ -2,137 +2,164 @@
 
 ## 用户问题
 
-在 `.pi/` 放了一个 prompt template，启动 pi 后它没出现。在 `~/.pi/agent/` 放了一个 skill，也没出现。为什么？
+在 `.pi/` 放了一个 prompt template 或 `mcp.json`，启动 pi 后它没出现；或在 `~/.pi/agent/` 放了一个 skill，也没出现。为什么？
 
-回答这个问题需要理解 pi 的配置加载链——不是所有文件都在同一时刻被同一个扫描发现。三层加载链按"宽→窄"叠加，且有 trust 闸门。
+回答这个问题需要理解 pi 的配置加载链——不同文件由不同发现路径加载，三层按“宽 → 窄”叠加，且项目层受 **project trust** 闸门控制。
 
 ## 三层总览
 
 | 层 | 位置 | 放什么 | 什么时候生效 | 是否受 trust 控制 |
-|---|------|--------|-------------|------------------|
-| **全局层** | `~/.pi/agent/` | 个人纪律、全局技能、全局扩展、全局 prompt 模板 | 所有项目自动 | 否（全信任） |
-| **项目层** | `<cwd>/.pi/` 及父目录 `.pi/` | 项目特定 prompts、skills、extensions | 首次交互问信任，`/trust` 保存 | 是 |
-| **CLI 层** | 启动参数 | `--skill`、`--prompt-template`、`-e`、`--tools`、`--no-mcp` | 仅本次启动 | 否（一次性覆盖） |
+|---|---|---|---|---|
+| **全局层（agent directory）** | `~/.pi/agent/`（可由 `PI_CODING_AGENT_DIR` 覆盖） | 个人 `AGENTS.md`、`settings.json`、`mcp.json`、`keybindings.json`、`models.json`、`auth.json`、`SYSTEM.md`、`APPEND_SYSTEM.md`、全局 `prompts/`、`skills/`、`extensions/`、`themes/` | 所有项目自动 | 否（全信任） |
+| **项目层** | `<cwd>/.pi/`（以及上下文文件沿 cwd 向上的目录链） | 项目 `settings.json`、`mcp.json`、`SYSTEM.md`、`APPEND_SYSTEM.md`、项目 `prompts/`、`skills/`、`extensions/`、`themes/`、项目 `.agents/skills/` | 交互确认信任或 `/trust` 保存后加载（仅 `sessionDir` 在 trust 之前读取） | **是**（上下文文件 `AGENTS.md`/`CLAUDE.md` 除外） |
+| **CLI 层** | 启动参数 | `-e`、`--skill`、`--prompt-template`、`--theme`、`--tools`、`--exclude-tools`、`--no-tools`、`--no-extensions`、`--no-mcp`、`--models`、`--approve` / `--no-approve` | 仅本次启动 | 否（一次性覆盖） |
 
 ## 全局层：`~/.pi/agent/`
 
-加载顺序和内容：
+完整目录与职责（见 [Configuration](../../packages/coding-agent/docs/configuration.md)）：
 
-```
+```text
 ~/.pi/agent/
-├── AGENTS.md              → 注入 <project_context>（作为最顶层的父目录上下文）
-├── prompts/*.md           → 注册为 /command（全局可用）
-├── skills/                → 加入 <available_skills> 目录
-├── extensions/*.ts        → jiti 加载，挂到 agent loop
-├── settings.json          → defaultProvider、defaultModel、tools、skills 数组等
-├── trust.json             → 已信任的项目列表
-└── models.json            → 自定义模型定义
+├── AGENTS.override.md / AGENTS.md / CLAUDE.md  → 个人全局上下文（注入 <project_context>）
+├── SYSTEM.md / APPEND_SYSTEM.md                → 替换或追加默认 system prompt
+├── settings.json                               → 全局偏好、默认值、资源路径与 packages 声明
+├── keybindings.json                            → 自定义 TUI 与应用快捷键
+├── mcp.json                                    → 全局 MCP 服务器配置
+├── models.json                                 → 兼容端点、自定义模型与 modelOverrides
+├── auth.json / mcp-auth.json                   → 保存的 provider 与 MCP OAuth 凭证
+├── trust.json                                  → 已保存的项目信任决定
+├── prompts/*.md                                → 全局 prompt 模板（/命令）
+├── skills/                                     → 全局 skills（另兼容 ~/.agents/skills/）
+├── extensions/*.ts                             → jiti 加载的全局扩展
+└── themes/*.json                               → 全局自定义主题（支持热重载）
 ```
 
-**关键事实**（来自 `_digested/harness/04-Self-Description/4.4_context_layers.md` 和本机审计 `_faq_on_digested/07/04_local_audit.md`）：
+**关键事实**（来自 `harness/04-Self-Description/4.4_context_layers.md` 与本机审计 `_faq_on_digested/07_pi_usage_scenarios/04_local_audit.md`）：
 
-全局层在所有项目生效。**它不受 trust 机制控制。** 你在全局层放的东西，对所有项目立即可见。这既是便利（语言偏好、git 纪律可以写一次全局生效）也是风险（全局层加了 20 个 skill，hello-world 项目也要付 20 个 skill 的 token 价）。
+全局层在所有项目生效，**不受 trust 机制控制**。这既是便利（语言偏好、git 纪律、常用 `keybindings.json` 和个人 `mcp.json` 写一次全项目复用）也是成本放大器（全局层堆 20+ 个 skill 或重扩展，hello-world 项目也要付对应 token 价）。
 
-## 项目层：`.pi/`
+此外，Pi 通过 `settings.json` 的 `packages` 字段管理 npm、git 或本地 Pi 包（`pi install` 默认写全局 `settings.json`，`-l`/`--local` 写项目 `.pi/settings.json`）；托管包安装目录与临时 `-e` 包缓存位于 agent 目录或项目 `.pi/` 下，并按包内 `extensions/`、`skills/`、`prompts/`、`themes/` 或 `package.json` 的 `pi` 清单发现资源。
 
-加载顺序和内容：
+## 项目层：`.pi/` 与上下文文件链
 
-```
+项目层分成两类加载行为不同的资产：
+
+### 1. 受 project trust 保护的 `.pi/` 目录
+
+```text
 <project>/.pi/
-├── AGENTS.override.md      → 如果存在，覆盖项目根 AGENTS.md
-├── prompts/*.md            → 注册为 /command（仅本项目可用）
-├── skills/                 → 加入 <available_skills> 目录
-└── extensions/*.ts         → jiti 加载，挂到 agent loop
+├── settings.json           → 项目级设置、资源路径与项目 packages 声明（覆盖全局层）
+├── mcp.json                → 项目 MCP 服务器（同名覆盖或仅覆写 enabled/exposure/toolExposure）
+├── SYSTEM.md               → 替换本项目的默认 system prompt（覆盖全局 SYSTEM.md，不合并）
+├── APPEND_SYSTEM.md        → 追加本项目指令到 system prompt（覆盖全局 APPEND_SYSTEM.md，不合并）
+├── prompts/*.md            → 本项目 prompt 模板（/命令）
+├── skills/                 → 本项目 skills（另扫描 cwd 到仓库根的 .agents/skills/）
+├── extensions/*.ts         → 本项目扩展（可执行代码）
+└── themes/*.json           → 本项目主题
 ```
 
-**关键机制**：项目层受 **trust** 控制。
+**Project trust 闸门**（见 [security.md](../../packages/coding-agent/docs/security.md#understand-project-trust)）：
 
-首次在一个项目里启动 pi，交互提示 "信任这个项目吗？"（因为 `.pi/` 里的扩展会被执行代码）。信任后记入 `~/.pi/agent/trust.json`，后续启动自动加载。也可用 `/trust` 手动管理。
+当 cwd 下存在 `.pi/settings.json`、`.pi/mcp.json`、`.pi/` 下的 `extensions`、`skills`、`prompts`、`themes`、`SYSTEM.md`、`APPEND_SYSTEM.md` 或项目 `.agents/skills` 时，Pi 需要信任决策（空 `.pi/` 不触发）：
 
-**未被信任的项目，`.pi/` 里的扩展不会被加载。** prompt template 和 skill 是否加载取决于具体实现（v0.84.4 的默认行为是都等 trust）。
+1. CLI 参数 `--approve` / `--no-approve` 优先。
+2. 全局或 CLI 扩展的 `project_trust` 事件处理器（第一个返回 `"yes"` 或 `"no"` 的生效）。
+3. `~/.pi/agent/trust.json` 中针对 cwd 或最近祖先目录的已保存决定（`/trust` 管理）。
+4. 全局 `defaultProjectTrust` 设置（默认 `"ask"`；在 print/JSON/RPC 等非交互模式下 `"ask"` 和 `"never"` 均跳过受保护资源）。
 
-**父目录链继承**：`loadProjectContextFiles` 从 cwd 向上遍历到根，收集每层的 `AGENTS.md`/`CLAUDE.md`，`unshift` 保证"根部的在前"，去重（`seenPaths`），并处理 git worktree 的 shadow 情况。外地 `AGENTS.override.md` 在候选表里排第一，可覆盖上层的同名文件。
+唯一在 trust 判定之前读取的项目字段是 `.pi/settings.json` 中的 `sessionDir`（用于先定位会话目录）；其余受保护配置与项目 `packages` 都在授权后才加载或安装。
+
+### 2. 不受 trust 闸门控制的上下文文件链
+
+`AGENTS.override.md`、`AGENTS.md`、`AGENTS.MD`、`CLAUDE.md`、`CLAUDE.MD` 位于目录本身（不是 `.pi/` 内部）。`loadProjectContextFiles` 从 `<agent-dir>` 起，并沿 cwd 向上遍历祖先目录收集上下文文件：
+
+- 同一目录内按 `AGENTS.override.md` → `AGENTS.md` → `AGENTS.MD` → `CLAUDE.md` → `CLAUDE.MD` 取第一个命中文件；`AGENTS.override.md` 只覆盖同目录的 `AGENTS.md`/`CLAUDE.md`，不屏蔽全局层或其他目录。
+- 祖先目录越靠近根越先注入，并自动处理 `git worktree` 嵌套时主仓库上下文文件被影子重复加载的问题。
+- 上下文文件发现不依赖 project trust，因此任何仓库里的文本指令都应视为不可信输入。
 
 ## CLI 层：一次性覆盖
 
-```
-pi --tools read,grep,find,ls        # 覆盖内置工具白名单
-pi -e ./my-extension.ts              # 加一个扩展（仅本次）
-pi --skill ./custom-skill.md         # 加一个 skill（仅本次）
-pi --prompt-template ./tmpl.md       # 加一个 prompt template（仅本次）
-pi --models claude-sonnet-4-20250514 # 显式指定模型
-pi --no-tools                        # 纯对话，无工具
-pi --no-mcp                          # 不加载内置 MCP 扩展（不连 server，无 MCP 工具）
-```
-
-**CLI 层覆盖全局层 + 项目层**，但只对本次启动有效。下次启动回到全局层 + 项目层的叠加。
-
-> v1.0.3+ 注：`--tools`/`--exclude-tools` 的条目现支持 `*` pattern，且 `--tools` **不再隐式移除 MCP 工具**——未命中的 MCP 工具保持注册、只经 tool_search/codemode 间接可达，除非条目以 `mcp__` 开头（如 `'mcp__radius__*'`）或显式 `--exclude-tools 'mcp__*'`。详见 [10d_toolset_switching.md](./10_extension_axes/10d_toolset_switching.md)。
-
-## 三层叠加的全景
-
-```
-             CLI 层（本次覆盖）
-                  │
-                  ├── CLI 扩展
-                  ├── CLI skill
-                  ├── CLI prompt template
-                  ├── CLI 工具白名单
-                  └── CLI 模型
-                  │
-  ┌───────────────┼───────────────┐
-  │  全局层        │  项目层        │
-  │ （所有项目）    │ （信任后）      │
-  │               │               │
-  │ AGENTS.md     │ AGENTS.override.md
-  │ prompts/      │ prompts/
-  │ skills/       │ skills/
-  │ extensions/   │ extensions/
-  │ settings.json │ （无 settings）
-  │ trust.json    │
-  │ models.json   │
-  └───────┬───────┴───────┬───────┘
-          │               │
-          ▼               ▼
-     注入 system prompt
-     + 注册 slash 命令
-     + 挂事件钩子
-     + 注册工具
+```bash
+pi --tools read,grep,find,ls         # 覆盖内置声明工具集
+pi --tools +codemode                 # 在默认/settings 工具集上增量追加
+pi --exclude-tools 'mcp__*'          # 用通配符排除工具（含 MCP）
+pi -e ./my-extension.ts              # 临时加载一个扩展（或 npm:/git: 包）
+pi --skill ./custom-skill.md         # 临时加载一个 skill
+pi --prompt-template ./tmpl.md       # 临时加载一个 prompt template
+pi --use-theme light/dark            # 本次运行指定主题
+pi --models claude-opus-5-5          # 显式指定模型范围
+pi --no-tools                        # 禁用全部工具
+pi --no-extensions                   # 禁用所有扩展（含四个 builtin:* 内置扩展）
+pi --no-mcp                          # 仅禁用本次运行的内置 MCP 扩展
 ```
 
-**重复注册规则**（来自 `harness/01-Architecture/1.2_single_injection.md` 的统一注入点机制）：
+**CLI 层覆盖全局层 + 项目层**，只对本次运行有效。注意 `--tools` 与 `--exclude-tools` 支持 `*` 通配模式，且 `--tools` **不再隐式移除 MCP 工具**——未命中的 MCP 工具保持注册并可通过 `codemode` / `tool_search` 间接调用，除非条目以 `mcp__` 开头（如 `'mcp__radius__*'`）或显式 `--exclude-tools 'mcp__*'`。详见 [10d_toolset_switching.md](./10_extension_axes/10d_toolset_switching.md)。
 
-- 同名命令：CLI 层覆盖项目层，项目层覆盖全局层
-- 同名工具：同覆盖规则
-- 同名事件钩子：**全部触发**，按注册顺序执行
-- 同名 provider：最后注册的生效
+## 三层叠加全景
+
+```text
+                      CLI 层（本次覆盖）
+                           │
+         -e / --skill / --prompt-template / --theme
+         --tools / --exclude-tools / --no-mcp / --models
+                           │
+    ┌──────────────────────┼──────────────────────┐
+    │  全局层 ~/.pi/agent/ │  项目层 <cwd>/.pi/   │
+    │ （所有项目，免 trust）│ （需 project trust） │
+    │                      │                      │
+    │ settings.json        │ settings.json        │  ← 项目覆盖全局；资源数组合并
+    │ mcp.json             │ mcp.json             │  ← 同名替换或仅覆写 enabled/exposure
+    │ keybindings.json     │                      │  ← 仅全局层
+    │ models.json          │                      │  ← 仅全局层
+    │ auth.json            │                      │  ← 仅全局层
+    │ SYSTEM.md            │ SYSTEM.md            │  ← 项目替换全局（不合并）
+    │ APPEND_SYSTEM.md     │ APPEND_SYSTEM.md     │  ← 项目替换全局（不合并）
+    │ prompts/             │ prompts/             │  ← 合并；/reload 热更新
+    │ skills/              │ skills/              │  ← 合并（+ ~/.agents/skills、.agents/skills）
+    │ extensions/          │ extensions/          │  ← 合并（+ settings.packages 资源）
+    │ themes/              │ themes/              │  ← 合并
+    │ packages (settings)  │ packages (settings)  │  ← 按包名/URL/路径去重，支持筛选覆盖
+    └──────────┬───────────┴──────────┬───────────┘
+               │                      │
+               │   + 上下文文件链（免 trust）：
+               │     <agent-dir>/AGENTS.md + 祖先与 cwd 的 AGENTS(.override).md / CLAUDE.md
+               ▼                      ▼
+       合并设置 / 加载包 / 连接 MCP / 拼装 system prompt / 注册命令、钩子与工具
+```
+
+**重复注册与冲突规则**（见 `harness/01-Architecture/1.2_single_injection.md` 与 `docs/packages.md`）：
+
+- **设置键**：项目 `.pi/settings.json` 覆盖全局层；仅全局键（`defaultProjectTrust`、`cacheWarming`、`httpProxy`、`selfUpdateCommand`、`deviceId`）不被项目层覆盖。
+- **`packages`**：同一包（按 npm 包名、去 ref 的 git URL 或规范绝对路径识别）在两层同时声明时，项目项通常替换全局项；若项目项设置 `autoload: false`，则作为全局项的过滤增量叠加。
+- **内置可替换扩展**：四个 `builtin:*` 扩展（`builtin:mcp`、`builtin:llama.cpp`、`builtin:codemode`、`builtin:tool-search`）默认加载；当用户扩展注册了同名工具、命令或 flag（如 `pi-mcp-adapter` 注册 `/mcp`）时，带 `replaceable: true` 的内置扩展会自动让位。
+- **同名事件钩子**：全部触发，按扩展加载顺序执行。
+- **同名 provider / MCP server**：后注册或更高优先级配置生效；`mcp.json` 中的服务器覆盖扩展用 `pi.registerMcpServer()` 注册的同名服务器。
 
 ## 对配置决策的影响
 
-> **三条规则**：
->
-> 1. 你想让一个配置在所有项目生效 → `~/.pi/agent/`
-> 2. 你想让一个配置只在本项目生效 → `.pi/`
-> 3. 你想试一下某个配置但不确定是否长期要 → `--flag`
+1. **所有项目都要用** → 放 `~/.pi/agent/`（全局层）。
+2. **只对当前仓库生效（可随团队共享）** → 放 `.pi/`（项目层，信任后生效；不要在 `.pi/mcp.json` 或 `.pi/settings.json` 里放个人凭证）。
+3. **临时验证或一次性收窄权限** → 用 CLI 参数（`-e`、`--tools`、`--no-mcp`）。
 
 **常见误配置**：
 
-- 把项目特定规则写进全局 AGENTS.md → 切换到另一个项目时规则仍在生效，可能冲突
-- 把全局纪律（语言偏好、commit 规范）写进项目 AGENTS.md → 每个项目都要抄一遍
-- 装了一个包但没出现 → 检查 trust 状态（未信任的项目不加载扩展）
-- 写了 prompt template 但 `/` 补全没出现 → 检查文件后缀（必须是 `.md`，放在 `prompts/` 下，有 `description` frontmatter）
+- 把项目构建命令写进全局 `AGENTS.md` → 切到别的项目时污染上下文。
+- 把所有 MCP server 设为 `direct` 暴露 → 工具声明在启动时全部塞进 prompt；保持默认 `codemode` 或按需 `deferred` 才能控制上下文预算。
+- 装了项目包或放了 `.pi/extensions/` 却没加载 → 检查 `/trust` 状态，或检查是否用了 `--no-extensions`。
+- 修改了配置文件但当前会话没生效 → 运行 `/reload`（`settings.json` 的 `defaultTools` 新增项、keybindings、prompts、skills、themes 与 extensions 均由 `/reload` 重载）。
 
 ## 锚点
 
-- 加载链源码：`packages/coding-agent/src/core/resource-loader.ts`（`loadContextFileFromDir` L71、`loadProjectContextFiles` L119）
-- 上下文分层机制：`harness/04-Self-Description/4.4_context_layers.md`
-- trust 机制：`packages/coding-agent/docs/usage.md`（"project trust" section）
-- 全局层位置：`~/.pi/agent/`
+- `packages/coding-agent/src/core/resource-loader.ts`：`loadContextFileFromDir`、`loadProjectContextFiles`、`omitReplacedExtensions` 与全资源发现
+- `packages/coding-agent/src/core/settings-manager.ts`：全局/项目 `settings.json` 合并与 global-only 边界
+- `packages/coding-agent/docs/configuration.md`：agent directory 与项目 `.pi` 目录权威对照表
+- `packages/coding-agent/docs/security.md`：project trust 受保护资源清单与决策链
+- `harness/04-Self-Description/4.4_context_layers.md`：上下文分层机制分析
 
 ## 最小例证
 
-**例证 1（trust 闸门）**：在一个未被信任的项目 `.pi/` 下放一个扩展，启动 pi → 提示"信任这个项目吗"（或静默不加载，取决于 v0.84.4 的具体版本实现）。说"yes"后重启，扩展出现。证明项目层被 trust 闸住。
+**例证 1（trust 闸门）**：在一个未信任仓库的 `.pi/extensions/` 放一个扩展或 `.pi/mcp.json` 配一个服务器，启动 pi 时会先询问是否信任（非交互模式下在默认 `defaultProjectTrust: "ask"` 下直接跳过）。授权后记录到 `~/.pi/agent/trust.json`，后续自动加载。
 
-**例证 2（父目录继承）**：在 repo 的子目录启动 pi，看 system prompt 的 `<project_context>` 块——根部的 AGENTS.md 出现在里面。证明向上遍历继承真实存在。
+**例证 2（两层 `settings.json` 叠加）**：全局 `~/.pi/agent/settings.json` 配置 `"defaultTools": ["+grep"]`，项目 `.pi/settings.json` 配置 `"defaultTools": ["+codemode"]`，信任后项目会话同时拿到 `read`/`bash`/`edit`/`write`/`grep`/`codemode`；若项目层改为无前缀列表 `["read", "grep"]`，则整体替换全局选择。
 
-**例证 3（CLI 覆盖）**：全局 settings.json 里设了 `tools: ["read","bash","edit","write","grep","find","ls"]`，启动时加 `--tools read,grep,find` → agent 只有 3 个工具。证明 CLI 覆盖全局。（v1.0.3+ 旁注：此例只覆盖内置工具的"只有 3 个"结论；MCP 工具在 `--tools` 下不再被移除——未命中的保持注册、只经 tool_search/codemode 间接可达，条目支持 `*` pattern。）
+**例证 3（CLI 一次性覆盖与 MCP 豁免）**：全局设置启用了全部 8 个内置工具，临时启动 `pi --tools read,grep,find` 时模型仅声明这 3 个内置工具；同时已连接的 `codemode` 暴露 MCP server 仍保持注册，不会被 `--tools` 隐式移除，除非显式传 `--no-mcp` 或 `--exclude-tools 'mcp__*'`。

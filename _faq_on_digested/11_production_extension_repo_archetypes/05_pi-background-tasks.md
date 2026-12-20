@@ -1,3 +1,6 @@
+<!-- snapshot -->
+> **外部扩展快照（`v1.0.0` 时期）**：本文解剖外部 npm 包 `pi-background-tasks@2.6.9` 的源码结构、测试策略与 Agent 治理模式；下文“确定性脚本化 Provider”示例已按真实的 `@earendil-works/pi-ai` 接口重写。
+
 # 05 — 长任务与代理网关典范：`pi-background-tasks`（月下载 108K）深度解剖
 
 `pi-background-tasks`（作者：Ismail Salikhodjaev，版本 2.6.9）是 Pi 生态中**工程规范最严苛、对 Coding Agent 最友好**的代表性项目。它不仅解决了终端长耗时命令与后台执行的核心痛点，其仓库内直接包含专门写给 AI Agent 的治理规范（`BACKGROUND-TASKS-INSTRUCTIONS.md`）和证明 Pi 内部行为的契约测试链（Hook Contract Evidence）。
@@ -137,41 +140,95 @@ Agent 决定查看尾部日志: bg_logs({ taskId: "task-987", tailLines: 50 })
   - **杜绝 Coding Agent 的自欺欺人**：如果上游行为发生了变化，测试立即报红；并且 CI 明文禁止 Agent 随意修改 `evidence.json`，彻底剥夺了 Agent“改测试来迎合 Bug”的投机路径。
 
 ### 2. 本案采取的 LLM 伪装思路：确定性脚本化 Provider（Deterministic Scripted Provider）
-`pi-background-tasks` 是全生态唯一将 **LLM 虚拟化** 做到极致的代表。它不通过网络拦截，而是直接在 Pi 的 Provider 注册层插桩，实现了一个 `DeterministicScriptedProvider`：
+`pi-background-tasks` 将 **LLM 虚拟化** 做到了工程极致：它不通过网络拦截，而是直接在 Pi 的 Provider 注册层插桩。按 `@earendil-works/pi-ai` 的真实接口，实现一个确定性脚本化 Provider 有两种方式：
+
+1. **自定义 `Provider` + `streamSimple` + `AssistantMessageEventStream`**（精确控制底层 `toolcall_delta` / `text_delta` 流式事件）：
 
 ```typescript
-// tests/scripted-provider/scripted-provider.ts
-export class DeterministicScriptedProvider implements ProviderAPI {
-  private scriptQueue: ScriptedTurn[] = [];
+import {
+  createAssistantMessageEventStream,
+  createProvider,
+  type Api,
+  type AssistantMessage,
+  type AssistantMessageEventStream,
+  type Model,
+  type Provider,
+  type SimpleStreamOptions,
+  type TranscriptContext,
+} from "@earendil-works/pi-ai";
 
-  enqueueTurn(turn: ScriptedTurn) {
-    this.scriptQueue.push(turn);
-  }
+type ScriptedTurn =
+  | { kind: "tool_call"; id: string; name: string; args: Record<string, string> }
+  | { kind: "text"; text: string };
 
-  // 伪装 streamComplete 接口
-  async *streamComplete(messages: Message[], options: ProviderOptions) {
-    const nextTurn = this.scriptQueue.shift();
+export function createScriptedProvider(
+  model: Model<Api>,
+  queue: ScriptedTurn[],
+): Provider<Api> {
+  const streamSimple = (
+    reqModel: Model<Api>,
+    _context: TranscriptContext,
+    _options?: SimpleStreamOptions,
+  ): AssistantMessageEventStream => {
+    const stream = createAssistantMessageEventStream();
+    const nextTurn = queue.shift();
     if (!nextTurn) throw new Error("Script queue exhausted unexpectedly");
 
-    // 1. 模拟 LLM 吐出工具调用帧
-    if (nextTurn.type === "tool_call") {
-      yield {
-        type: "tool_call_chunk",
-        toolCall: { id: "call-1", name: "bg_delegate", input: nextTurn.input }
+    queueMicrotask(() => {
+      const partial: AssistantMessage = {
+        role: "assistant",
+        content: [],
+        api: reqModel.api,
+        provider: reqModel.provider,
+        model: reqModel.id,
+        usage: {
+          input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0,
+          cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+        },
+        stopReason: nextTurn.kind === "tool_call" ? "toolUse" : "stop",
+        timestamp: Date.now(),
       };
-      return;
-    }
+      stream.push({ type: "start", partial });
 
-    // 2. 模拟 LLM 总结文本帧
-    yield { type: "text_chunk", text: nextTurn.responseMessage };
-  }
+      if (nextTurn.kind === "tool_call") {
+        const toolCall = {
+          type: "toolCall" as const,
+          id: nextTurn.id,
+          name: nextTurn.name,
+          arguments: nextTurn.args,
+        };
+        partial.content.push(toolCall);
+        stream.push({ type: "toolcall_start", contentIndex: 0, partial });
+        stream.push({ type: "toolcall_delta", contentIndex: 0, delta: JSON.stringify(nextTurn.args), partial });
+        stream.push({ type: "toolcall_end", contentIndex: 0, toolCall, partial });
+        stream.push({ type: "done", reason: "toolUse", message: partial });
+      } else {
+        partial.content.push({ type: "text", text: nextTurn.text });
+        stream.push({ type: "text_start", contentIndex: 0, partial });
+        stream.push({ type: "text_delta", contentIndex: 0, delta: nextTurn.text, partial });
+        stream.push({ type: "text_end", contentIndex: 0, content: nextTurn.text, partial });
+        stream.push({ type: "done", reason: "stop", message: partial });
+      }
+      stream.end(partial);
+    });
+    return stream;
+  };
+
+  return createProvider({
+    id: model.provider,
+    auth: { apiKey: { name: "Scripted", resolve: async () => ({ auth: {} }) } },
+    models: [model],
+    api: { stream: streamSimple, streamSimple },
+  });
 }
 ```
+
+2. **直接复用官方内置的 Faux Provider 测试原语**：`@earendil-works/pi-ai` 直接导出 `fauxProvider` / `fauxAssistantMessage` / `fauxToolCall` / `fauxText`（以及兼容层 `@earendil-works/pi-ai/compat` 的 `registerFauxProvider`），内部已封装完整的 `AssistantMessageEventStream` 事件序列与响应队列，无需手写流式样板代码。
 
 - **Mock 的核心设计思路**：
   1. **驱动真实的 Pi Agent 循环**：宿主代码不改一行，依然走完所有会话历史加载、提示词拼装与钩子分发；
   2. **剧本化编排**：用例预先塞入：`Turn 1 -> 发起 bg_delegate 调用`；`Turn 2 -> 接收工具执行结果并返回完成`；
-  3. **捕获契约事实（Characterisation）**：在假模型和真宿主的交互中，完整记录 `context` 钩子是否在 `streamComplete` 前执行、异常是否被捕获。这种思路把“大模型的不确定性”剥离得干干净净，只留下宿主与插件契约的纯净物理断言。
+  3. **捕获契约事实（Characterisation）**：在假模型和真宿主的交互中，完整记录 `context` 钩子是否在 `streamSimple` 前执行、异常是否被捕获。这种思路把“大模型的不确定性”剥离得干干净净，只留下宿主与插件契约的纯净物理断言。
 
 ### 3. 七重门禁流水线（Default Gate Pipeline）
 运行 `npm test` 自动串联执行严格的分层校验：

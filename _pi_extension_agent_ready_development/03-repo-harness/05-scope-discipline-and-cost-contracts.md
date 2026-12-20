@@ -22,7 +22,7 @@ pi-mono 用三层机制控制「仓库变大、变慢、变得没人能维护」
 
 ## 成本合同：exports 的图预算
 
-![入口图成本合同全景：5 个包与 11 个受控入口的预算表](./figures/entry-graph-budgets.svg)
+![入口图成本合同全景：5 个包、12 个声明入口（含特例覆写共 13 条预算规则）](./figures/entry-graph-budgets.svg)
 
 范围纪律管「进不进」，`scripts/check-entry-graphs.mjs` 管「进了之后多大」。它把包的 `exports` 地图当作成本契约执行（主仓实践）：
 
@@ -30,24 +30,26 @@ pi-mono 用三层机制控制「仓库变大、变慢、变得没人能维护」
 >
 > —
 
-文件头注释给出了动机：一个多余的 `export *` 能让一个 1 文件的纯函数入口拖动整个 barrel——经 barrel 导入要付出约 37 MB 的模块求值图，而且直到有人测量之前什么都不失败。脚本遍历每个声明入口的值导入图（`import type` 被擦除、不计入），对列出的入口强制 `maxFiles`、`forbid` 与可选 `allow` 预算：`packages/ai` 的 `./models` 入口限 **20** 文件、禁触 `providers/`、`models.generated.ts` 等，并 `allow` `packages/telemetry/src/index.ts`（完整清单见下表）；`./utils/*` 限 3 文件；`packages/durable` 的根入口限 **123** 文件且禁触 `packages/ai/src/index.ts`（v1.4.0 为 73；本基线因参数/契约校验改走 `pi-schema` 而重算预算——脚本注释明说 pi-schema 是"replace TypeBox, which this walk did not count"的 39 个文件）。
+文件头注释给出了动机：一个多余的 `export *` 能让一个 1 文件的纯函数入口拖动整个 barrel——经 barrel 导入要付出约 37 MB 的模块求值图，而且直到有人测量之前什么都不失败。脚本遍历每个声明入口的值导入图（`import type` 被擦除、不计入），对列出的入口强制 `maxFiles`、`forbid` 与可选 `allow` 预算：`packages/ai` 的 `./models` 入口限 **20** 文件、禁触 `providers/`、`models.generated.ts` 等，并 `allow` `packages/telemetry/src/index.ts`（完整清单见下表）；`./utils/*` 限 3 文件；`packages/durable` 的根入口限 **123** 文件且禁触 `packages/ai/src/index.ts`（v1.4.0 为 73；自 v1.5.0 起因参数/契约校验改走 `pi-schema` 而重算预算——脚本注释明说 pi-schema 是 "replace TypeBox, which this walk did not count" 的 39 个文件，后续随会话缓存与批量提交等模块演进调至 123）。
 
 [E112](../_evidence/render.md#e112)
 
-预算全景（覆盖 5 个包、11 个显式受控入口）：
+预算全景（覆盖 5 个包、12 个声明入口，含 `./utils/validation` 覆写共 13 条预算规则）：
 
 | 入口 | maxFiles | forbid（禁止触达） / 备注 |
 |---|---|---|
 | `packages/schema` → `.` | 10 | `schema/src/formats/`（约 40 KB 格式检查仅经 `./formats` 加载） |
 | `packages/ai` → `./models` | **20** | `providers/`、`models.generated.ts`、`index.ts`、`utils/validation.ts`、`utils/string-enum.ts`；`allow` telemetry 根入口 |
-| `packages/ai` → `./utils/*` | 3（`./utils/validation` 特例 **42**） | `providers/`、`api/`、`index.ts`（validation 因走 `pi-schema` 校验与格式检查放宽到 42） |
+| `packages/ai` → `./utils/*` | 3（`./utils/validation` 覆写 **42**） | `providers/`、`api/`、`index.ts`（validation 因走 `pi-schema` 校验与格式检查放宽到 42） |
 | `packages/mcp` → `.` | 18 | `packages/schema/src/`、`mcp/src/config-schema.ts`（config schema 构建器仅经 `./config-schema` 加载） |
 | `packages/codemode` → `.` | 12 | `codemode/src/cloudflare.ts` |
-| `packages/codemode` → `./portable` / `./cloudflare` | 8 / 9 | `codemode/src/index.ts`、`runtime/host.ts`、`runtime/worker.ts`、`codemode/src/wasm.ts` |
+| `packages/codemode` → `./portable` | 8 | `codemode/src/index.ts`、`runtime/host.ts`、`runtime/worker.ts`、`codemode/src/wasm.ts` |
+| `packages/codemode` → `./cloudflare` | 9 | `codemode/src/index.ts`、`runtime/host.ts`、`runtime/worker.ts`、`codemode/src/wasm.ts` |
 | `packages/durable` → `.`（根入口） | **123** | `packages/ai/src/index.ts`、`packages/ai/src/utils/string-enum.ts`、`packages/durable/src/images/` |
 | `packages/durable` → `./tools` | 27 | `packages/durable/src/images/`、`packages/schema/src/formats/` |
-| `packages/durable` → `./images/pi-images` / `…/cloudflare` | 6 / 7 | `packages/durable/src/images/index.ts`、`node.ts`（隔离 1.9 MB Photon wasm） |
-| `packages/durable` → `./images/fit` | **102** | `images/index.ts`、`images/node.ts`、`images/pi-images/`（v1.9.0 为 100；本基线因 pending namespace 的名字匹配经 pi-codemode 的 `/names` 多一个文件） |
+| `packages/durable` → `./images/pi-images` | 6 | `packages/durable/src/images/index.ts`、`packages/durable/src/images/node.ts`（隔离 1.9 MB Photon wasm） |
+| `packages/durable` → `./images/pi-images/cloudflare` | 7 | `packages/durable/src/images/index.ts`、`packages/durable/src/images/node.ts`（Workers 入口隔离 Photon wasm） |
+| `packages/durable` → `./images/fit` | **102** | `packages/durable/src/images/index.ts`、`packages/durable/src/images/node.ts`、`packages/durable/src/images/pi-images/`（从 100 调至 **102**：工具任务解析 pending namespace 时新增触达 2 个文件——`packages/durable/src/harness/namespaces.ts` 与 `packages/codemode/src/names.ts`） |
 
 预算的边界同样是显式的（主仓实践）：
 

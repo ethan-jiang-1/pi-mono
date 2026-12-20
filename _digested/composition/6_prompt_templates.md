@@ -12,7 +12,7 @@
 第二次干同类事（又有一个 PR 要审）→ 还是可以对话里说。
 第三第四次（每周有 3+ PR 要审）→ 写成 prompt template /`pr`。
 
-社区定调（`_faq_on_digested/07/06_field_usage.md` C4 Armin 的说法）：
+社区定调（`_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md` C4 Armin 的说法）：
 
 > "You don't go and download an extension or a skill. You ask the agent to extend itself."
 
@@ -20,36 +20,37 @@
 
 ## 格式规范
 
-```
+```markdown
 ---
-description: 一句话描述这个命令做什么（必填，否则不出现 / 补全）
-argument-hint: "<参数>"（可选，告诉用户参数格式）
+description: 一句话描述这个命令做什么（推荐填写；省略时 Pi 回退取正文首行非空文本）
+argument-hint: "<参数>"
 ---
 
-固定流程的初始指令。参数用 $ARGUMENTS（用户输入的全部文本）。
+固定流程的初始指令。参数用 $ARGUMENTS（全部参数空格拼接）。
 
 支持：
-- $ARGUMENTS → 用户输入的全部内容
-- $@ → 用户输入的参数，空格分隔
-- ${1:-default} → 形式参数，可设默认值
+- $1, $2, ... → 位置参数
+- $@ 或 $ARGUMENTS → 全部参数，空格分隔
+- ${1:-default} / ${@:-default} → 带默认值的参数
+- ${@:N} / ${@:N:L} → 从第 N 个参数起的切片
 ```
 
 **必须遵守的规则**：
 
-1. **`description` 必填**。没有它，`/` 补全列表里不出现这个命令。
-2. **prompt template 不是编程语言**。不要在里面写条件分支、不要写循环、不要写递归。如果你需要"如果 A 则做 X，否则做 Y"——应该用 extension，不是 prompt template。
-3. **长度不必极简。** prompt template 和 AGENTS.md 不同——AGENTS.md 必须短，prompt template 可以是 100+ 行（比如 `/sa` 163 行）。因为 AGENTS.md 每个会话都出现；prompt template 只有在你 `/sa` 时才注入。
+1. **推荐写清楚 `description`**：它直接显示在 `/` 命令补全列表中（未写时 Pi 使用首行非空文本作为回退描述）。
+2. **prompt template 不是编程语言**。不要在里面写条件分支、不要写循环、不要写递归。如果你需要“如果 A 则做 X，否则做 Y”——应该用 extension，不是 prompt template。
+3. **长度不必极简。** prompt template 和 `AGENTS.md` 不同——`AGENTS.md` 每个会话都常驻，prompt template 只在你执行 `/<命令>` 时才展开为输入文本。
 
 ## 什么时候应该用 extension 而不是 prompt
 
 | 情况 | 用 prompt | 用 extension |
-|------|----------|------------|
-| 只需要一段初始指令 | ✅ 完全够 | ❌ 杀鸡用牛刀 |
-| 需要在 agent 开始工作前做点事 | ❌ prompt 做不到 | ✅ `before_agent_start` 事件 |
-| 需要在 agent 工作后做点事 | ❌ prompt 做不到 | ✅ `agent_end` 事件 |
-| 需要 TUI 显示信息 | ❌ prompt 做不到 | ✅ UI widget / notify |
-| 需要拦截/修改工具调用 | ❌ prompt 做不到 | ✅ `tool_call` 事件 |
-| 需要跨会话记住状态 | ❌ 每个会话重新开始 | ✅ `appendEntry` + `session_start` |
+|---|---|---|
+| 只需要一段初始指令 | 适合（够用） | 过重（杀鸡用牛刀） |
+| 需要在 agent 开始工作前做点事 | 做不到 | 适合（`before_agent_start` 事件） |
+| 需要在 agent 工作后做点事 | 做不到 | 适合（`agent_end` / `agent_settled` 事件） |
+| 需要 TUI 显示信息 | 做不到 | 适合（UI widget / status / notify） |
+| 需要拦截/修改工具调用 | 做不到 | 适合（`tool_call` / `tool_result` 事件） |
+| 需要随会话分支记住状态 | 做不到 | 适合（`appendEntry` + `session_start`） |
 
 **实例**：在 `/pr` 的需求里，给出审查指令是 prompt 的事（`pr.md`），但在执行审查前抓取 PR title/author 并在 TUI 显示 widget 是 extension 的事（`prompt-url-widget.ts`）。两者配合：prompt 给指令，extension 给运行时上下文。
 
@@ -82,12 +83,12 @@ argument-hint: "<参数>"（可选，告诉用户参数格式）
 
 ## 锚点
 
-- pi-mono 项目 `.pi/prompts/`（本机 5 个实例）
+- 本仓库 `.pi/prompts/`（7 个实例：`cl.md`、`deslop.md`、`dup.md`、`is.md`、`pr.md`、`sa.md`、`wr.md`）
 - `packages/coding-agent/docs/prompt-templates.md`
-- `_faq_on_digested/07/06_field_usage.md` C4（自扩展优先）
+- `_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md` C4（自扩展优先）
 
 ## 最小例证
 
-**例证 1（自扩展 prompt）**：对话里对 pi 说"帮我创建一个 prompt template，叫 `/review-pr`，做的事情是审查当前 git diff 并以 Good/Bad/Ugly/Tests 输出"——pi 会写一个 `.pi/prompts/review-pr.md` 文件。不需要手写。
+**例证 1（自扩展 prompt）**：对话里对 pi 说“帮我创建一个 prompt template，叫 `/review-pr`，审查当前 git diff 并以 Good/Bad/Ugly/Tests 输出”——pi 会在 `.pi/prompts/<name>.md` 写入带 frontmatter 的模板文件，之后运行 `/reload` 即可生效。
 
-**例证 2（补全靠 description）**：写一个 `.pi/prompts/foo.md`，只有正文没有 `description` → 启动后 `/` 补全没有它。加上 `description: "Do something"` → 重启后出现。说明 frontmatter 格式决定注册行为。
+**例证 2（带 `description` 与参数展开）**：参考仓库内的 `.pi/prompts/pr.md`——文件名决定命令名 `/pr`，`description` 显示在 `/` 补全说明里，执行 `/pr <url>` 时占位符自动展开为用户输入进入本轮对话。

@@ -1,15 +1,6 @@
 # extensions/ — pi 的扩充思路：极简核 + 靠扩展长能力
 
-> **sync-0012–0015（v1.5.1→v1.6.1，基线 v1.6.1）**：扩展面四个契约级变化，已落入对应篇目的版本史节——`Component.render()` 返回 `readonly string[]` 且 Container 缓存（v1.6.0 Breaking，[2.3](02-Expansion/2.3_presentation.md)）；`registerMarkdownTransformer` 增 `{ messageTypes }`（v1.5.1，[2.3](02-Expansion/2.3_presentation.md)）；对话框 blocked/blockedKind 程序状态（v1.5.1/v1.6.1，[2.3](02-Expansion/2.3_presentation.md)）；`Extension.namespace` 声明式 codemode 命名空间与 `GrepOperations.readFile` 只剩 execute 级换后端（v1.6.0/v1.5.1，[2.2](02-Expansion/2.2_register_surface.md)）。facet 第二轴的现役描述收缩为单一 chord v2 页（v1 删除，[2.5](02-Expansion/2.5_second_axis_facets.md)）。
->
-> v1.4.0 时本页写的是"扩展 API 面无结构变化（`core/extensions/types.ts` 逐字节未变）"——**v1.5.0 已不成立**：该文件 +27/−3，新增 `KeybindingHints` 接口（`keyText`/`keyHint`），并让 `ToolRenderContext` / `MessageRenderOptions` / `EntryRenderOptions` 三者 **extends 它**；内联组件新增 `blocked`（OSC 7501 program status），`MessageRenderOptions` 新增 `messageId` / `timestamp`。
->
-> 更重要的变化不在类型面而在**校验底座**：TypeBox 离开校验器的位置，参数校验一律走 `@earendil-works/pi-schema`——但**源码写法不变**（`import { Type } from "@earendil-works/pi-ai"` 仍可用）。三层事实见 [`agent/01-Anatomy/1.3_Tool_Registry.md`](../agent/01-Anatomy/1.3_Tool_Registry.md)。
->
-> **更早基线**：`v1.2.0`（tag `06a466935`），上一基线 `v1.0.3`（tag `d78dc83d6`）。v1.0.3→v1.2.0 对本目录的影响集中在行号漂移与 extension 事件面（`before_agent_start` union、`reachesTools`、`ToolNamespace.aliases`），已逐篇更正。历史基线演进入下。
->
-> **基线**：pi-mono `v0.84.4`（upstream tag `4e58f324f`，merge `6f8312a52`）；工作树已同步至 **v1.0.0**（tag `a13d35a74`，merge `9e387e653`，2026-10-02；v0.86.1 期间的 transcript SystemMessage 持久化、forced prompt 投影、`user_bash` fail-closed、`pi.on()` unsubscribe、cache warming 等已在各篇以"警示"标注；v1.0.0 增量见 [`_change_log/0007`](../_change_log/0007-v0.86.1-to-v1.0.0.md)——官方新增内置扩展 mcp/codemode/tool-search，`builtin:<name>` 机器名，pi-agent-core 收缩为最小核）。本目录是 2026-08 新增的第三个维度，与 [`agent/`](../agent/)（机制解剖）、[`harness/`](../harness/)（平台评价）、[`integration/`](../integration/)（外部嵌入）并列。
-> v0.84.3 变更：内置工具 7→8（新增 Windows-only 的 powershell，`ToolName` 联合在 `tools/index.ts:95`），本目录"7 个"表述已同步为 8。
+> **当前对齐基线**：pi-mono **`v1.10.0`**（tag `23b38e60d`）。核内保持 **8 个内置工具**（默认激活 4 个：`read`/`bash`/`edit`/`write`，另含 `grep`/`find`/`ls` 与 Windows-only `powershell`），配合 **4 个可替换内置扩展**（`builtin:codemode`、`builtin:mcp`、`builtin:tool-search`、`builtin:llama.cpp`）、**41 个 `pi.on()` 事件重载**、**78 个示例扩展**（`packages/coding-agent/examples/extensions/`），运行时参数校验由 `@earendil-works/pi-schema` 承接，第二扩展轴（进程/环境放置轴）由 Chord v2 插件模型承载（真实样本：`apps/p4` 31 个内置插件与 `apps/p2` 48 个插件）。历轮基线变更见页尾 [`## 版本史`](#版本史)。
 
 ## 这是什么
 
@@ -97,3 +88,14 @@ session ──► input ──► before_agent_start ──► ┌─ agent loop
 - **锚点优先落在 examples 上**（用户指明的读源），机制细节回指 `agent/`。
 - **硬事实 / 解释 / 推测分开标**：能从源码或 examples 核对的是"硬事实"，帮助理解的抽象是"解释"，作者意图推断是"推测"。
 - 不 cheerleading：每条扩充轴都要说清"为什么它必须被赶出核"，而不只是"它能被扩展"。
+
+---
+
+## 版本史
+
+- **v1.9.0–v1.10.0（sync-0018–0020）**：新增 pending namespaces 机制（`pi.registerPendingNamespace()` / `pi.getPendingNamespaces()`），`codemode` 的 `reachesTools` 改为返回 `[]`（Breaking，改为脚本内自行等待 pending namespaces）；`pi.appendUsage()` 与 `ToolDefinition.outputSchema` 进入现役注册面；Chord v2 第二轴切换为 `chord.plugins` 文件夹布局（不再每插件一个 `package.json`）、link 协议 v5、`Brand<B, N>` 类型品牌、页面 ES module base bundle 与 lazy chunks、`AppApi.files` 及 host package 另一路径构建拒止；`apps/p3` 删除，真实样本切至 `apps/p4`（31 个内置插件）与 `apps/p2`。
+- **v1.7.0–v1.8.0（sync-0016–0017）**：新增 `pi.appendUsage()` 记录子代理等额外用量；MCP 客户端接入 `2026-07-28` 无状态协议修订版；Chord 授权单位换为 ticks、`defineDocument` 与 cached tables 落地。
+- **v1.5.1–v1.6.1（sync-0012–0015）**：`Component.render()` 返回 `readonly string[]` 且 Container 缓存（v1.6.0 Breaking，[2.3](02-Expansion/2.3_presentation.md)）；`registerMarkdownTransformer` 增 `{ messageTypes }`（v1.5.1，[2.3](02-Expansion/2.3_presentation.md)）；对话框 `blocked`/`blockedKind` 程序状态（v1.5.1/v1.6.1，[2.3](02-Expansion/2.3_presentation.md)）；`ToolNamespace` 声明式分组与 `GrepOperations.readFile` 收窄（[2.2](02-Expansion/2.2_register_surface.md)）；Chord v2 转正、v1 删除（[2.5](02-Expansion/2.5_second_axis_facets.md)）。
+- **v1.5.0（sync-0011）**：`KeybindingHints`（`keyText`/`keyHint`）进入 `ToolRenderContext`/`MessageRenderOptions`/`EntryRenderOptions`；运行时参数校验底座切至 `@earendil-works/pi-schema`（源码可继续写 TypeBox，新代码推荐 `import { Type } from "typebox"`）。
+- **v1.0.0–v1.4.0（sync-0007–0010）**：v1.0.0 新增内置扩展 `builtin:{mcp,codemode,tool-search,llama.cpp}`，`pi-agent-core` 收缩为纯循环核；v1.2.0 引入 `before_agent_start` 判别联合、`reachesTools`、`ToolNamespace.aliases` 与独立包 `packages/env`（pi-env）。
+- **v0.84.3–v0.86.1**：内置工具 7→8（新增 Windows-only `powershell`）；新增 transcript SystemMessage 持久化、forced prompt 投影、`user_bash` fail-closed、`pi.on()` 返回 unsubscribe 与 `cache_warming_decision`。

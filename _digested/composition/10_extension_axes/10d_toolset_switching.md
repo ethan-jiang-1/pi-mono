@@ -1,78 +1,82 @@
-# 10d. 轴 4：运行时切换工具集
+# 10d. 轴 4：运行时切换工具集与暴露面
 
 ## 用户问题
 
-Pi 默认给 agent 4 个工具（`read`/`bash`/`edit`/`write`）。有时你想让 agent 只能读不能改（讨论模式），有时只让它执行特定工具。怎么切换？
+Pi 内置 8 个工具（默认激活 4 个：`read`、`bash`、`edit`、`write`；另含 `grep`、`find`、`ls`、`powershell`）。除了启动时筛选，怎么在运行时动态切换到只读讨论模式？面对几十个 MCP 工具或异步连接的服务，Pi 又是怎么做到“工具可执行，但不塞爆模型上下文”的？
 
-## 是什么
+## 活跃声明集：`pi.setActiveTools()`
 
-`pi.setActiveTools(filter)` 在运行时切换 agent 可调用的工具集。
+`pi.setActiveTools(toolNames)` 在运行时切换**直接声明给模型**的工具列表（注意方法挂在 `pi` 上，不在 `event` 上；未知工具名和 `hidden` 工具会被忽略）：
 
 ```typescript
-// 切到只读模式：agent 只能 read/grep/find/ls
-event.setActiveTools(["read", "grep", "find", "ls"]);
+// 切到只读模式：仅向模型声明读与搜索工具
+pi.setActiveTools(["read", "grep", "find", "ls"]);
 
-// 切到全工具模式：恢复默认
-event.setActiveTools(["read", "bash", "edit", "write", "grep", "find", "ls"]);
+// 恢复默认编码工具集
+pi.setActiveTools(["read", "bash", "edit", "write"]);
 ```
 
-## 最核心的用途：只读讨论模式
-
-`_faq_on_digested/07/06_field_usage.md` C1 的 esc.sh 模式：
+典型用途是“只读讨论模式”（结合 `before_agent_start`）：
 
 ```typescript
-pi.on("before_agent_start", async (event, ctx) => {
-    // 切工具：只能读
-    event.setActiveTools(["read", "grep", "find", "ls"]);
-    // 加指令：强调不要改
+pi.on("before_agent_start", async (event, _ctx) => {
+    pi.setActiveTools(["read", "grep", "find", "ls"]);
     return {
-        message: "You are a thinking partner. Default: Discussion. Don't touch anything.",
+        systemPrompt: `${event.systemPrompt}\n\nYou are a thinking partner. Default: Discussion. Do not modify files.`,
     };
 });
 ```
 
-效果：agent 进入只读讨论模式。人确认方案后，再切回全工具模式执行。
+调用 `pi.getActiveTools()` 可读取当前活跃声明集，`pi.getAllTools()` 返回全部已注册工具及其 `parameters`、`outputSchema`、`exposure`、`namespace`、`annotations`、`reachesTools` 等元数据。
 
-**为什么这不在内置讨论模式里？**——core-minimal 纪律。讨论模式是"工具限制 + 指令注入"的组合，不是一个独立的内置功能。在 pi 里，你用扩展的轴 4 + 轴 2 拼一个出来。
+## 五种工具暴露档位（`ToolExposure`）
 
-## 和 `--tools` CLI 的区别
+`ExtensionAPI.registerTool()` 的 `ToolDefinition.exposure`（定义于 `packages/coding-agent/src/core/extensions/types.ts`）把“工具是否注册”、“是否直接声明给模型”和“是否能被其他工具通过 `ctx.executeTool()` 调用”拆解为五档：
 
-| | CLI `--tools` | Extension `setActiveTools` |
-|---|-------------|--------------------------|
-| 作用域 | 整个会话 | 当前事件（可每回合切换） |
-| 触发方式 | 启动时 | 运行时（在事件里） |
-| 灵活性 | 固定一次 | 可条件触发 |
+| `exposure` | 注册时是否默认激活 | 是否直接声明给模型 | 能否被 `codemode` / `executeTool` 调用 | 典型用途 |
+|---|---|---|---|---|
+| `direct`（默认） | 是（除非 `defaultActive: false`） | 活跃时是 | 活跃时是 | 常规内置工具、高频扩展或 MCP 工具 |
+| `model-only` | 是（除非 `defaultActive: false`） | 活跃时是 | **否** | 编排型或交互型工具（如 `codemode`、`tool_search`、问卷弹窗），防止递归或脚本越权调用 |
+| `codemode` | 否 | 否（除非显式激活） | **始终可调** | 默认 MCP 工具与适合脚本组合/过滤的数据工具；`codemode` 区块列出其命名空间或名称 |
+| `deferred` | 否 | 否（直到 `tool_search` 命中加载） | **始终可调** | 大型工具集：`codemode` 不默认列出，由 `tool_search` 检索后加入当前分支声明 |
+| `hidden` | 否 | 否（`setActiveTools` 忽略） | 否 | 保留注册但当前屏蔽的工具或 MCP 子集 |
 
-两者互补：`--tools` 是启动时设置默认白名单；`setActiveTools` 是运行时动态调整。
+关键推论：**`getActiveTools()` / `setActiveTools()` 控制的是直接声明面**；`codemode` 和 `deferred` 暴露的工具无论是否在活跃声明集里，都保持对 `codemode` 脚本与 `ctx.executeTool()` 可达。
 
-## `--tools` 的新语义（v1.0.3+，04b97ef00；v1.2.0 续增）
+## 结构化输出、工具编排与异步命名空间
 
-核心不变——`--tools` 仍是启动时一次性设置。但"白名单"的含义复杂了一倍：
+围绕 `codemode` 与延迟连接的 MCP 服务器，`ToolDefinition` 与 `ExtensionAPI` 还提供了四项关键能力：
 
-> **v1.2.0 续增（`ddaa0a034`，in-tag）**：`--tools` 本身也开始接受 **`+name`/`-name` 增量项**——此前只有 settings 的 `defaultTools` 支持，文档明确写着 "`--tools` does not accept `+name` or `-name`"。**只含增量项的列表不是白名单**：它在默认/继承集上增删（`sdk.ts:63-92` 文档块、`:285-287` 解析（v1.4.0））；含普通工具名才是整体替换。增量项只匹配**确切工具名**，与普通名混用会抛错（`getToolListError`，`settings-manager.ts:95`）。
->
-> **v1.3.0 追加（#10785）**：恢复会话时，`+name`/`-name` 现在**叠加在会话记录的工具集上**——先重放分支上所有 system message 的 `toolsAdded`/`toolsRemoved` 得到 loadout，再 `applyToolModifiers`（`core/agent-session.ts:525,1830-1860`）；分支从未提及的扩展工具按"新注册"启用，除非注册时 `defaultActive: false`。普通名列表/`--no-tools`/`--no-builtin-tools` 仍整体覆盖。
+1. **`outputSchema` 与 `structuredContent`**：工具可在 `ToolDefinition.outputSchema` 声明结果数据的 JSON Schema，并在执行成功时返回 `structuredContent`。`codemode` 脚本调用这类工具（例如内置 `bash` 返回 `{ output, truncated, full_output_path?, exit_code, wall_time_seconds }`）时直接拿到结构化对象而非纯文本；`tool_result` 钩子若改写 `content` 而未同步返回 `structuredContent`，旧结构化内容会被自动清除以避免脱敏泄露。
+2. **`reachesTools(input)`**：由能够调用或加载其他工具的编排工具声明（如 `tool_search` 返回 `"all"`，或返回输入中可能引用到的工具/命名空间词项；自己主动等待 pending namespace 的工具如 `codemode` 返回 `[]`）。晚注册工具的扩展（如连接中的 MCP server）可在 `tool_call` 中据此等待所需工具完成注册再放行。
+3. **`pendingNamespaces`（`pi.registerPendingNamespace` / `pi.getPendingNamespaces`）**：当某个命名空间的工具仍在后台发现（例如首次连接或重连中的 MCP server），扩展可注册一个 `{ namespace, ready: Promise<unknown> }`。在首批工具到达前，`codemode` 系统提示将该命名空间标为 `connecting`，脚本仍可直接调用其工具或 `api("<server>")` / `describeNamespace("<server>")` 并自动等待就绪（最多 1 分钟），无需阻塞整个会话启动。
+4. **`prepareLoadout(loadout)`**：编排工具在活跃工具集变化时调整对模型的呈现，返回 `descriptions`（如在 `codemode.mode: "on"` 时为返回结构化值的工具追加脚本调用说明）或 `hiddenDeclarations`（如在 `codemode.mode: "only"` 时从请求中隐藏活跃直接工具，但保留会话分支记录以兼容 `/tree` 与恢复）。
 
-**Pattern 语法**：`--tools`/`--exclude-tools` 的条目是精确名字或 `*` pattern（`createToolNameMatcher`，`core/mcp-servers.ts:21`——`*` 匹配任意字符含空串，全锚定；不含 `*` 的条目走 Set 精确匹配）。与 `toolExposure` 配置的 pattern 语法一致（同一匹配器）。
+## `--tools`、`defaultTools` 与 MCP 过滤语义
 
-**MCP 豁免**：`--tools` 不再隐式移除 MCP 工具。旧行为是纯 `Set.has`——传 `--tools read,bash` 会把全部 `mcp__*` 工具从会话剔除，`pi --tools codemode` 因此一个 MCP server 都够不到。现在 allowlist 选的是"**声明面**"：未命中的 MCP 工具保持注册、只经 codemode/tool_search 间接可达（豁免三分支 `_allowlistFiltersMcp`/`_isAllowedTool`/`_isActivatable`，`agent-session.ts:445,1523,1535`）。所以 `pi --tools codemode` 现在保留 MCP 可达性——codemode 脚本仍能调 MCP 工具。
+| 维度 | `settings.json` 的 `defaultTools` / CLI `--tools` | 扩展 `pi.setActiveTools()` |
+|---|---|---|
+| 作用域 | 启动时确定初始声明集（`/reload` 仅增量启用 `defaultTools` 中新加入的工具） | 运行时动态切换，可随命令或事件随时变 |
+| 增量语法 | 仅由 `+name` / `-name` 组成的列表在继承集合上增删（如 `pi --tools +codemode`）；含普通名则整体替换 | 传入完整目标活跃名称数组 |
+| 会话恢复叠加 | 恢复会话时 `+name` / `-name` 叠加在分支重放出的工具集上；普通名列表、`--no-tools`、`--no-builtin-tools` 整体覆盖 | 由扩展在 `session_start` 或命令中自行决定 |
 
-**`mcp__` 前缀触发过滤切换**：一旦任一条目以 `mcp__` 开头，语义切换为"MCP 工具也按白名单过滤"——`--tools read,bash,codemode,'mcp__radius__*'` 只留 radius server 的工具。
+**Pattern 语法与 MCP 豁免**（实现见 `packages/coding-agent/src/core/mcp-servers.ts` 的 `createToolNameMatcher` / `isMcpToolName` 与 `packages/coding-agent/src/core/agent-session.ts`）：
 
-**反方向的整体移除**：`--exclude-tools 'mcp__*'` 作用于所有工具含 MCP，即整体移除 MCP 工具。
-
-**`--no-mcp`**：与工具过滤正交——直接不加载内置 `builtin:mcp` 扩展（`cli/args.ts:185` → `main.ts:785` → `resource-loader.ts:578`），不连 server、无 MCP 工具、无 `/mcp`，即使 settings 或 `-e` 显式启用也压掉。
-
-注意这同时改变 SDK 行为：`createAgentSession({tools: [...]})` 之前会移除 MCP 工具，现在保留（上游按 bug fix 归档，无迁移提示）。
+- `--tools` 与 `--exclude-tools` 支持精确名称或 `*` 全锚定通配模式，与 `mcp.json` 中的 `toolExposure` 共用同一匹配器。
+- **MCP 豁免**：`--tools` 默认只筛选非 MCP 的声明工具，**不会隐式移除 MCP 工具**——例如 `pi --tools codemode` 仍保留所有已配置 MCP server 在 `codemode` 下的可达性。
+- **`mcp__` 前缀切换**：只要 `--tools` 中任意条目以 `mcp__` 开头（如 `pi --tools read,codemode,'mcp__radius__*'`），MCP 工具也按该白名单过滤。
+- **整体排除与关闭**：`--exclude-tools 'mcp__*'` 从全部工具中剔除 MCP 工具；`--no-mcp` 则完全不加载内置 `builtin:mcp` 扩展（不连 server、无 `/mcp`、无 MCP 工具）。
 
 ## 锚点
 
-- `packages/coding-agent/src/core/extensions/types.ts`：`setActiveTools` 签名
-- `packages/coding-agent/src/core/mcp-servers.ts`：`createToolNameMatcher`（:21，pattern 匹配）、`isMcpToolName`（:39）
-- `packages/coding-agent/src/core/agent-session.ts`：allowlist 的 MCP 豁免三分支（`_allowlistFiltersMcp` :445、`_isAllowedTool` :1523、`_isActivatable` :1535）
-- `packages/coding-agent/examples/extensions/plan-mode/index.ts`：在 `before_agent_start` 中调用 `setActiveTools`
-- `_faq_on_digested/07/06_field_usage.md` C1（讨论优先模式的社区实践）
+- `packages/coding-agent/src/core/extensions/types.ts`：`ToolExposure`、`ToolDefinition`（`outputSchema`、`reachesTools`、`defaultActive`、`prepareLoadout`）、`PendingNamespace`、`setActiveTools`
+- `packages/coding-agent/src/core/mcp-servers.ts`：`createToolNameMatcher`、`isMcpToolName`、`McpExposure`
+- `packages/coding-agent/src/core/agent-session.ts`：工具声明面、allowlist 的 MCP 豁免与分支工具集重放
+- `packages/coding-agent/docs/codemode.md`、`packages/coding-agent/docs/mcp.md`、`packages/coding-agent/docs/settings.md`
+- `packages/coding-agent/examples/extensions/plan-mode/index.ts`：在命令与快捷键中结合 `pi.setActiveTools`
 
 ## 最小例证
 
-**例证 1（只读讨论模式）**：在 `before_agent_start` 事件里 `setActiveTools(["read", "grep", "find", "ls"])` → agent 只能读文件。对 pi 说"改这个文件" → agent 说"我没工具修改文件"。然后你在同一个扩展里注册一个 `/execute` 命令切回全工具，人确认后才动手。
+**例证 1（只读模式切换）**：在扩展里注册 `/readonly` 命令调用 `pi.setActiveTools(["read", "grep", "find", "ls"])`；执行后模型声明集不再包含 `write`/`edit`/`bash`，再执行 `/write-mode` 切回即可。
+
+**例证 2（延迟命名空间不阻塞启动）**：启用一个 `codemode` 暴露的远端 MCP server，会话立即进入首轮提示而无需等它握手完成；扩展调用 `pi.registerPendingNamespace(ns, ready)` 后，若脚本立刻调用该 server 的工具或 `await api("<server>")`，调用端自动等待 `ready` 完成并继续执行。

@@ -1,3 +1,6 @@
+<!-- snapshot -->
+> **外部扩展快照（`v1.0.0` 时期）**：本文解剖外部 npm 包 `pi-lens` 的工程架构与测试资产，保留当时版本的外部仓库内部路径（如 `scripts/run-harness.mjs`）。
+
 # 深度案例 06: pi-lens —— 极致语言智能与运行时诊断伴侣 (In-Flight Compiler & Diagnostics Companion)
 
 > **定位**: 顶级生态霸主 / 语言语义反馈基础设施 (Monthly Installs: 75K+)  

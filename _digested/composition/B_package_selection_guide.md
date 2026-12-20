@@ -52,7 +52,7 @@ cp .pi/skills/heavy-package/useful-skill.md ~/.pi/agent/skills/
 # 然后 pin 你需要的版本，或者从原始包解耦
 ```
 
-`pi-kit`（`_faq_on_digested/07/06_field_usage.md` C8）的做法：`settings.json` 里按包 cherry-pick 资源，extensions/skills/themes 可 `[]` 全关或 `!pattern` 排除。
+`pi-kit`（`_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md` C8）的做法：`settings.json` 里按包 cherry-pick 资源，extensions/skills/themes 可 `[]` 全关或 `!pattern` 排除。
 
 ### 4. 活跃度 > 下载量
 
@@ -60,8 +60,8 @@ cp .pi/skills/heavy-package/useful-skill.md ~/.pi/agent/skills/
 
 - GitHub 最近的 commit 时间
 - 最近 release 时间
-- README 有没有写清楚 v0.84.x 兼容性
-- 有没有 CHANGELOG 或 release notes
+- README 是否明确支持当前 Pi 包与扩展 API（且宿主提供的包声明在 `peerDependencies` 而非 `dependencies`）
+- 有没有 CHANGELOG（Pi 更新扩展包后会在下次全新启动时自动展示 `CHANGELOG.md` 或 `pi.changelogPath`）
 
 ### 5. 信任 > 功能
 
@@ -74,7 +74,7 @@ cp .pi/skills/heavy-package/useful-skill.md ~/.pi/agent/skills/
 | 较高 | 读完整源码（至少 ~200 行的事件注册逻辑） |
 | 最高 | 自己写（50-200 行，完全可控） |
 
-**官方"认证插件"机制在准备中**（`_faq_on_digested/07/06_field_usage.md` C10 Armin 回应）。
+**官方"认证插件"机制在准备中**（`_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md` C10 Armin 回应）。
 
 ## 常见的选包陷阱
 
@@ -91,17 +91,17 @@ cp .pi/skills/heavy-package/useful-skill.md ~/.pi/agent/skills/
 2. 能否让 pi 自己写（自扩展优先）？如果不能，
 3. 这个包注入多少 token 到每个会话的 system prompt？
 4. 我能不能只 cherry-pick 它的某个能力？
-5. 它的上游活跃吗？v0.84.x 兼容吗？
+5. 它的上游活跃吗？与当前 Pi 版本兼容吗？
 6. 我信任它的源码吗？还是我自己写更安心？
 
 ## 锚点
 
-- `_faq_on_digested/07/05_package_ecosystem.md`（头部 18 包的逐个核查，两个成套组合推荐）
-- `_faq_on_digested/07/06_field_usage.md` C8（pi-kit cherry-pick 做法）
-- `_faq_on_digested/07/06_field_usage.md` C10（供应链警惕）
+- `_faq_on_digested/07_pi_usage_scenarios/05_package_ecosystem.md`（头部 18 包的逐个核查，两个成套组合推荐）
+- `_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md` C8（pi-kit cherry-pick 做法）
+- `_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md` C10（供应链警惕）
 
 ## 最小例证
 
 **例证 1（正确的装包时机）**：第 5 次问 pi "帮我搜一下这个 API 的文档"但 pi 没有 web 工具 → 装 `pi-web-access`。不是第一面就装。
 
-**例证 2（cherry-pick）**：装了 bigpowers（73-81 skill），但只需要它的 `review` skill → 把 `review.md` 拷贝到 `.pi/skills/`，然后 `pi config bigpowers.skills off` 或 `!review` 排除。不把 73 个 skill 全扔进 `<available_skills>` 目录。
+**例证 2（cherry-pick 与资源过滤）**：装了大型技能包，但只需要其中的 `review` skill → 在 `settings.json` 的 `packages` 对象形式里写 `"skills": ["skills/review/SKILL.md"]`（或用交互式 `pi config` 逐项开关），避免把几十个无用技能的描述全塞进 `<available_skills>` 目录。

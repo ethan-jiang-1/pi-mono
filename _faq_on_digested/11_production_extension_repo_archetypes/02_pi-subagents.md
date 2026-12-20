@@ -1,3 +1,6 @@
+<!-- snapshot -->
+> **外部扩展快照（`v1.0.0` 时期）**：本文解剖外部 npm 包 `pi-subagents@0.74.0` 的代码结构与工程实践，保留当时版本的仓库路径与内部模块命名。
+
 # 02 — 多代理编排基石：`pi-subagents`（月下载 412K，编排赛道第一）深度解剖
 
 `pi-subagents`（作者：Nico Bailon，版本 0.74.0）是 Pi 生态中多代理协同（Sub-agent Delegation & Orchestration）的事实标准。它填补了 Pi 极简核跳过多代理机制的空白，月下载量高达 41.2 万次。

@@ -1,6 +1,6 @@
 # Pi 理念专题审阅：遗漏的研发方法与质量闭环
 
-> 核对锚点：`0834f00835992629a6f84d9498e7ea427049981c`。与原专题锚点 `cb18c7cbc89d5becbb4ea2e490a6e7ad0e989f04` 的差异为分析文档，本轮核对的是同一代码状态。本文是静态仓库研究，未运行构建、测试、模型评估或发布。原 [问题](question.md)、[答案](answer.md)和[研究账本](research.md)保持原样。
+> 初稿核对锚点为 `0834f00835992629a6f84d9498e7ea427049981c`，现已同步对齐本目录统一基线（见 [`_evidence/corpus.json`](../_evidence/corpus.json) 与 [目录索引](../README.md)）。本文是静态仓库研究，未运行构建、测试、模型评估或发布。
 
 ## 1. 审阅结论
 
@@ -18,14 +18,14 @@
 |---|---|---|
 | 需求与贡献准入 | [E180](../_evidence/render.md#e180)；大改动先通过 [E181](../_evidence/render.md#e181) 讨论 | 核心克制先发生在需求入口；维护者的审阅时间也是受保护的资源 |
 | 问题诊断 | [bug 模板](../../.github/ISSUE_TEMPLATE/bug.yml)要求先排除扩展；[issue 分析 prompt](../../.pi/prompts/is.md)要求独立追踪代码路径 | 输入的分析与实现建议不自动成为事实；先建立可复核的问题，再决定是否实现 |
-| 设计与实施 | [项目开发规则](../../AGENTS.md)；[Chord 规格](../../packages/chord/docs/spec.md)分开合同、硬约束、已知限制与决策 | “做完”需要行为和边界条件，不能只以文件齐全或功能能跑来定义 |
+| 设计与实施 | [项目开发规则](../../AGENTS.md)；[Chord v2 目标设计](../../packages/chord/docs/design.md)与[切片计划](../../packages/chord/docs/slices.md)分开规则单一事实源、决策日志、切片规格与 carry-over 延后清单 | “做完”需要行为和边界条件，不能只以文件齐全或功能能跑来定义 |
 | 确定性回归 | [faux-provider 测试套件](../../packages/coding-agent/test/suite/README.md)；[settled 回归](../../packages/coding-agent/test/suite/regressions/6363-agent-settled-event.test.ts) | 把重试、并发、取消和完成事件变成可断言的语义，减少真实模型波动 |
 | 静态与构建质量 | [E182](../_evidence/render.md#e182)；[主 CI](../../.github/workflows/ci.yml) | 类型、依赖声明、入口成本、安装锁和实际浏览器 bundle 分别检查不同错误 |
 | 模型行为与文档 | [evals](../../packages/evals/README.md)区分 host eval 与成对文档评估 | 程序合同正确与模型能完成任务是两个需要分别验证的问题 |
 | 安装与发布 | [packed consumer](../../scripts/check-package-install.mjs)；[E183](../_evidence/render.md#e183)；[tag 管线](../../.github/workflows/build-binaries.yml) | monorepo 里跑通不代表发布包能独立安装；发布完成也不只是 push tag |
 | 发布恢复与数据更新 | [幂等 npm 发布](../../scripts/publish.mjs)；[发布公告与指针](../../scripts/publish-release-announcement.mjs)；[独立模型目录管线](../../.github/workflows/publish-model-catalog.yml) | 对已发生的外部副作用分步恢复；代码版本之外还有数据交付面 |
 
-这是一组不同触发条件的流程，不能把整张表合并成“每个 PR 都执行所有检查”。[E184](../_evidence/render.md#e184)配置为 Linux build/check/test 和独立 MCP conformance；跨平台 env、Nix、供应链 audit、tag 发布和模型目录另有工作流。文档行为评估没有普通 PR 主 CI 调用证据。详细触发矩阵见 [SDLC 证据第 3 节](sdlc_evidence.md)。
+这是一组不同触发条件的流程，不能把整张表合并成“每个 PR 都执行所有检查”。[E184](../_evidence/render.md#e184)配置为三个 job：`ubuntu-latest` 的 `build-check`、`os × name` 8-job `test` 矩阵（`ubuntu-latest`/`macos-latest` × `coding-agent`/`durable`/`chord`/`other`，Linux 调 `scripts/test-suite.sh`，macOS 经 `./test.sh` 隔离执行）以及独立的 `mcp-conformance`；跨平台 env、Nix、供应链 audit、tag 发布和模型目录另有工作流。文档行为评估没有普通 PR 主 CI 调用证据。详细触发矩阵见 [SDLC 证据第 3 节](sdlc_evidence.md)。
 
 ## 3. 最值得补入的八个发现
 
@@ -45,21 +45,21 @@
 
 这说明“过程可检查、上下文可携带”也用于项目自身开发，形成从远端分析到本地继续的接续机制。但 session 导入不恢复整个文件系统、依赖或外部服务，也不保证确定性执行重放；prompt 写出规则也不保证模型每次遵守。应保留原专题对会话账本的谨慎边界。
 
-### 3.3 设计文档包含退出条件与迁移顺序
+### 3.3 设计文档包含退出条件、切片边界与延后台账
 
-[Chord 规格](../../packages/chord/docs/spec.md)把运行时写成可判定的合同：第 2 节定义 type/contract，第 12 节「Known limitations and decisions」列出运行时**尚未做到的事**与各节留待决定的取舍，开头即声明「文档与代码不一致时以不一致为 bug」。这是把"做完了"落成可核对边界的方式——非目标被写在规格里，而不是留在人的记忆里。
+[Chord v2 目标设计](../../packages/chord/docs/design.md)把运行时规则收拢为单一事实源（the one current statement of every rule），将未决取舍显式标为 **Decision needed**，把决策原因留在[决策日志](../../packages/chord/docs/decisions.md)，再由[切片计划](../../packages/chord/docs/slices.md)拆成纵切（`slice-1.md`..`slice-15.md`）并用「Carry-over」段记录延后到后续切片的事项。这是把“做完了”落成可核对边界的方式——范围边界与延后项被写在规格与台账里，而不是留在人的记忆里。
 
-竞态与交错点在 v1.2.0 主要靠**测试**而非规划文档承载：`packages/chord/test/` 下有 `reload.test.ts`、`replication.test.ts`、`websocket.test.ts`、`link.test.ts`、`manager.test.ts` 等，覆盖 reload cutover、取消与请求接纳、fork 生命周期等场景。规格第 11 节「Test coverage」逐项点名对应测试文件——这比"模块清晰、可测试"更能说明研发方法。
+竞态、热重载与复制边界由 Chord v2 的分层测试与示例承载：`packages/chord/test/` 下按概念拆分为 `host/reload-cycle.test.ts`、`node/reload/`（`rollout.test.ts`、`jobs.test.ts`、`failed.test.ts` 等）、`remote/replica.test.ts`、`link/link.test.ts`、`link/websocket.test.ts`、`documents/transaction.test.ts` 等，且每个 slice 配套可运行示例（`packages/chord/test/examples/`）与微基准（`packages/chord/test/bench/`）——这比“模块清晰、可测试”更能说明研发方法。
 
-> **证据基础已变更**：本节此前引用 `packages/chord/PLANNING.md`（工作包拆分、迁移顺序、完成定义、精确交错点控制）。该文件在本区间被 chord2 重写（`0104fef1e`，facet/service runtime → typed host runtime）**删除**，上述内容没有等价替代文档——workpackage 与 definition-of-done 的叙述在 v1.2.0 的 chord 文档中不存在。现引用 `docs/{guide,spec,tutorial}.md`（本区间新增），结论相应收窄为"规格内的合同与已知限制 + 测试覆盖清单"。
+> **文档演进记录**：早期 Chord v1 的 `PLANNING.md` 与 `docs/spec.md`（以及顶层 `reload`/`replication`/`manager` 等旧测试文件）均已随 Chord v2 转正**删除**，由上述 `docs/design.md` + `docs/decisions.md` + `docs/slices.md` 与分目录测试体系替代。
 
-本卷不能声称全仓库统一实行某种正式方法。chord 的规格是**单个包**的设计文档，其"硬约束"节（`:5-9`）声明运行时只依赖自身 `delta` 模块与 `typebox`、不依赖其它 Pi 包——**这条自述在 本基线 已不成立**（chord 依赖 `@earendil-works/pi-telemetry`，`package.json:89`）；它只能作为历史自述，不是全仓制度的证明。
+本卷不能声称全仓库统一实行某种正式方法。Chord 的切片规范是**单个包**的设计方法（虽已在 `AGENTS.md` 中绑定 `Chord v2 Code Style`）；其包边界测试 `packages/chord/test/boundary.test.ts` 显式放行两个无传递依赖的 Pi 叶包 **`@earendil-works/pi-telemetry`** 与 **`@earendil-works/pi-schema`**（`packages/chord/package.json` 精确版本依赖），不再是早期“零 Pi 包依赖”的旧自述。
 
 ### 3.4 公开入口承担依赖成本合同
 
 一个看似无害的 `export *` 可能让调用一个工具函数时加载整个 provider 集合。[E190](../_evidence/render.md#e190)明确把 entry point 称为 cost contract，并让指定入口受到文件数预算和禁达路径约束。
 
-例如 [E191](../_evidence/render.md#e191)要求 `pi-ai/models` 不带 providers 和生成模型总表，utils 窄入口不带 provider/API/index，durable 根入口不拉入 ai 根桶。不是只凭包名判断“模块很小”，而是对可达模块图设置可失败的条件。
+例如 [E191](../_evidence/render.md#e191)覆盖 **5 个包共 12 个声明入口**（加上 `./utils/*` 下对 `./utils/validation: 42` 的 override 共 13 条预算规则）：要求 `pi-schema` 根不带 `./formats`、`pi-ai/models` 不带 providers 和生成模型总表、`pi-ai/utils/*` 窄入口不带 provider/API/index、`pi-mcp` 根不带 `pi-schema` 与 `./config-schema`、`pi-codemode` 的 `./portable`/`./cloudflare` 不触达宿主/worker/wasm loader、`pi-durable` 根与 `./images/fit`（预算 102）不拉入 ai 根桶或图像 wasm 处理器。不是只凭包名判断“模块很小”，而是对可达模块图设置可失败的条件。
 
 还有一层实际构建证据：[browser smoke](../../scripts/check-browser-smoke.mjs)用浏览器平台打包 portable durable 入口，拒绝 Node adapter 混入；selective-provider agent fixture 检查未引入全部 providers/模型总表，并约束实际 SDK/catalog 组成。这使“替代宿主可用”有了具体检测方法。
 
@@ -99,7 +99,7 @@ monorepo 中的依赖提升、workspace link 或构建残留，可能让缺依�
 
 [E201](../_evidence/render.md#e201)在检查、离线构建和测试后实际调用消费端检查；[E202](../_evidence/render.md#e202)也调用它。发布准备另有 Node/Bun 与真实交互的人工 smoke 要求，见 [SDLC 证据第 5 节](sdlc_evidence.md)；不可把文档要求误写成 release 脚本自动完成了全部交互测试。
 
-供应链方面，[E203](../_evidence/render.md#e203)明确区分直接外部依赖 exact pin、根 lockfile、无安装脚本、install-script allowlist 与生成安装锁。pi.dev installer 使用安装锁固定传递依赖；普通 npm 包本身不固定传递依赖。这些控制分别解决解析、安装执行和发布消费的问题，不能用“依赖已锁定”一语合并。
+供应链方面，[E203](../_evidence/render.md#e203)明确区分直接依赖 exact pin（注：根 README 仍残留“内部包 version-ranged”旧表述，而 `AGENTS.md`、`check-pinned-deps.mjs` 与各包 manifest 现已对含内部 workspace 包在内的全部直接 registry 依赖强制精确版本）、根 lockfile、无安装脚本、`install-script` allowlist（当前仅 `protobufjs@7.6.6` 一项）与生成安装锁。pi.dev installer 使用安装锁固定传递依赖；普通 npm 包本身不固定传递依赖。这些控制分别解决解析、安装执行和发布消费的问题，不能用“依赖已锁定”一语合并。
 
 ### 3.8 发布恢复承认部分成功，以及代码之外的数据变化
 

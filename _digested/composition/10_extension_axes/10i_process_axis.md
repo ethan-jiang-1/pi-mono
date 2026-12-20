@@ -1,78 +1,88 @@
-# 10i. 第八根轴：进程 / 环境轴
+# 10i. 第八根轴：进程 / 环境轴（Chord v2）
 
 ## 用户问题
 
-我能不能不把 agent、UI、server 权威都塞在一个进程里？durable agent 跑在 worker 里、UI 跑在客户端、server 另有一份权威状态——这种时候"扩展"这个概念还成立吗？
+当系统不再把 agent、服务端权威状态、持久存储和 UI 塞在同一个进程里——例如 server 常驻主机、每个会话一个独立 worker 进程、前端跑在浏览器或沙箱 TUI——“扩展”这个概念还成立吗？它和 `packages/coding-agent` 的前七条轴是什么关系？
 
 ## 第八根轴是什么
 
-前七条轴（见 [README](./README.md)）有一个**共同前提**：代码跑在**同一个进程**里、是**一份代码**、共享**一个 `pi` 对象**。第八根轴把这个前提拿掉了。
+前七条轴（[10a–10g](./README.md)）有一个共同前提：代码跑在**同一个 coding-agent 进程**里、共享**同一个 `ExtensionAPI` 实例**。第八根轴把这个前提拿掉了。
 
-**轴 8（进程 / 环境轴）：把同一个 feature 的实现按 host 拆成多份，每份跑在它所属的进程 / 环境里，靠 shared service ID + wire contract 连接。**
+**轴 8（进程 / 环境轴）：把同一个 feature 的实现按 host 拆成多个 facet，各自运行在所属进程或环境中（server、worker、browser page、sandboxed TUI），通过 `@earendil-works/chord` 的对象契约、registry 与 link protocol v5 互联，并支持按 host 热重载。**
 
-它是 v0.85 随第 11 个包 `packages/chord` 一起进来的（facet 插件）。机制的完整描述与术语碰撞见 [`extensions/02-Expansion/2.5_second_axis_facets.md`](../../extensions/02-Expansion/2.5_second_axis_facets.md)。
+早期基于 `FacetApi` / `ServiceMode` / `PI_EXPERIMENTAL=1` 的旧版 Chord v1 原型及示例插件 `pi-example-plugin`、旧 `mobile-handoff` 规格文档均已删除并被 **Chord v2** 全面取代。现役运行时在 `packages/chord`（26 个导出子路径），现役完整应用落在 `apps/p4`（与 `apps/p2` 并行演进；核心代理循环由 `packages/durable` 提供）。
 
-## 为什么它不能被塞进前七轴
+## Chord v2 的核心原语
 
-**它不是轴 2（事件钩子）的子集。** facet 之间不通过内存事件总线通信——它们可能在不同进程里，靠的是 service token 与 wire contract（RPC 调用与 replicated state），而不是 `pi.on(...)`。
+在 Chord v2（`packages/chord/README.md`、`packages/chord/docs/design.md`）中，应用由跨进程存活的**对象（object）**与声明式的**facet**组成：
 
-**它不是轴 5（UI 注入）的子集。** 轴 5 是"改我所在这份 UI"；轴 8 说的是"UI 这一半根本跑在另一个进程 / 环境里"。
+| 原语 | 作用 |
+|---|---|
+| `local()` / `remote()` / `method()` | 声明对象契约：名称、筛选实例的 `params`、所属 host、状态与方法成员、版本号。所有契约参数与返回值使用 `@earendil-works/pi-schema` 构建 JSON Schema |
+| `defineFacet((host, self) => ...)` | 定义插件在某个 host 上的声明：只同步调用 `host.serve`、`self.contribute`、`host.references`，由 Chord 负责按需激活与销毁 |
+| `createHost()` | 创建运行对象与加载 facet 的宿主；调用方永远拿到引用（reference），本地与跨链接（`memoryLinkPair`、`ipcLink`、`webSocketLink`）接口一致，释放最后一个引用即回收对象 |
+| `defineDocument()` / `defineTable()` | 持久化状态载体：文档是命名 JSON 值，表支持事务写入、实时查询（`self.query`）与命名查询（`self.queries` / `self.list`），运行在可移植 SQLite / 存储层之上 |
+| `defineRegistry()` | 跨插件协作的注册表（如 HTTP 路由 `Http`、页面视图、工具贡献）；插件卸载或重载时其贡献自动撤回 |
+| `defineJob()` | 归属于对象、生命周期长于单次方法调用的后台作业 |
+| **Principal 与 ticks 准入（admission）** | 每次调用都携带 principal；链接层盖章，服务端按 principal key 缓存对象并通过 ticks / 准入规则决定可见性与操作权限 |
+| **Link protocol v5** | 跨进程通信线协议（`PROTOCOL_VERSION = 5`，`packages/chord/src/data/errors.ts`），承载引用绑定、增量 delta 同步（`@earendil-works/chord/delta`）、流控与 `hold.rebind` |
+| **按 host 热重载** | `@earendil-works/chord/plugins`（esbuild 构建）逐 host 替换插件代码；宿主进程保持运行，存储、连接与可恢复的后台工作尽量保留 |
 
-**它不是轴 6（持久化）的子集。** 轴 6 是"把扩展状态绑进 session 树"；轴 8 问的是"**哪一份代码**持有 durable 状态"——答案可能是 worker 进程，而 UI 只是它的一个远程观察者。
+## 目录插件模型（Folder Plugins 与 `chord.plugins`）
 
-**它不是轴 7（provider 注册）的子集。** 轴 7 是往当前运行时注册一个模型后端；轴 8 是说"这个 feature 的每个 host 只加载自己那份 bundle"。
+在 Chord v2 中，插件以目录（或单文件 `<name>.<kind>.ts`）组织，按 host 拆成不同的 facet 入口文件（见 `packages/chord/docs/plugin-authoring.md`）：
 
-## 与前七轴的关系：横切，不是并列
+```text
+plugins/
+├── package.json              # { "chord": { "plugins": ["*"] } } 声明仓库内的插件目录
+└── notes/                    # 一个插件目录（以 apps/p4/plugins/notes/ 为例）
+    ├── contract.ts           # 各 host 共享的数据契约（仅数据与 schema）
+    ├── store.ts              # 服务端持久化表结构与查询
+    ├── server.ts             # server facet：对象权威、权限 ticks、列表服务
+    ├── worker.ts             # worker facet：向会话内 Durable agent 贡献工具/prompt/钩子
+    └── web.tsx               # page facet：浏览器端 React/Elanor 视图
+```
 
-| | 轴 1-7 | 轴 8 |
+- **发现规则**：插件根目录的每个子目录是一个仓库；若 `package.json` 含 `"chord": { "plugins": [...] }`（支持路径、glob 与 `!` 排除，如 `apps/p4/plugins/package.json` 的 `["*"]`），则按清单发现多个插件，否则仓库本身即一个插件（先找顶层 `<kind>.ts(x)`，再找 `src/`）。
+- **单文件插件**：在非仓库根目录下放置 `hello.server.ts`、`hello.web.tsx` 即可组成无外部依赖的 `hello` 插件，日后需要扩展时可直接升级为 `hello/` 目录。
+- **隔离边界**：插件之间不能直接 import 彼此的实现代码，只能通过 `contract.ts` 与注册表交互；在 Node 端，worker 进程按会话隔离（`@earendil-works/chord/workers`），终端客户端界面运行在独立沙箱子进程（`@earendil-works/chord/tui` + `@earendil-works/chord/tui/launcher`）。
+
+## `apps/p4` 中的三宿主落点
+
+`apps/p4`（见 `apps/p4/docs/README.md`）完整展示了轴 8 在生产架构中的分工：
+
+| Host | Facet 文件 | 职责 |
 |---|---|---|
-| 切什么 | 能力挂到循环的哪个口子 | 代码跑在哪个进程 / 环境 |
-| 作用范围 | 一个扩展文件内的一条条接线 | 跨进程 / 跨 bundle 的整体切分 |
-| 与对方的关系 | 七条彼此正交 | **与前七条都正交且横切**：一个 facet 化的 feature，它的每一份 bundle 内部仍然在用"注册命令 / 挂事件钩子 / 注入 UI"这些动作，只是分别发生在不同 host 里 |
+| **Server** | `server.ts` | 常驻单机服务端：持有 things 模型、SQLite 表与文档、ticks 准入与权限判定、列表查询与 HTTP 路由 |
+| **Session Worker** | `worker.ts` | 每会话一个独立 worker 进程：运行 `@earendil-works/pi-durable` agent，插件在此贡献 agent 工具、prompt 区块、钩子与 codemode 能力 |
+| **Page / TUI Surface** | `web.tsx` / `tui.ts` | 客户端界面：浏览器侧通过 `@earendil-works/chord/web` + `@earendil-works/chord/react` 持有远程引用与实时订阅；终端侧通过沙箱子进程渲染 |
 
-换句话说：**第八根轴不给七条轴加第八种"动作"，而是给它们加了一个"标签维度"**——同一个动作，现在要回答"这段代码跑在哪"。
+## 与前七轴的关系：横切，而非并列
 
-## 现状与状态（引用前必须分清）
-
-和第二条扩展轴一样，**轴 8 目前是实验路径，不是可用的部署选项**：
-
-- **运行时在**：`packages/chord`（v0.85 时是第 11 个包；**依赖 `pi-schema` + `pi-telemetry` 两个 Pi 包**，boundary 测试为此显式放行；v1.5.0 全仓 **12** 个包，新增 `packages/schema`）；
-- **活证据在**（**v1.2.0 已删除**）：`packages/coding-agent/examples/plugins/pi-example-plugin/`（`src/contract.ts` / `src/session.ts` / `src/tui.ts`）；
-
-> **⚠️ v1.2.0（sync 0009）**：`packages/coding-agent/examples/plugins/pi-example-plugin/` 已在 v1.2.0 删除（`7472cda0d`），`packages/chord/src/api.ts` 与旧 facet/service 运行时随 chord2 重写（`0104fef1e`）删除。下文对这两者的引用只作历史线索；chord 现状见 [`architecture-next/chord.md`](../../architecture-next/chord.md)。
-- **但它只在 repo checkout + `PI_EXPERIMENTAL=1` 下可用**，**不在 npm 包和 standalone binary 里**（v0.85.0 曾把整个 experimental 远程栈打进 npm 包，#9132；v0.85.1 已把相关依赖降为 `devDependencies` 并排除 `dist/experimental`）；
-- **被引为"设计"的文档是规格不是现状**：`packages/agent/docs/mobile-handoff/02-plugins/01-facets/facets.md` 自称 supersede `plugins.md`，但 `peer` service mode、`definePeerService`、静态 `uses`/`provides` manifest 在 chord 里**全部没有实现**（chord 的 `ServiceMode` 只有 `"singleton" | "keyed"`，`packages/chord/src/types.ts:60`）。`mobile-handoff/README.md:22` 自己写着 "Three units ship working code. Four are specifications. Do not assume a doc describes something that exists."
+| 维度 | 轴 1–7（`coding-agent` 扩展） | 轴 8（`chord` + `p4` facet 插件） |
+|---|---|---|
+| 切分对象 | 能力挂到 agent 循环的哪个接口 | 同一 feature 的代码跑在哪个进程 / 环境 |
+| 载体单位 | 单个 TS 文件或 Pi package（`export default function (pi)`） | 目录插件的多个 facet（`server.ts`、`worker.ts`、`web.tsx`、`tui.ts`） |
+| 通信方式 | 共享内存中的 `ExtensionAPI` 与 `EventBus` | `@earendil-works/pi-schema` 契约、注册表与 link protocol v5 |
+| 状态持久 | 会话 JSONL 中的 `CustomEntry`（`appendEntry`）或磁盘文件 | Chord `defineDocument` / `defineTable`（SQLite）与 Durable 持久存储 |
+| 适用场景 | 定制单机 CLI `pi` 的工作流、命令、工具与 TUI | 构建多进程、多客户端（Web / 桌面 / 终端）、可热重载的完整 Pi 应用 |
 
 ## 对配置决策的意义
 
-对绝大多数人，**轴 8 现在还不该出现在配置里**——因为它还没有可安装的产品面。本框架把它列成第八根轴，是为了：
-
-1. 让"七条轴"的地图**在结构上完整**——当 facet 路径成熟时，读者不会把它误当成"轴 2 的一种用法"；
-2. 让"极简核 + 靠扩展长能力"的判断**更有解释力**——facet 是这个判断的加强版（连 `Context` 都外挂给了应用中立的 `chord`，见 `packages/agent/src/harness/context.ts`）；
-3. 给未来的配置问题留坐标：一旦它可用，"这一层的权威放 server、那一层放 session worker"会变成一个新的配置决策点。
+- 如果你使用的是 **`pi` CLI（`packages/coding-agent`）**：日常配置与定制全部落在前七条轴（`.pi/extensions/`、`settings.json`、`mcp.json`、Pi packages），**不需要**直接配置 Chord facet。
+- 如果你在构建或扩展 **多端 / 常驻服务架构（`apps/p4`、`apps/p2` 或基于 `packages/chord` + `packages/durable` 的自建宿主）**：轴 8 就是核心扩展边界——从设计第一天起就要决定哪些状态属于 `server.ts`、哪些工具属于 `worker.ts`、哪些视图属于 `web.tsx`。
 
 ## 锚点
 
-- ~~`packages/chord/src/types.ts:60`（`ServiceMode`）、`:206`（`FacetEnvironment`）、`:227`（`setup(env)`）~~ —— **v1.2.0 全部失效**（`types.ts` 现 79 行，`ServiceMode` 全树零命中）
-- ~~`packages/chord/src/api.ts:19/66/70/84/88`：`createFacetHost` / `defineFacet` / `defineService` / `createRemoteServiceBinding` / `replicatedState`~~ —— **`api.ts` 已删除**（`0104fef1e`）；`replicatedState` 保留在根导出，其余四个移除
-- **v1.2.0 现役锚点**：`packages/chord/src/host.ts:63`（`FacetApi`）/ `:74-78`（`FacetDefinition`，含 `uses`）/ `:85`（`defineFacet`）；`loader.ts:60`（`{ name, setup, uses }`）
-- ~~`packages/coding-agent/examples/plugins/pi-example-plugin/`：活证据~~ —— **v1.2.0 删除**（`7472cda0d`）
-- ~~`packages/agent/src/harness/context.ts`：chord 的 `Context`/`ContextKey` 已进非实验源码~~ —— **v1.0.0 删除**（`7fd478a2e`）
-- [`extensions/02-Expansion/2.5_second_axis_facets.md`](../../extensions/02-Expansion/2.5_second_axis_facets.md)：机制、术语碰撞、规格 vs 现状
-- [`composition/10_extension_axes/README.md`](./README.md)：前七轴总览
-- [`composition/12_security_boundaries.md`](../12_security_boundaries.md)：facet 投递路径的隔离方案（规格 + PoC）
+- `packages/chord/README.md`：Chord v2 26 个导出子路径与快速上手
+- `packages/chord/docs/design.md`：Chord v2 设计规范（对象、引用、准入、表与查询、插件重载、HTTP/worker、TUI 沙箱）
+- `packages/chord/docs/plugin-authoring.md`：目录插件布局、`chord.plugins`、facet 编写规则与 live query 约束
+- `packages/chord/src/data/errors.ts`：`PROTOCOL_VERSION = 5`
+- `apps/p4/docs/README.md`、`apps/p4/plugins/package.json`、`apps/p4/plugins/notes/`：三宿主（server / worker / web）插件参考实现
+- [`architecture-next/chord.md`](../../architecture-next/chord.md) 与 [`extensions/02-Expansion/2.5_second_axis_facets.md`](../../extensions/02-Expansion/2.5_second_axis_facets.md)
 
 ## 最小例证
 
-**例证 1（八轴 ≠ 七轴的又一次使用）**：README 的例证 2 里，`plan-mode` 用了 5 条轴，但全部在**一个扩展文件、一个进程**里。`pi-example-plugin` 只做了一件事（TUI 里的 `/hello` 调一个远程 greeting service），却把代码放进了**两个进程**——让它成立的是轴 8，不是轴 1/2/5 的又一次使用。
+**例证 1（最小 Chord v2 facet）**：用 `local("example.greeter", { version: 1, params: { language: str() }, members: { ... } })` 声明契约，在 `defineFacet((host) => host.serve(Greeter, ...))` 中提供实现；调用方通过 `host.get(Greeter, { language: "de" }, context)` 拿到活引用，无论是同进程还是跨 WebSocket/IPC 链接调用方式完全一致。
 
-**例证 2（横切而非并列）**：`pi-example-plugin` 的 TUI 那份 bundle 里仍然要"注册一个 `/hello` 命令"（轴 1）。所以轴 8 不是替代轴 1，而是给轴 1 加上"跑在哪个进程"的标签。
-
-**例证 3（状态决定配置）**：不需要配任何东西——因为目前没有可安装的产品面。看到别处把 facet 描述成"pi 的扩展方式之一"时，先回去看那篇文档标的是规格还是现状。
-
----
-
-## 版本史
-
-> 本篇 2026-09-10 追加（基线 v0.85.1）。前七条轴（10a-10g）切的是"往哪个口子挂能力"；本篇切的是另一个问题——"**这段代码跑在哪个进程 / 环境**"。
-> **⚠️ v1.0.0 增补**：进程轴的现实落点已变——pi-agent-core 的 harness/session 移入 `packages/durable`；experimental 侧 mini/micro 前端删除，现役演示是 `experimental/durable/`（单进程 durable Harness + SQLite + TUI）与 `pi-test.sh server|client`（worker 持 per-session SQLite）。机制叙述仍以 v0.85.1 取证为骨架，具体入口以 [`../architecture-next/README.md`](../../architecture-next/README.md) 与 [`../../integration/07-chord-and-facets.md`](../../integration/07-chord-and-facets.md) 的 v1.0.0 版为准。
+**例证 2（跨三宿主的真实插件）**：`apps/p4/plugins/notes/` 用 `contract.ts` 定义笔记类型，用 `store.ts` + `server.ts` 持有持久化表与按 caller 权限过滤的分页列表，用 `worker.ts` 向会话里的 Durable agent 暴露笔记工具，用 `web.tsx` + `notes-view.tsx` 渲染界面——删掉其中任意一个 facet，其他宿主依然各自运行。

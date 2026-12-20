@@ -4,7 +4,7 @@
 >
 > 这是对作者自述与当前仓库合同的归纳，不是官方逐字宣言，也不是“所有设计都由一个原因决定”的证明。
 
-本文核对的源码锚点为 `cb18c7cbc89d5becbb4ea2e490a6e7ad0e989f04`（`v1.0.3-99-gcb18c7cbc`）。作者文章发表于 **2025-11-30**，用于确认当时的动机；当前行为另用仓库 docs 与源码核对。完整证据及限制见 [研究账本](research.md)。
+本文初稿核对自源码锚点 `cb18c7cbc89d5becbb4ea2e490a6e7ad0e989f04`，现已对齐本目录统一研究基线（见 [目录索引](../README.md) 与 [`_evidence/corpus.json`](../_evidence/corpus.json)）。作者文章发表于 **2025-11-30**，用于确认当时的动机；当前行为另用仓库 docs 与源码核对。完整证据及限制见 [研究账本](research.md)。
 
 ## 一、原生动机：为什么要自己造一个 harness？
 
@@ -46,18 +46,18 @@
 这里必须分清三个层次：
 
 - **Agent 运行核**：[agent 包](../../packages/agent/README.md)提供 loop、工具执行合同、消息与运行中状态；
-- **coding-agent 应用层**：[SDK 会话合同](../../packages/coding-agent/docs/sdk.md#sessionmanager-api)包含 CLI/TUI/RPC/SDK、扩展、内置工具和 `SessionManager` 的会话树；
+- **coding-agent 应用层**：[SDK 会话合同](../../packages/coding-agent/docs/sdk.md#session-storage)包含 CLI/TUI/RPC/SDK、扩展、内置工具和 `SessionManager` 的会话树；
 - **独立 durable 运行时**：[durable 包](../../packages/durable/README.md)提供另一套持久会话、任务与文档运行时。它不是 coding-agent JSONL 会话的同义词。
 
 因此，v1.0.0 把内层 durable/harness 能力迁出 agent 包，**不等于 coding-agent 的会话持久化也迁走了**。
 
 ### 2. 工作流可塑：扩展是有合同的能力入口
 
-[扩展文档](../../packages/coding-agent/docs/extensions.md#choose-where-it-loads)列出工具、命令、事件、消息、持久化、provider、MCP 和 UI 等入口。其价值是不用为了每种用户工作流都扩大核心，而不是“核心可以任意拼成任何运行时”。
+[扩展文档](../../packages/coding-agent/docs/extensions.md#extensionapi-methods)列出工具、命令、事件、消息、持久化、provider、MCP 和 UI 等入口（发现与加载路径见 [Extension Locations](../../packages/coding-agent/docs/extensions.md#extension-locations)）。其价值是不用为了每种用户工作流都扩大核心，而不是“核心可以任意拼成任何运行时”。
 
 例如，计划或任务扩展可以把状态写到会话条目；不同用户也可以直接维护计划文件。两者都是选择，不是只有文件才符合 Pi 哲学。
 
-扩展并非无约束：[事件合同](../../packages/coding-agent/docs/extensions.md#events-and-concurrency)规定加载顺序、返回值效果与并发行为；[生命周期合同](../../packages/coding-agent/docs/extensions.md#understand-the-lifecycle)要求正确启动、关闭资源。这些合同帮助理解当前行为，**不构成跨版本兼容承诺**。
+扩展并非无约束：[事件合同](../../packages/coding-agent/docs/extensions.md#handler-composition)规定加载顺序、返回值效果与组合行为；[生命周期合同](../../packages/coding-agent/docs/extensions.md#long-lived-resources-and-shutdown)要求正确启动、关闭资源。这些合同帮助理解当前行为，**不构成跨版本兼容承诺**。
 
 ### 3. 上下文可控：可编辑的输入，不是“不管理状态”
 
@@ -71,9 +71,9 @@ Pi 也会自动管理状态：会话持久化、上下文压缩、请求恢复�
 
 [根 README](../../README.md#pi)列出 interactive、print/JSON、RPC 和 TypeScript SDK；[SDK](../../packages/coding-agent/docs/sdk.md)允许宿主在进程内驱动 `AgentSession`。本文把这种结构概括为“library-first”，**不是声称官方宣布了唯一产品优先级或开发先后顺序**。
 
-[会话格式](../../packages/coding-agent/docs/session-format.md)记录消息、prompt/tool 声明变化、compaction 等事实；[SessionManager](../../packages/coding-agent/docs/sdk.md#sessionmanager-api)保留分支并重建模型上下文。
+[会话格式](../../packages/coding-agent/docs/session-format.md)记录消息、prompt/tool 声明变化、compaction 等事实；[SessionManager](../../packages/coding-agent/docs/sdk.md#session-storage)保留分支并重建模型上下文。
 
-但“可观察”有边界：扩展可以做请求级 context 变换或强制替换 prompt；部分 provider stream 事件不持久化。会话账本不是每次网络请求的逐字节记录，也不是重启工具执行的保证。见 [扩展的 context 与 prompt 合同](../../packages/coding-agent/docs/extensions.md#events-and-concurrency)。
+但“可观察”有边界：扩展可以做请求级 context 变换或强制替换 prompt；部分 provider stream 事件不持久化。会话账本不是每次网络请求的逐字节记录，也不是重启工具执行的保证。见 [扩展的 context 与 prompt 合同](../../packages/coding-agent/docs/extensions.md#handler-composition)。
 
 ### 5. 人要理解自己的改动：控制权伴随责任
 
@@ -89,15 +89,15 @@ Pi 也会自动管理状态：会话持久化、上下文压缩、请求恢复�
 
 ### 安全：不内置 OS 隔离，不等于没有安全机制
 
-[README 的权限声明](../../README.md#permissions-containerization)说 Pi 默认使用启动它的用户和进程权限，不内置限制文件、进程、网络或凭据访问的 permission system。
+[README 的权限声明](../../README.md#permissions--containerization)说 Pi 默认使用启动它的用户和进程权限，不内置限制文件、进程、网络或凭据访问的 permission system。
 
-当前仍有[项目资源信任控制与安全建议](../../packages/coding-agent/docs/security.md#understand-project-trust)、[工具拦截合同](../../packages/coding-agent/docs/extensions.md#events-and-concurrency)。它们不等同于 OS 隔离。若需要更强边界，应核对[隔离文档](../../packages/coding-agent/docs/containerization.md)：全进程容器与只把内置工具转到 VM 的扩展，覆盖范围不同；后者不自动隔离 host 上的其它扩展代码。
+当前仍有[项目资源信任控制与安全建议](../../packages/coding-agent/docs/security.md#understand-project-trust)、[工具拦截合同](../../packages/coding-agent/docs/extensions.md#tool-events)。它们不等同于 OS 隔离。若需要更强边界，应核对[隔离文档](../../packages/coding-agent/docs/containerization.md)：全进程容器与只把内置工具转到 VM 的扩展，覆盖范围不同；后者不自动隔离 host 上的其它扩展代码。
 
 ### 恢复：业务判断与程序恢复不是同一层
 
 工具失败通常以 `isError` 返回模型，模型可以选择改参数或换方案；但 coding-agent 对瞬时请求失败有**默认开启的自动重试**，也有自动压缩与溢出恢复。见 [settings](../../packages/coding-agent/docs/settings.md#network-and-retries)。
 
-因此，“harness 报告，模型/人裁决”只适合描述部分业务选择，不能作为全局定律。集成宿主判断完成时，应等待 [`agent_settled`](../../packages/coding-agent/docs/extensions.md#understand-the-lifecycle)，不能仅看到 `agent_end` 就认为自动工作结束。
+因此，“harness 报告，模型/人裁决”只适合描述部分业务选择，不能作为全局定律。集成宿主判断完成时，应等待 [`agent_settled`](../../packages/coding-agent/docs/extensions.md#lifecycle-overview)，不能仅看到 `agent_end` 就认为自动工作结束。
 
 ## 五、代价是什么？
 
@@ -127,17 +127,17 @@ Pi 也会自动管理状态：会话持久化、上下文压缩、请求恢复�
 
 ## sync-0010 增量（本基线）
 
-- **依赖规则扩展到内部包**：`AGENTS.md:45` 从 "Direct external deps" 改为 "Direct **registry** deps, **including internal workspace deps**"；`scripts/check-pinned-deps.mjs` 删除了内部包豁免，所有 registry 依赖必须是精确版本（实测仓库内已无 `^`）。
-- **发布前多了一道数据兼容门禁**：模型目录会直接服务已发布的 pi，发布前用 `check-model-catalog-compat.mjs` 对最新 release 的 pi-ai 做类型校验；不兼容时先升 `MINIMUM_PI_VERSION`（当前 1.2.1）。
-- **release 必须先 pin 最新模型目录再构建**（`scripts/release.mjs:91-129`），否则发布脚本失败——把"数据也是发布物"写进了流程。
-- **entry-graph 成本合同上调**：`packages/ai` 的 `./models` 15→20，`packages/durable` 根 66→73，并新增 `allow` 例外（`scripts/check-entry-graphs.mjs`）。
+- **依赖规则扩展到内部包**：`AGENTS.md`（Dependency and Install Security 节）从 "Direct external deps" 改为 "Direct **registry** deps, **including internal workspace deps**"；`scripts/check-pinned-deps.mjs` 删除了内部包豁免，所有 registry 依赖必须是精确版本（实测仓库内已无 `^`）。
+- **发布前多了一道数据兼容门禁**：模型目录会直接服务已发布的 pi，发布前用 `check-model-catalog-compat.mjs` 对最新 release 的 pi-ai 做类型校验；不兼容时先升 `MINIMUM_PI_VERSION`。
+- **release 必须先 pin 最新模型目录再构建**（`scripts/release.mjs` 的 `pinAndBuildWithNewestModelCatalog`），否则发布脚本失败——把"数据也是发布物"写进了流程。
+- **entry-graph 成本合同上调**：`packages/ai` 的 `./models` 15→20，`packages/durable` 根 66→73（此后演进至 123），并新增 `allow` 例外（`scripts/check-entry-graphs.mjs`）。
 
 ## sync-0018–0020 增量（v1.8.0→v1.10.0，基线 v1.10.0）
 
 - **AGENTS.md 的 apps 分区变了**（v1.9.0）：「Working on p3」整节删除，p4 一节改成「按 `apps/p4/docs/README.md` 给出的 reading path 读」；v1.9.1 再加一条命令纪律——源码 checkout 没有 pi-env daemon，跑 p2 或文件补全测试前要先 `npm --prefix packages/env run build:daemon`。
-- **p4 流程文档重组**（v1.9.0）：`process.md` 从 `Doing a package`（计划先行 → Implementation → Review ↔ Polish → Sign-off）重写为 `How we work`（小步直推 main → 部署到测试 Pi → 真人上手 → 再评审回合）；`chord-practices.md`（含「Mistakes we made」表）、`kind-pattern.md`、`tutorial/` 删除，新增 `developing.md`、`base.md`、`data.md`、`harness.md`、`page.md`、`plugins.md`、`apps.md`、`sessions.md`、`things.md` 与 `recipes/`。**「坑表」这条负知识实践随之消失**；新流程写的是「Comments and docs say why, never history」。
-- **CI 形状变了**（基线 v1.10.0）：`test` job 从 4 档 Linux 矩阵变成 `os × name` 8 job，macOS 通过 `./test.sh` 跑同一套件；`test.sh` 接受参数替换被隔离执行的命令；`preview-packages.yml` 的 cleanup 从 `pull_request_target: closed` 改为 `delete` 事件；`p2-cloud-bundle.yml` 删除、`p4-mac.yml` 新增。
-- **成本合同上调**：`packages/durable` 的 `./images/fit` 预算 100 → 102（pending namespace 的名字匹配多一个文件）。
+- **p4 流程文档重组**（v1.9.0）：`process.md` 从 `Doing a package`（计划先行 → Implementation → Review ↔ Polish → Sign-off）重写为 `How we work`（小步直推 main → 部署到测试 Pi → 真人上手 → 再评审回合）；`chord-practices.md`（含「Mistakes we made」表）、`kind-pattern.md`、`tutorial/` 删除，新增 `developing.md`、`base.md`、`data.md`、`harness.md`、`page.md`、`plugins.md`、`apps.md`、`sessions.md`、`things.md` 与 `recipes/`。**「坑表」这条负知识实践随之消失**；新流程写的是「Comments and docs say why, never history」。同期 `apps/p4/docs/things-decisions.md` 文首虽仍标注 `items 1 to 247`，实际编号条目已增至 **260** 条。
+- **CI 形状变了**（基线 v1.10.0）：`test` job 从 4 档 Linux 矩阵变成 `os × name` 8 job（`ubuntu-latest`/`macos-latest` × `coding-agent`/`durable`/`chord`/`other`），Linux 调 `scripts/test-suite.sh`，macOS 通过 `./test.sh` 跑同一套件；`test.sh` 接受参数替换被隔离执行的命令；`preview-packages.yml` 的 cleanup 从 `pull_request_target: closed` 改为 `delete` 事件；`p2-cloud-bundle.yml` 删除、`p4-mac.yml` 新增。
+- **成本合同上调**：`packages/durable` 的 `./images/fit` 预算 100 → 102（pending namespace 解析新增 **2** 个可达文件：`packages/durable/src/harness/namespaces.ts` 与 `pi-codemode` 的 `names.ts`）。
 - **发布面**：release skill 第 4 步新增「pi-env 发布后把 p4-mac 的 daemon pin 移过去」；「`patch` = 修复 + 新增、`minor` = Breaking」这条约定被 `packages/chord` v1.9.1（patch）自带的 Breaking 打破——版本号不能用来推断有没有 Breaking。
 - **工具生命周期**：pending namespaces 让「工具是否已注册」变成带状态的等待（coding-agent `registerPendingNamespace()`、codemode `pendingNamespaces`、durable `pi.tool` v5），代价是 `codemode` 的 `reachesTools` 不再返回工具（Breaking）。
 

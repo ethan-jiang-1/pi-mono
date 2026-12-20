@@ -21,7 +21,7 @@
 
 ## 裸 pi 的 token 基准
 
-裸 pi 的 system prompt 约 5.3k token（`_faq_on_digested/07/06_field_usage.md` C3）。这是你的**预算基准**——每加一层配置，就从这个基准向上加。
+裸 pi 的 system prompt 约 5.3k token（`_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md` C3）。这是你的**预算基准**——每加一层配置，就从这个基准向上加。
 
 5.3k 是什么概念？一个 Claude Code 会话在你说第一句话之前就已经用了 ~20k token 的产品逻辑。所以裸 pi 的 5.3k 不是"最少的"——它是你**配置决策的起点**、你**加东西时的预算剩余**。
 
@@ -31,5 +31,5 @@
 
 ## 锚点
 
-- `_faq_on_digested/07/06_field_usage.md` C3（5.3k 裸基准、20k hello-world）
+- `_faq_on_digested/07_pi_usage_scenarios/06_field_usage.md` C3（5.3k 裸基准、20k hello-world）
 - `1_core_philosophy.md`（核心约束链的起点）

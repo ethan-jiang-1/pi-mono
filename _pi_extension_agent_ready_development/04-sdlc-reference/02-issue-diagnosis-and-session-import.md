@@ -26,7 +26,7 @@ pi-mono 把「诊断一个 issue」定义成两份合同：agent 侧行为合同
 
 [E065](../_evidence/render.md#e065)
 
-另有两条操作性约束：分析开始前给 issue 加 `inprogress` 标签并 assign 给本地 `gh` 用户，**但 CI 环境下（`CI=true`）两个动作都不做**；完整读取 issue 及全部评论与关联 issue/PR（该行是条目 2 本身，紧随其后的 那段代码围栏 是它引用的 `gh issue view --json ...` 代码围栏，不是一个独立的约束）。配套的 `remove-labels-on-close.yml` 在 issue 关闭事件上自动摘除 `inprogress` 与 `untriaged` 标签，避免标签状态泄漏。
+另有两条操作性约束：分析开始前给 issue 加 `inprogress` 标签并 assign 给本地 `gh` 用户，**但 CI 环境下（`CI=true`）两个动作都不做**；完整读取 issue 及全部评论与关联 issue/PR（`.pi/prompts/is.md` 条目 2 紧随其后给出示例 `gh issue view --json ...` 代码围栏，它属于条目 2 的命令示例，而非独立约束）。配套的 `remove-labels-on-close.yml` 在 issue 关闭事件上自动摘除 `inprogress` 与 `untriaged` 标签，避免标签状态泄漏。
 
 [E066](../_evidence/render.md#e066)
 
@@ -64,7 +64,7 @@ pi-mono 把「诊断一个 issue」定义成两份合同：agent 侧行为合同
 
 ## `scripts/issues/`：本地 triage 工具（历史，v1.5.1 已删除）
 
-> `scripts/issues/` 已于 v1.5.1 整体删除（25 文件 −1,293；变更史见 `_digested/_change_log/0012-v1.5.0-to-v1.5.1.md`，语料外路径不建链接）。它在 v1.2.0–v1.5.0 期间是开发者本机对整个 issue inbox 的批量 triage 工具：每个 issue 一个 pi-durable 会话（`scripts/` 下少见的 durable 真实消费者），15 个 `categories/*.md` 定义分类，环境变量控制模型/并发/端口。批量 triage 现由仓库 workflows（`issue-analysis.yml` 等）承担；它曾是 durable 真实用法的样本这一价值，已由 `apps/p3` 与 `packages/durable/test/examples/`（示例 38–46）承接。
+> `scripts/issues/` 已于 v1.5.1 整体删除（25 文件 −1,293；变更史见 `_digested/_change_log/0012-v1.5.0-to-v1.5.1.md`，语料外路径不建链接）。它在 v1.2.0–v1.5.0 期间是开发者本机对整个 issue inbox 的批量 triage 工具：每个 issue 一个 pi-durable 会话（`scripts/` 下少见的 durable 真实消费者），15 个 `categories/*.md` 定义分类，环境变量控制模型/并发/端口。批量 triage 现由仓库 workflows（`issue-analysis.yml` 等）承担；它曾是 durable 真实用法的样本这一价值，已由 `apps/p4` 与 `packages/durable/test/examples/`（示例 38–46）承接。
 
 ## 边界：导入不等于重放
 

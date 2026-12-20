@@ -1,3 +1,6 @@
+<!-- snapshot -->
+> **2026-09-02 时点快照**：本文数据来自 2026-09-02 对 `pi.dev/packages`（5,626 个包）的爬取快照与 README 核对。注：Pi 自 `v1.0.0` 起已内置 MCP 支持（`packages/mcp` + `builtin:mcp`），`pi-mcp-adapter` 现作为注册 `/mcp` 的可选替换件保留，详见 [01_capability_map.md](01_capability_map.md)。
+
 # 篇五:包生态深挖——"缺的功能"已经有 5600 个包在解决
 
 > 证据来源:pi.dev/packages 目录全量爬取(2026-09-02,5,626 个包,含月下载量)、npm registry API、约 18 个包的 GitHub README 逐个核对。下载量为爬取时刻快照,变化很快。

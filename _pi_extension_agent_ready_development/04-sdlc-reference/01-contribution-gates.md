@@ -46,11 +46,11 @@ PR 的前置条件（**主仓要求**）：
 
 ### issue-gate.yml
 
-只在 `issues: opened` 触发。判定顺序：受信 bot（`dependabot[bot]`、`sentry[bot]`、`claude[bot]`）直接放行；协作者权限为 `admin`/`maintain`/`write` 放行；否则从**默认分支**读取 `.github/APPROVED_CONTRIBUTORS`，capability 为 `issue` 或 `pr` 的用户放行；其余评论说明、加 `untriaged` 标签、以 `not_planned` 关闭。
+在 `issues: opened` 触发（也支持手动 `workflow_dispatch` 按 issue 号补跑）。判定顺序：受信 bot（`dependabot[bot]`、`sentry[bot]`、`claude[bot]`）直接放行；协作者权限为 `admin`/`maintain`/`write` 放行；其余非写权限用户提交的 issue 统一先加 `untriaged` 标签，再从**默认分支**读取 `.github/APPROVED_CONTRIBUTORS`——capability 为 `issue` 或 `pr` 的用户保持开启，其余评论说明并以 `not_planned` 关闭（使用 workflow token 关闭不会触发 `remove-labels-on-close.yml`，因此 `untriaged` 会保留等待复审）。
 
 [E060](../_evidence/render.md#e060)
 
-`untriaged` 标签的生命周期由 （关闭 :160-166、摘标签 :171-176） 在 `issues` 的 `reopened`/`labeled` 事件上维护：issue 被重开时自动移除 `untriaged` 与 `no-action`；被标 `no-action` 时移除 `untriaged`；维护者把 `last-read` 前移到新 issue 时，其间仍未处理的 `untriaged` issue（带 `to-discuss` 的除外）被自动补 `no-action`、以 `not_planned` 关闭并摘除标签。
+triage 标签的生命周期由 `.github/workflows/issue-triage-labels.yml` 在 `issues` 的 `reopened`/`labeled` 事件上维护：issue 被重开时自动移除 `untriaged` 与 `no-action`；被打上 `no-action` 标签时移除 `untriaged`；被打上领域标签时自动指派负责人（`mcp`、`codemode` 指派 `mitsuhiko`，`durable` 指派 `badlogic`），若此时 issue 处于关闭状态还会自动重开并同步移除 `untriaged` 与 `no-action`（因 workflow token 重开不会再触发 `reopened` 事件）。关闭时的标签清理由独立的 `.github/workflows/remove-labels-on-close.yml` 在 `issues: closed` 上承担，负责摘除 `inprogress` 与 `untriaged`。
 
 [E061](../_evidence/render.md#e061)
 

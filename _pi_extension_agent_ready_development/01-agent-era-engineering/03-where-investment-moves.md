@@ -60,7 +60,7 @@ Builder 与 reviewer 都必须按 `apps/p4/docs/README.md` 给出的 reading pat
 
 ## 6. 决策被编号和代谢
 
-`apps/p4/docs/things-decisions.md` 记录了 247 条决策，`names.md` 规定「一物一名」，用词要在插件、契约、代码与文档里一致，新词由 Mario 决定。对 agent 来说，同物异名意味着检索失败和误解；决策编号让「为什么这样」可以被找到，而不是靠记忆（[E135](../_evidence/render.md#e135)）。
+`apps/p4/docs/things-decisions.md` 实际编号决策已记至第 260 条（文件头注仍写 `items 1 to 247`），`names.md` 规定「一物一名」，用词要在插件、契约、代码与文档里一致，新词由 Mario 决定。对 agent 来说，同物异名意味着检索失败和误解；决策编号让「为什么这样」可以被找到，而不是靠记忆（[E135](../_evidence/render.md#e135)）。
 
 ## 对扩展仓作者
 

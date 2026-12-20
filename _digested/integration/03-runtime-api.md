@@ -4,379 +4,374 @@
 
 一个无 TUI harness 的最小闭环是：
 
-1. 创建 Session（SDK `createAgentSession` 或 RPC `new_session`）。
-2. 订阅事件（SDK `session.subscribe(listener)` 或 RPC stdout 事件流）。
-3. 发送 prompt（SDK `session.prompt()` 或 RPC `{"type":"prompt",...}`）。
-4. 处理事件、权限和 compaction。
-5. 等到 session idle。
+1. 创建 Session（SDK `createAgentSession` / `createAgentSessionRuntime`，或 RPC 子进程 `pi --mode rpc`）。
+2. 订阅事件（SDK `session.subscribe(listener)`，或持续读取 RPC stdout JSONL 行）。
+3. 发送 prompt（SDK `session.prompt()`，或 RPC `{"type":"prompt",...}`）。
+4. 处理流式事件、权限、compaction 与会话替换。
+5. 确认 session 进入 idle（`agent_settled` / `session.waitForIdle()`）并在退出时清理资源。
 
-这不是伪流程。pi-mono 自己的 interactive mode 也走类似路线：创建 AgentSession、订阅事件、通过 prompt/steer/followUp 发送用户输入、根据事件渲染 TUI。
+pi-mono 自己的 interactive mode（基于 `@earendil-works/pi-tui`）也走同一套 `AgentSessionRuntime` + `AgentSession` API。
 
 ## 1. SDK 路线：in-process
 
-### 创建 session
+### 创建单会话：`createAgentSession`
 
 ```ts
-import { createAgentSession } from "@earendil-works/pi-coding-agent"
+import { createAgentSession, SessionManager } from "@earendil-works/pi-coding-agent";
 
-const { session } = await createAgentSession({  // 返回 { session, extensionsResult, modelFallbackMessage? }，需解构
-  cwd: "/path/to/project",        // 项目目录
-  model: myModel,                  // pi-ai Model 实例
-  thinkingLevel: "medium",         // "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max"
-  scopedModels: [                  // 可选：Ctrl+P 模型轮换范围
+const { session, extensionsResult, modelFallbackMessage } = await createAgentSession({
+  cwd: "/path/to/project",                   // 工作目录，默认 process.cwd()
+  agentDir: undefined,                       // 可选：全局配置目录，默认 ~/.pi/agent
+  model: myModel,                            // 可选：pi-ai Model 实例
+  thinkingLevel: "medium",                   // "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max"
+  scopedModels: [                            // 可选：模型轮换范围
     { model: opusModel, thinkingLevel: "xhigh" },
     { model: haikuModel },
   ],
-  tools: ["read", "bash", "edit", "write"],  // 可选：工具白名单
-  excludeTools: ["bash"],          // 可选：工具黑名单（在 tools 之后应用）
-  noTools: undefined,              // 可选："all" | "builtin"（默认工具抑制模式）
-  customTools: [],                 // 可选：自定义 ToolDefinition[]
-  modelRuntime: myRuntime,         // 可选：统一的 model/auth runtime（替代旧 authStorage + modelRegistry）
-  sessionStartEvent: myMetadata,   // 可选：session 启动时传给 extension 的元数据
-})
+  tools: ["read", "bash", "edit", "write"],  // 可选：白名单（支持 * 通配），或纯 ["+name", "-name"] 增量修饰符
+  excludeTools: ["bash"],                    // 可选：黑名单（在 tools 之后应用，含 MCP 工具）
+  noTools: undefined,                        // 可选："all" | "builtin"
+  customTools: [],                           // 可选：自定义 ToolDefinition[]
+  modelRuntime: myRuntime,                   // 可选：统一的 ModelRuntime（替代旧 authStorage + modelRegistry）
+  resourceLoader: myLoader,                  // 可选：自定义 ResourceLoader / DefaultResourceLoader
+  sessionManager: SessionManager.inMemory(), // 可选：默认 SessionManager.create(cwd, ...)
+  settingsManager: mySettingsManager,        // 可选：默认 SettingsManager.create(cwd, agentDir)
+  sessionStartEvent: myMetadata,             // 可选：传给扩展 session_start 的元数据
+});
 ```
 
-`CreateAgentSessionOptions` 定义在 [`packages/coding-agent/src/core/sdk.ts`](../../packages/coding-agent/src/core/sdk.ts)（sdk.ts:41）。返回 `{ session, extensionsResult, modelFallbackMessage? }`（sdk.ts:96-99），要解构出 `session`。v0.75.3→v0.83.0 的重要变化：**`modelRuntime` 替代了旧的 `authStorage` + `modelRegistry`**（`ModelRegistry` 仍在，但已降级为暴露给 extension 的同步 facade，见 [`agent/05-Infra/5.2_AI_Auth_Subsystem.md`](../agent/05-Infra/5.2_AI_Auth_Subsystem.md)）；新增 `scopedModels`、`excludeTools`、`sessionStartEvent`。
+`CreateAgentSessionOptions` 与 `CreateAgentSessionResult` 定义在 [`packages/coding-agent/src/core/sdk.ts`](../../packages/coding-agent/src/core/sdk.ts)。
 
-### 发送 prompt
+注意两点：
+
+- **认证与模型运行时**：`modelRuntime` 是统一的认证与模型入口（`ModelRegistry` 保留为提供给扩展的 facade，见 [`agent/05-Infra/5.2_AI_Auth_Subsystem.md`](../agent/05-Infra/5.2_AI_Auth_Subsystem.md)）。
+- **内置扩展按需显式挂载**：CLI 默认加载 `codemode`、`tool_search`、`mcp`、`llama` 内置扩展，而 SDK 会话默认不自动加载它们。如需启用，将 `createCodemodeExtension()`、`createToolSearchExtension()`、`createMcpExtension()` 传给 `DefaultResourceLoader` 的 `extensionFactories`，并调用 `await session.bindExtensions({})` 以触发 `session_start`（MCP server 在 `session_start` 时连接）。
+
+### 发送 prompt、排队与取消
 
 ```ts
-// 初始 prompt
-await session.prompt("fix the failing tests in src/auth.ts")  // prompt() 返回 void
+// 初始 prompt：被接受并启动 run 时，Promise 在该 run 完成（含自动重试）后 resolve
+await session.prompt("fix the failing tests in src/auth.ts");
 
-// 在当前 turn 中调整方向
-await session.steer("use vitest, not jest")
+// 若 session 正在流式运行，调用 prompt() 必须显式指定 streamingBehavior，否则抛错
+// 同一 tick 并发到达空闲 session 的第二次 prompt() 也会按 streamingBehavior 入队，不再触发并发冲突
+await session.prompt("also check edge cases", { streamingBehavior: "followUp" });
 
-// 新起一轮 follow-up
-await session.followUp("also add tests for the edge case we discussed")
+// 直接排队 steer / followUp：返回 Promise<"queued" | "handled">
+const steerDisposition = await session.steer("use vitest, not jest");
+const followUpDisposition = await session.followUp("also add tests for the edge case");
 
-// 取消当前操作
-await session.abort()
+// 取消当前操作并等待 idle
+await session.abort();
 ```
 
-（旧版文档说 prompt 返回含 `messageId`/`turnId` 的结果——v0.86.1 的 `AgentSession.prompt()` 签名是 `Promise<void>`（agent-session.ts:1296），不返回这些；消息 id 从 `message_start`/`message_end` 事件里拿。）
+`AgentSession.prompt()` 签名返回 `Promise<void>`（消息 ID 从 `message_start`/`message_end` 事件获取）。`steer()` 与 `followUp()` 均走扩展 `input` 管线，返回 `QueuedInputDisposition`（`"queued"` 或被扩展消费时的 `"handled"`）。
 
 ### 订阅事件
 
 ```ts
-// 订阅：AgentSession.subscribe(listener)（agent-session.ts:893），返回取消函数；
-// 注意没有 EventEmitter 风格的 .on("event", ...)。SDK 订阅拿到的是完整 AgentSessionEvent
-// （message_update 带累积 message）；JSON/RPC wire 上会被 toJsonEvent() 裁成纯 delta。
-session.subscribe((event: AgentSessionEvent) => {
+// AgentSession.subscribe(listener) 返回取消函数，不是 EventEmitter 风格的 .on()
+// SDK 订阅拿到的是完整 AgentSessionEvent（message_update 带累积 message）；
+// JSON/RPC wire 上会经 toJsonEvent() 裁剪为纯 delta。
+const unsubscribe = session.subscribe((event) => {
   switch (event.type) {
     case "message_start":
-      // 一条消息开始（user/assistant/toolResult 都有）
-      break
+      // 消息开始（system / user / assistant / toolResult）
+      break;
     case "message_update":
       // assistant 流式更新：event.assistantMessageEvent 是单个 delta
-      break
+      break;
     case "message_end":
       // 消息定稿（权威版本）
-      break
+      break;
     case "turn_start":
-      // 新 turn 开始
-      break
     case "turn_end":
-      // turn 结束（带 message + toolResults）
-      break
+      // 一轮 assistant 响应 + 工具调用边界（turn_end 带 message 与 toolResults）
+      break;
     case "tool_execution_start":
-      // 工具开始执行
-      break
     case "tool_execution_update":
-      // 长运行工具的中间输出（partialResult）
-      break
     case "tool_execution_end":
-      // 工具执行完成（result + isError）
-      break
+      // 工具执行生命周期（嵌套 ctx.executeTool() 调用额外带 parentToolCallId）
+      break;
     case "agent_settled":
-      // agent run 完全结束（v0.83.0 新增，与 agent_end 并存，不是替代）
-      // agent_end 仍是 run 边界（带 willRetry）；agent_settled 在其后、无 pending retries/compactions/continuations 时触发
-      // 用于 idle 检测
-      break
+      // 完整结算信号（带 aborted: boolean）：无待执行重试/compaction/队列续跑，用于 idle 判定
+      break;
     case "bash_execution_update":
-      // bash 执行过程中的流式输出更新（v0.83.0 新增）
-      break
+      // bash 执行期间的流式输出增量
+      break;
     case "queue_update":
-      // steering / followUp 队列变化
-      break
+      // steering / followUp 队列快照变化
+      break;
     case "auto_retry_start":
     case "auto_retry_end":
-      // provider 错误自动重试（v0.84 常见，注意 agent_end 的 willRetry）
-      break
+      // provider 临时错误自动重试（注意 agent_end 的 willRetry）
+      break;
   }
-})
+});
 ```
 
-### session 管理操作
+### 会话替换（`newSession` / `switchSession` / `fork` / `clone` / `importFromJsonl`）
 
-> **会话替换的诊断与事件（v1.6.0）**：`/new` `/resume` `/fork` 及 RPC `new_session`/`switch_session`/`fork` 替换会话时发现的问题（扩展加载失败、`enabledModels` 不匹配等）在所有模式上报一次；SDK 宿主用 `AgentSessionRuntime.takeUnreportedDiagnostics()` 在启动与每次替换后取走（#11264）。RPC `new_session`/`switch_session`/`fork`/`clone` 不再把扩展 `session_start`/`resources_discover` 跑两遍，且 RPC 客户端能收到 `session_start` handler 发出的事件（如 `entry_appended`）；`--mode json` 同修（#10470）。
+`SessionManager` 只管理条目树与文件持久化，**`SessionManager` 上没有 `fork()` 或 `switchSession()` 方法**。需要替换当前会话（并重建与目标 `cwd` 绑定的服务与扩展上下文）时，使用 [`AgentSessionRuntime`](../../packages/coding-agent/src/core/agent-session-runtime.ts)（完整示例见 [`packages/coding-agent/examples/sdk/13-session-runtime.ts`](../../packages/coding-agent/examples/sdk/13-session-runtime.ts)）：
 
-> 方法名已对照 v0.86.1 源码逐条核对（`agent-session.ts`）。两处名称差异：**`bash()` 实际是 `executeBash()`**（`agent-session.ts:3125`，带 `onChunk` 回调、`operations` 可插拔）；**`cloneSession()` 不存在**——SDK 层 fork/switch 在 **`AgentSessionRuntime`** 上（`core/agent-session-runtime.ts`，`fork()` :262、`switchSession()` :196；RPC 的 `clone` 走 `runtimeHost.fork(leafId, { position: "at" })`，rpc-mode.ts:616-631）。
+```ts
+import {
+  type CreateAgentSessionRuntimeFactory,
+  createAgentSessionFromServices,
+  createAgentSessionRuntime,
+  createAgentSessionServices,
+  getAgentDir,
+  SessionManager,
+} from "@earendil-works/pi-coding-agent";
+
+const createRuntime: CreateAgentSessionRuntimeFactory = async ({
+  cwd,
+  agentDir,
+  sessionManager,
+  sessionStartEvent,
+}) => {
+  const services = await createAgentSessionServices({ cwd, agentDir });
+  return {
+    ...(await createAgentSessionFromServices({
+      services,
+      sessionManager,
+      sessionStartEvent,
+    })),
+    services,
+    diagnostics: services.diagnostics,
+  };
+};
+
+const runtime = await createAgentSessionRuntime(createRuntime, {
+  cwd: process.cwd(),
+  agentDir: getAgentDir(),
+  sessionManager: SessionManager.create(process.cwd()),
+});
+
+let unsubscribe: (() => void) | undefined;
+runtime.setRebindSession(async (nextSession) => {
+  unsubscribe?.();
+  unsubscribe = nextSession.subscribe((event) => {
+    // 会话替换后必须重新订阅到新的 runtime.session
+  });
+  await nextSession.bindExtensions({});
+});
+
+// 初始绑定并取走去重后的启动诊断（设置/models.json/扩展加载问题）
+unsubscribe = runtime.session.subscribe(() => {});
+await runtime.session.bindExtensions({});
+const startupDiagnostics = runtime.takeUnreportedDiagnostics();
+
+// 1. 新建会话
+await runtime.newSession();
+
+// 2. 从某条用户消息之前 fork 新会话（默认 position: "before"）
+const forkResult = await runtime.fork(userEntryId);
+
+// 3. 等价 RPC clone：在当前 leaf 处（position: "at"）复制整个当前分支
+const leafId = runtime.session.sessionManager.getLeafId();
+if (leafId) {
+  await runtime.fork(leafId, { position: "at" });
+}
+
+// 4. 切换到另一个 session JSONL 文件（支持 cwdOverride）
+await runtime.switchSession(otherSessionPath);
+
+// 5. 导入外部 JSONL 文件并切换过去
+await runtime.importFromJsonl("/tmp/exported.jsonl");
+
+// 每次替换后都可增量取走新增诊断，且不会重复报告旧警告
+const postSwitchDiagnostics = runtime.takeUnreportedDiagnostics();
+
+// 进程退出前统一释放（等待正在进行的 OAuth 凭证写盘完成）
+unsubscribe?.();
+await runtime.dispose();
+```
+
+`SessionManager.open(path, sessionDir?, cwdOverride?)` 目录语义（v1.8.0 起）：
+
+- 省略 `sessionDir` 时，打开文件后触发的 `newSession()` / `fork()` / `clone` 会写进**该会话 `cwd` 的默认会话目录**（`~/.pi/agent/sessions/<encoded-cwd>/`），而不是被打开文件所在的目录；如需保持写入原目录，显式传入 `sessionDir`。
+- `sessionManager.getCustomSessionDir()` 返回显式配置的自定义会话目录（`--session-dir`、`PI_CODING_AGENT_SESSION_DIR` 或 `sessionDir` setting），未配置时返回 `undefined`；`sessionManager.usesDefaultSessionDir()` 直接检查 `customSessionDir === undefined`。
+
+### 单会话操作与查询（`AgentSession`）
+
+以下签名均与 [`packages/coding-agent/src/core/agent-session.ts`](../../packages/coding-agent/src/core/agent-session.ts) 一致：
 
 ```ts
 // Compaction
-await session.compact()                      // agent-session.ts:2089
-await session.setAutoCompactionEnabled(true) // 注意：不是 setAutoCompaction
-await session.abortBranchSummary()           // 取消 branch summary（agent-session.ts:2258）
+await session.compact();                       // 手动压缩，可传 customInstructions
+session.setAutoCompactionEnabled(true);        // 同步方法（无返回值，不要用 setAutoCompaction）
+session.abortBranchSummary();                  // 同步取消进行中的 branch summary
 
-// Session 树
-await session.sessionManager.fork(entryId)   // SDK 层 fork 在 SessionManager 上
-await session.sessionManager.fork(session.sessionManager.getLeafId(), { position: "at" }) // 等价 RPC clone
-await session.sessionManager.switchSession(sessionPath)   // 等价 RPC switch_session
-session.setSessionName("auth-fix")          // 命名 session（agent-session.ts:3233）
-
-// 查询
-const stats = await session.getSessionStats()     // tokens, 消息数（agent-session.ts:3479）
-const msgs = session.messages                     // getter：消息列表（agent-session.ts:1045），无 getMessages()
-const text = session.getLastAssistantText()       // 最后 assistant 文本（agent-session.ts:3648）
-const usage = session.getContextUsage()            // context 窗口使用情况（agent-session.ts:3533）
-const forkMsgs = session.getUserMessagesForForking() // fork 候选消息（agent-session.ts:3457）
-void session.prompt(text, { images, streamingBehavior: "steer" })  // PromptOptions（agent-session.ts:253）
+// 会话元数据与查询
+session.setSessionName("auth-fix");
+const stats = session.getSessionStats();       // 同步返回 SessionStats（tokens、cost、消息数）
+const msgs = session.messages;                 // getter：AgentMessage[]（无 getMessages() 方法）
+const state = session.state;                   // getter：AgentState（无 getState() 方法）
+const text = session.getLastAssistantText();   // string | undefined
+const usage = session.getContextUsage();       // ContextUsage | undefined
+const forkMsgs = session.getUserMessagesForForking();
 
 // 队列
-const cleared = session.clearQueue()         // v0.84.4 新增（agent-session.ts:1727）：清空 steering/followUp，返回被清掉的文本
+const cleared = session.clearQueue();          // 清空 steering/followUp，返回 { steering, followUp }
 
 // 导出
-await session.exportToHtml({ outputPath: "/tmp/session.html" }) // 实际方法名 exportToHtml
-await session.exportToJsonl("/tmp/session.jsonl")  // 返回 string（agent-session.ts:3610）
+const htmlPath = await session.exportToHtml("/tmp/session.html"); // 第一参是 outputPath?: string
+const jsonlPath = session.exportToJsonl("/tmp/session.jsonl");    // 同步返回 string
 
-// Bash 直接执行
-// 信号退出码（v1.6.0，#12088）：被信号结束的命令报 128+n（143/SIGTERM、137/SIGKILL），不再恒报 0——executeBash 与扩展 pi.exec() 同修
-const bashResult = await session.executeBash("npm test")  // 方法名是 executeBash，不是 bash（agent-session.ts:3125）
+// Bash 直接执行（被信号终止时退出码报 128+n，例如 SIGTERM 为 143）
+const bashResult = await session.executeBash("npm test");
 
-// 工具管理
-const allTools = session.getAllTools()            // 所有已注册工具
-const active = session.getActiveToolNames()       // 当前激活的工具名列表
-session.setActiveToolsByName(["read", "write"])   // 动态切换工具（v0.83.0 新增）
+// 工具管理（getAllTools() 返回 ToolInfo[]，含各工具的 outputSchema）
+const allTools = session.getAllTools();
+const active = session.getActiveToolNames();
+session.setActiveToolsByName(["read", "write"]);
 
-// 模型管理
-session.setScopedModels([                         // 设置模型轮换范围（v0.83.0 新增）
-  { model: opusModel, thinkingLevel: "xhigh" },
-])
+// 模型与思考深度（默认仅当前会话生效，persist: true 才写入全局默认）
+await session.setModel(nextModel, { persist: false });
+session.setThinkingLevel("high", { persist: false });
+session.setScopedModels([{ model: opusModel, thinkingLevel: "xhigh" }]);
 
-// 扩展
-session.hasExtensionHandlers("project_trust")     // 检查扩展是否处理某事件（v0.83.0 新增）
+// 扩展与上下文替换
+session.hasExtensionHandlers("project_trust");
+session.sessionManager.appendContextEdit(targetId, null); // append-only 上下文编辑/省略
 
-// 收尾
-session.dispose()                                  // 取消所有运行 + 断开 agent + 清空 listeners（agent-session.ts:917）
+// 收尾（单独使用 createAgentSession 时调用；使用 AgentSessionRuntime 时请调 await runtime.dispose()）
+session.dispose();
 ```
 
-（再核对一次：SDK 侧事件用 `session.subscribe()`；模型读取用 `session.state`/`session.model`/`session.thinkingLevel` getter；所有"方法级"列举以上面注释的行号为准。）
+### 扩展侧关键 API 与近期变更点
 
-**v1.0.0 事件面注记**：`agent_settled` handler 请求的 deferred run 现在推迟到全部 settled handler 完成后才跑（0.87.0 Breaking）——idle 判定观察值不变，但同一轮通知里不会再看到重入的 `agent_start`。扩展侧新增 `provider_stream_event`（pi-ai 归一化前的 provider 原始流事件透传，`extensions/types.ts:890-896`）——扩展专属，不上 SDK/RPC wire，外部 UI 不受影响。详见下节。
+自建扩展宿主或编写与宿主配合的扩展时，注意以下在 [`packages/coding-agent/src/core/extensions/types.ts`](../../packages/coding-agent/src/core/extensions/types.ts) 中的关键接口：
+
+- **扩展侧调模型（`ctx.modelRegistry`）**：通过 `ctx.modelRegistry.stream()` / `streamSimple()` / `complete()` / `classify()` / `generateImages()` 走 `ModelRuntime` 的请求期认证（无需手动管 API key），定义见 [`packages/coding-agent/src/core/model-registry.ts`](../../packages/coding-agent/src/core/model-registry.ts)。
+- **记录外部模型用量（`pi.appendUsage(record)`，v1.8.0）**：扩展可记录会话消息本身不携带的外部用量（如子 agent 独立会话的消耗），写入 `SessionEntry` 的 `usage` 条目（`UsageRecord`：`{ kind, provider, model, usage, note? }`），计入 `getSessionStats()` 与 footer 成本，但不发送给 LLM。
+- **结构化工具输出（`outputSchema`）**：工具声明 `outputSchema` 并在结果返回 `structuredContent` 供程序化调用方（如 codemode）消费；v1.9.0 起 `pi.getAllTools()` 与 `session.getAllTools()` 均上报 `ToolInfo.outputSchema`。
+- **异步待就绪命名空间（`pi.registerPendingNamespace` / `pi.getPendingNamespaces`）**：声明工具仍在连接中的命名空间（如尚未连上的 MCP server，工具命名 `<namespace.name>__<tool>`），传入 `ready: Promise<unknown>`。codemode prompt 段会将其列为 connecting，脚本可直接调用并等待就绪（最长 1 分钟）。对应破坏性变更：`codemode` 工具的 `reachesTools` 返回空数组 `[]`，不再在 `tool_call` 阶段提前枚举脚本触达的工具名，延迟注册工具的扩展应改用 `pi.registerPendingNamespace()`。
+- **边界事件与 `SessionEntry` 穷举**：`turn_end`（必填 `messageEntryId`/`toolResultEntryIds`）与 `agent_before_settle` 为 actionable 边界事件，返回 `{ entries, continue }` 走 `ExtensionRunner.emitBoundary()`（`emit()` 不再接受 `turn_end`）；`context` handler 不再看到 system 消息（改系统消息请订阅 `context_with_system`）；`SessionEntry` union 包含 11 种变体（含 `context_edit` 与 `usage`），做穷举 `switch` 的消费者需补齐分支（session 格式版本仍为 3）。
+- **provider `TranscriptContext`**：自定义 provider 的 `StreamFunction` 接收 branded `TranscriptContext`，不再读取 `context.systemPrompt` / `context.tools`，需用 `getCurrentSystemPrompt()` / `getCurrentTools()` 从 `context.messages` 重放；`ToolCall.arguments` 与 `ToolResultMessage.details` 要求 JSON 兼容值。
 
 ## 2. RPC 路线：subprocess
 
 ### 启动 agent
 
 ```bash
-node dist/cli.js --mode rpc --provider anthropic --model claude-sonnet-4-6
+pi --mode rpc --provider anthropic --model claude-sonnet-4-6
 ```
 
-进程启动后，通过 stdin 发送命令，stdout 读取响应。
+启动后通过 stdin 写入 JSONL 命令，从 stdout 持续读取 JSONL 响应与顶层事件。TypeScript 宿主可直接用 [`RpcClient`](../../packages/coding-agent/src/modes/rpc/rpc-client.ts)，非 JS 宿主需自行实现 LF-only JSONL 成帧。
 
-> **shutdown 语义（v1.5.1，#11599）**：扩展 `ctx.shutdown()` 空闲时立即生效；shutdown 已开始后 stdin EOF 或单个信号不再打断（二次信号才立即退）——Paseo/systemd 类进程管理器同时送 EOF+SIGTERM 时不再丢收尾（如 MCP token 刷新）；退出时等待进行中的 token 刷新落盘（修 OAuth `invalid_grant`，#11692）。
-
-RPC 客户端封装在 [`packages/coding-agent/src/modes/rpc/rpc-client.ts`](../../packages/coding-agent/src/modes/rpc/rpc-client.ts)，非 JS 宿主需要自己实现 JSONL 成帧。
+> **有序关机语义**：关闭 stdin（EOF）或发送 `SIGTERM`/`SIGHUP` 都会启动有序关机，等待 `runtimeHost.dispose()` 及进行中的 OAuth 凭证刷新落盘。关机开始后，单次 EOF 或单个信号不会打断收尾（二次信号才立即强制退出），所以进程管理器同时关 stdin + 发 `SIGTERM` 是安全的。扩展调 `ctx.shutdown()` 在空闲时立即生效，有运行中命令或 run 时等待其结算。
 
 ### 基础调用序列
 
-```
-→ {"type":"prompt","message":"fix the failing tests in src/auth.ts"}
-← {"type":"event","event":{"type":"turn_start",...}}
-← {"type":"event","event":{"type":"message_start","message":{...}}}
-← {"type":"event","event":{"type":"message_update","usage":{...},"assistantMessageEvent":{"type":"text_delta","contentIndex":0,"delta":"I'll start by reading the test file..."}}}
-← {"type":"event","event":{"type":"tool_execution_start","toolCallId":"...","toolName":"read",...}}
-← {"type":"event","event":{"type":"tool_execution_end","toolCallId":"...","toolName":"read",...}}
-← {"type":"event","event":{"type":"message_update","usage":{...},"assistantMessageEvent":{"type":"text_delta","contentIndex":0,"delta":"Now I'll edit the file..."}}}
-← {"type":"event","event":{"type":"tool_execution_start","toolCallId":"...","toolName":"edit",...}}
-← {"type":"event","event":{"type":"tool_execution_end","toolCallId":"...","toolName":"edit",...}}
-← {"type":"event","event":{"type":"turn_end",...}}
-← {"type":"event","event":{"type":"agent_settled"}}   // 一轮 prompt 的完成信号
-```
-
-> 注意：**没有 `{"type":"ended",...}` 顶级消息**（旧文档有，v0.84.2 源码无）；完成信号就是 `agent_settled` 事件。
-
-注意 `message_update` 的 wire 形态：**v0.84.0 起只带 delta**（`usage` + `assistantMessageEvent`），没有累积 `message` 字段。需要 partial 消息的宿主必须在 `message_start` 和 `message_end` 之间自己拼 delta——详见 [04 Event Model](./04-event-model.md)。
-
-### 调整方向（steer）
-
-在 prompt 仍在执行时，可以发送 steer 调整 Agent 方向：
-
-```
-→ {"type":"steer","message":"use vitest, not jest"}
+```text
+-> {"id":"req-1","type":"prompt","message":"fix the failing tests in src/auth.ts"}
+<- {"id":"req-1","type":"response","command":"prompt","success":true,"data":{"disposition":"started"}}
+<- {"type":"agent_start"}
+<- {"type":"turn_start"}
+<- {"type":"message_start","message":{"role":"assistant","content":[],"stopReason":"pending"}}
+<- {"type":"message_update","usage":{...},"assistantMessageEvent":{"type":"text_delta","contentIndex":0,"delta":"I'll start by reading the test file..."}}
+<- {"type":"tool_execution_start","toolCallId":"call_1","toolName":"read","args":{"path":"test/auth.test.ts"}}
+<- {"type":"tool_execution_end","toolCallId":"call_1","toolName":"read","result":{...},"isError":false,"durationMs":14}
+<- {"type":"turn_end","message":{...},"toolResults":[...]}
+<- {"type":"agent_end","messages":[...],"willRetry":false}
+<- {"type":"agent_settled","aborted":false}
 ```
 
-steer 不会新起 turn，而是在当前 turn 内注入修正指令。
+> **重要**：
+> 1. stdout 上的会话事件是**顶层 JSON 对象**（`type` 直接是 `"message_update"`、`"agent_settled"` 等），**没有** `{"type":"event","event":...}` 外层包装，也**没有** `{"type":"ended"}` 记录。
+> 2. 检查 `prompt` 应答中的 `data.disposition`：`"started"` 表示新 run 启动、`"queued"` 表示已并入当前 run，`"handled"` 表示已被扩展命令或 `input` handler 消费（此时**不会**触发 `agent_settled`，不要死等）。
+> 3. wire 上的 `message_update` 只带 `usage` 与 delta（`assistantMessageEvent`），无累积 `message`/`partial` 快照；实时 UI 需在 `message_start` 与 `message_end` 之间自行拼装（详见 [`04-event-model.md`](04-event-model.md)）。
 
-### follow-up
+### 调整方向（`steer`）、`follow_up`、`abort`、`clear_queue`
 
-当前轮完成后，起新轮：
-
-```
-→ {"type":"follow_up","message":"also add tests for the edge case"}
-```
-
-### abort
-
-```
-→ {"type":"abort"}
+```json
+{"type":"steer","message":"use vitest, not jest"}
+{"type":"follow_up","message":"also add tests for the edge case"}
+{"type":"clear_queue"}
+{"type":"abort"}
 ```
 
-取消正在运行的 prompt/steer/follow_up。
+- `steer` 在当前 assistant turn 及其工具完成后、下一次模型请求前注入。
+- `follow_up` 在当前 run 无更多工具与 steering 时续跑。
+- `clear_queue` 清空待处理队列并返回 `data: { steering: string[], followUp: string[] }`（适合交互宿主在按 Esc 时先清队列还原编辑器文本再 `abort`）。
 
-### clear_queue（v0.84.4 新增）
+### 状态与模型管理
 
-```
-→ {"type":"clear_queue"}
-← {"type":"response","command":"clear_queue","success":true,"data":{"steering":["..."],"followUp":["..."]}}
-```
-
-清空 steering / followUp 队列，返回被清掉的消息文本（rpc-types.ts:26/:125、分发 rpc-mode.ts:434、`RpcClient.clearQueue()` rpc-client.ts:226）。配套交互模式（docs/rpc.md:137-158）：用户按 Esc 时宿主先 `clear_queue` 再 `abort`，把返回的文本还原进编辑器——排队中的输入不丢。
-
-### 状态查询
-
-```
-→ {"id":"req-1","type":"get_state"}
-← {"type":"response","id":"req-1","command":"get_state","success":true,"data":{"model":{...},"thinkingLevel":"medium","isStreaming":true,"isCompacting":false,"steeringMode":"all","followUpMode":"all","sessionId":"...","messageCount":12,"pendingMessageCount":0,...}}  // 完整字段见 RpcSessionState（rpc-types.ts:95）
+```json
+{"id":"req-1","type":"get_state"}
+{"id":"req-2","type":"get_available_models"}
+{"type":"set_model","provider":"openai","modelId":"gpt-6-sol"}
+{"type":"cycle_model"}
+{"type":"set_thinking_level","level":"high"}
+{"type":"cycle_thinking_level"}
+{"type":"get_available_thinking_levels"}
 ```
 
-### 模型管理
+- `get_state` 返回 `data: RpcSessionState`（含 `model`、`thinkingLevel`、`isStreaming`、`isCompacting`、`steeringMode`、`followUpMode`、`sessionFile`、`sessionId`、`sessionName`、`autoCompactionEnabled`、`messageCount`、`pendingMessageCount`）。
+- `get_available_models` 返回 `data: { models: Model[] }`；`get_available_thinking_levels` 返回 `data: { levels: ThinkingLevel[] }`。
+- RPC 的 `set_model` / `set_thinking_level` **仅作用于当前 session，不修改全局默认设置**；思考深度默认解析顺序为 `modelThinkingLevels`（per-model 覆盖）→ 全局默认。
 
-```
-→ {"type":"get_available_models"}
-← {"type":"response","command":"get_available_models","success":true,"data":{"models":[{"provider":"anthropic","id":"claude-sonnet-4-6","contextWindow":200000,"reasoning":true},...]}}  // 实际包在 data.models（rpc-mode.ts:490-492）
+### compaction、session 树与 bash
 
-→ {"type":"set_model","provider":"openai","modelId":"gpt-5"}
-→ {"type":"cycle_model"}
-→ {"type":"set_thinking_level","level":"high"}
-→ {"type":"cycle_thinking_level"}
-→ {"type":"get_available_thinking_levels"}     // v0.83.0 新增
-← {"type":"response","command":"get_available_thinking_levels","success":true,"data":{"levels":["off","minimal","low","medium","high","xhigh","max"]}}
-```
+```json
+{"type":"compact","customInstructions":"focus on the auth module changes"}
+{"type":"set_auto_compaction","enabled":true}
 
-**v0.84.3 语义**：SDK 的 `setModel(model, { persist })` / `cycleModel` / `setThinkingLevel(level, { persist })` / `cycleThinkingLevel` 接受 `ModelMutationOptions { persist?: boolean }`（agent-session.ts:257），**默认只在 session 内生效**，`persist: true` 才写入全局默认（`ctrl+s` 走这条路径）。RPC 的 `set_model` / `set_thinking_level` 不传 `persist`，因此 v0.84.3 起**不再更新全局默认**。默认思考深度解析顺序改为 **per-model 覆盖（`modelThinkingLevels` setting）→ 全局默认**。
+{"type":"new_session","parentSession":"path/to/session"}
+{"type":"fork","entryId":"entry_abc123"}
+{"type":"clone"}
+{"type":"switch_session","sessionPath":"path/to/other"}
+{"type":"set_session_name","name":"auth-fix"}
+{"type":"get_session_stats"}
+{"type":"export_html","outputPath":"/tmp/session.html"}
+{"type":"get_messages"}
+{"type":"get_last_assistant_text"}
+{"type":"get_fork_messages"}
+{"type":"get_entries","since":"entry_abc123"}
+{"type":"get_tree"}
+{"type":"get_commands"}
 
-**v0.84.4 补充**：`persist: true` 且本次会话带非空 `--models` scope 时，还会把该 model **追加进 scope 与 enabledModels**（`_addPersistedDefaultToNonEmptyScope`，agent-session.ts:1823；调用点 :1812/:1879/:1914）——persist 的默认模型不会落在 scope 之外变得不可达。
+{"id":"bash-1","type":"bash","command":"npm test","excludeFromContext":false}
+{"type":"abort_bash"}
 
-> **警示（v0.85.x–0.86.x，Breaking B1/B2，#9548）**：pi-ai 的 provider stream 输入从 `Context` 改为 branded 的 `TranscriptContext`（`packages/ai/src/types.ts:631`）。自定义 provider **不再能读 `context.systemPrompt` / `context.tools`**——system prompt 与工具声明现在是 transcript 内的 SystemMessage 流水，必须从 `context.messages` 用 `getCurrentSystemPrompt()`（`packages/ai/src/utils/transcript.ts:99`）与 `getCurrentTools()`（transcript.ts:58）重放；`normalizeContext()`（transcript.ts:30）会把旧式 `Context` 折叠成一条 leading `SystemMessage`。同时 `ToolCall.arguments` / `ToolResultMessage.details` 收紧为 JSON 兼容值，`ToolResultMessage` 是 conditional type（ai/types.ts:539-551）——含 `undefined`/函数/类实例的 details 直接编译失败（session/transcript 必须可无损 JSONL 序列化）。旧示例代码照抄会过不了类型检查。
-
-### 扩展侧调模型：ctx.modelRegistry（#8964）
-
-扩展里不用自己解析 API key——`ctx.modelRegistry` 暴露带 request-time auth 的流式入口（`packages/coding-agent/src/core/model-registry.ts:107-116`）：
-
-```ts
-// extension 内
-const stream = ctx.modelRegistry.stream(model, context)        // 完整 StreamOptions
-const stream2 = ctx.modelRegistry.streamSimple(model, context) // provider 中立 options
-```
-
-两者直接委托 `ModelRuntime`，走已配置 provider 的认证路径；custom provider 也可注册后从扩展流式（#9272）。
-
-### v1.0.0 边界事件与 session entry（extension 宿主适配点，0.87.0 落地）
-
-自带扩展宿主的集成在 v1.0.0 有四个硬变化：
-
-- **`turn_end` 升格为 actionable 边界**：`TurnEndEvent` 新增必填字段 `messageEntryId` / `toolResultEntryIds`（`extensions/types.ts:1015-1022`），并新增 `agent_before_settle` 事件（`extensions/types.ts:980-982`）。两者携带 `entries`/`continue`/`context` 边界态，handler 可返回 `{ entries: [...event.entries, draft], continue: true }`——按序持久化结构条目并保证一次后续 provider 请求。**`ExtensionRunner.emit()` 不再接受 `turn_end`**：宿主必须改走 `emitBoundary(baseEvent, buildContext)`（`runner.ts:1020-1064`，0.87.0 Breaking）。注意这只改扩展分发路径——`session.subscribe()` 监听者与 RPC wire 上的 `turn_end` 事件形态不变。
-- **`agent_settled` deferred 语义**：handler 请求的 deferred run 推迟到全部 settled handler 完成（0.87.0 Breaking）。
-- **`SessionEntry` union 新增 `context_edit`**（`session-manager.ts:175-179`，入 union `:183-193`）：append-only 上下文编辑（`targetId` + `replacement: { content } | null`；投影在 `buildSessionContext()` `:1497`，省略项不产生消息、替换只改 content，不动 raw history/usage/UI history）。session format version 仍为 3（`session-manager.ts:41`），但对 `SessionEntry` 做穷举 switch 的 TypeScript 消费者必须补 `context_edit` 分支（0.87.0 Breaking）。SDK 侧新方法：`session.sessionManager.appendContextEdit(targetId, replacement)`（`session-manager.ts:1360`）。
-- **`context` handler 不再看到 system 消息**（0.87.0 Fixed 但对扩展作者是语义变更，`runner.ts:278`）：prompt 与工具声明在 handler 之后由 pi 恢复；需要动 system 消息的全量转换改用新事件 `context_with_system`（`extensions/types.ts:862`）。
-
-### compaction
-
-```
-→ {"type":"compact","customInstructions":"focus on the auth module changes"}
-→ {"type":"set_auto_compaction","enabled":true}
+{"type":"set_steering_mode","mode":"one-at-a-time"}
+{"type":"set_follow_up_mode","mode":"all"}
+{"type":"set_auto_retry","enabled":true}
+{"type":"abort_retry"}
 ```
 
-### session 操作
+- RPC 没有 `export_to_jsonl` 命令（JSONL 导出仅在 SDK 侧：`session.exportToJsonl()`）。
+- `bash` 命令若带有 `id`，其流式 `bash_execution_update` 事件也会回显相同的 `id` 以便关联；完成后的 `BashResult` 放在 `response.data` 中。
+- `get_entries` 返回的 entries 可能包含 `context_edit` 与 `usage` 等全部 11 种 `SessionEntry` 类型。
 
-```
-→ {"type":"new_session","parentSession":"path/to/session"}
-→ {"type":"fork","entryId":"entry_abc123"}
-→ {"type":"clone"}
-→ {"type":"switch_session","sessionPath":"path/to/other"}
-→ {"type":"set_session_name","name":"auth-fix"}
-→ {"type":"get_session_stats"}
-← {"type":"response","command":"get_session_stats","success":true,"data":{"tokenCount":45000,"messageCount":23,...}}
+## 3. 完成判断与状态机
 
-→ {"type":"export_html","outputPath":"/tmp/session.html"}
-→ {"type":"get_messages"}             // 返回 { messages: AgentMessage[] }
-→ {"type":"get_last_assistant_text"}  // 返回 { text: string | null }
-→ {"type":"get_fork_messages"}        // v0.83.0 新增，返回 { messages: [{ entryId, text }] }
-```
-
-（注意：RPC 没有 `export_to_jsonl` 命令——JSONL 导出只在 SDK 侧，`session.exportToJsonl()`。）
-
-### session entries 浏览（v0.83.0 新增）
-
-```
-→ {"type":"get_entries","since":"entry_abc123"}  // since 可选
-← {"type":"response","command":"get_entries","success":true,"data":{"entries":[...],"leafId":"..."}}
-
-→ {"type":"get_tree"}
-← {"type":"response","command":"get_tree","success":true,"data":{"tree":[...],"leafId":"..."}}
-```
-
-这两个命令让外部 harness 可以浏览 session 的 entries 树结构。
-
-> v1.0.0：返回的 entries 可能含新类型 `context_edit`（0.87.0 新增，session format 仍 v3）——按 `entry.type` 分支处理的宿主需补这个 case，详见上节。
-
-### bash 直接执行
-
-```
-→ {"type":"bash","command":"npm test","excludeFromContext":false}  // excludeFromContext v0.83.0 新增
-← {"type":"event","event":{"type":"bash_execution_update","delta":"..."}}
-← {"type":"response","command":"bash","success":true,"data":{"exitCode":0,"output":"...","cancelled":false,...}}  // BashResult 在 data 字段（rpc-mode.ts:583）
-→ {"type":"abort_bash"}
-```
-
-### 队列模式
-
-```
-→ {"type":"set_steering_mode","mode":"one-at-a-time"}
-→ {"type":"set_follow_up_mode","mode":"all"}
-```
-
-控制 steering 和 follow-up 是否串行化（`one-at-a-time`）还是并发处理（`all`）。
-
-### 重试控制
-
-```
-→ {"type":"set_auto_retry","enabled":true}
-→ {"type":"abort_retry"}
-```
-
-## 3. 完成判断
-
-最稳的完成信号：
-
-- SDK：`session.waitForIdle()` Promise resolve，或监听 `agent_settled` 事件（v0.83.0 新增，与 `agent_end` 并存：`agent_end` 是 run 边界、可能带 `willRetry`；`agent_settled` 在重试/compaction/continuation 静默后才触发，idle 检测用它）。
-- RPC：监听 `{"type":"event","event":{"type":"agent_settled"}}` 事件（没有 `ended` 消息）。
-
-## 最小状态机
+- **SDK**：对单个被接受的 run，`await session.prompt()` 在 run 完成（含自动重试）后 resolve；若需在并发排队、compaction 或扩展延续场景下等待彻底空闲，使用 `await session.waitForIdle()` 或监听 `agent_settled` 事件。`agent_end` 带 `willRetry`，为 `true` 时表示还会继续自动重试。
+- **RPC**：发送 `prompt` 后先检查 `response.data.disposition`；非 `"handled"` 时，以顶层 `{"type":"agent_settled",...}` 作为最终 idle 信号（`RpcClient.waitForIdle()` 与 `promptAndWait()` 即基于它实现）。
 
 ```mermaid
 stateDiagram-v2
-  [*] --> Session: createAgentSession / RPC new_session
-  Session --> Listening: subscribe events / 开始读 stdout
+  [*] --> Session: createAgentSession / pi --mode rpc
+  Session --> Listening: subscribe / 读 stdout
   Listening --> Running: prompt / steer / follow_up
   Running --> Steer: steer (while running)
   Steer --> Running: steer processed
   Running --> Compact: compact triggered
   Compact --> Running: compaction done
-  Running --> Idle: session idle
-  Idle --> Running: follow_up
+  Running --> Idle: agent_settled
+  Idle --> Running: prompt / follow_up
   Idle --> [*]
 ```
 
 ## JSONL 成帧注意事项
 
-跨语言实现 RPC client 时，记住：
+跨语言实现 RPC client 时记住四条硬规则：
 
-- **只用 LF (`\n`) 分割记录**。不要用 `\r\n`、U+2028、U+2029 或任何其他分隔符。
-- **每条命令/响应是一行**。多行文本（如代码）在 JSON 字符串内，LF 在 JSON 字符串内会被转义为 `\n`，不会破坏成帧。
-- **没有消息长度前缀**。协议是纯粹的 JSONL。
-- **stdin 和 stdout 是独立的**。可以同时写命令和读事件，不需要锁。
+- **只用 LF (`\n`) 分割记录**（读入时可剥离前置 `\r`）。绝不使用会把 `U+2028`/`U+2029` 当换行的通用行读取器（如 Node `readline` 或 Python `str.splitlines()`）。
+- **每条命令与每条响应各占一行**。JSON 字符串内部的换行已被转义为 `\n`，不会破坏成帧。
+- **无长度前缀**，协议是纯 JSONL；诊断信息走 stderr，不污染 stdout。
+- **持续消费 stdout**：pi 遵守 stdout 背压，读端停读会导致子进程阻塞。
 
-JSONL 实现参考：[`packages/coding-agent/src/modes/rpc/jsonl.ts`](../../packages/coding-agent/src/modes/rpc/jsonl.ts)
+参考实现：[`packages/coding-agent/src/modes/rpc/jsonl.ts`](../../packages/coding-agent/src/modes/rpc/jsonl.ts)、[`packages/coding-agent/docs/rpc.md`](../../packages/coding-agent/docs/rpc.md)。

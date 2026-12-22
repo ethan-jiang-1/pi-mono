@@ -2624,3 +2624,143 @@ packages/coding-agent/docs/settings.md 明确内置扩展将 codemode 与 tool_s
   ```
 
 核验：`v1.10.0`
+
+## 14_self_extension_vs_dsh_creator/research.md
+
+### E214
+
+根 README.md 直接将“让 Pi 自己构建所需扩展”定位为默认用法，而不是单独模式
+
+- [`README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/README.md) — text: `Pi ships with powerful defaults but skips features like sub-agents and plan mode. Ask Pi to build what you want, or install a package that does it your way.`，提示行 19
+
+  ```text
+  Pi ships with powerful defaults but skips features like sub-agents and plan mode. Ask Pi to build what you want, or install a package that does it your way.
+  ```
+
+核验：`v1.10.0`
+
+### E215
+
+packages/coding-agent/docs/extensions.md 首行直接声明 Pi 可自建扩展，并给出自动发现与 /reload 热重载目录
+
+- [`packages/coding-agent/docs/extensions.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/extensions.md) — text: `> Pi can create extensions. Ask it to build one for your use case.`，提示行 1
+
+  ```text
+  > Pi can create extensions. Ask it to build one for your use case.
+  ```
+
+- [`packages/coding-agent/docs/extensions.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/extensions.md) — text: `Put extensions in `~/.pi/agent/extensions/` (global) or `.pi/extensions/` (project-local) for auto-discovery.`，提示行 9
+
+  ```text
+  > **Placement for /reload:** Put extensions in `~/.pi/agent/extensions/` (global) or `.pi/extensions/` (project-local) for auto-discovery. Use `pi -e ./path.ts` only for quick tests. Extensions in auto-discovered locations can be hot-reloaded with `/reload`.
+  ```
+
+核验：`v1.10.0`
+
+### E216
+
+buildSystemPromptSections() 在默认系统提示词中注入 <docs> 主题地图，要求先按随包目录解析路径并通读相关文档与示例
+
+- [`packages/coding-agent/src/core/system-prompt.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/system-prompt.ts) — text: `promptSections.docs = `Pi documentation (read only when the user asks about the harness itself, its SDK, extensions, themes, skills, or TUI):`，提示行 181
+
+  ```text
+  Before implementing harness changes, read the relevant docs and examples in full, following related cross-references.
+  ```
+
+核验：`v1.10.0`
+
+### E217
+
+packages/coding-agent/src/config.ts 通过 getReadmePath/getDocsPath/getExamplesPath 统一解析源码、npm 安装与独立二进制的随包文档路径
+
+- [`packages/coding-agent/src/config.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/config.ts) — symbol: `export function getDocsPath(): string`，提示行 469
+
+  ```text
+  export function getReadmePath(): string { return resolve(join(getPackageDir(), "README.md")); } /** Get path to docs directory */ export function getDocsPath(): string { return resolve(join(getPackageDir(), "docs")); } /** Get path to examples directory */ export function getExamplesPath(): string { return resolve(join(getPackageDir(), "examples")); }
+  ```
+
+核验：`v1.10.0`
+
+### E218
+
+packages/coding-agent/package.json 将 docs、examples、schemas 随 npm 包一并分发
+
+- [`packages/coding-agent/package.json`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/package.json) — text: `"files": ［ "dist", "docs", "examples", "schemas", "containerization.md", "CHANGELOG.md" ］`，提示行 13
+
+  ```text
+  "files": [ "dist", "docs", "examples", "schemas", "containerization.md", "CHANGELOG.md" ]
+  ```
+
+核验：`v1.10.0`
+
+### E219
+
+packages/coding-agent/src/core/extensions/loader.ts 通过 jiti 别名映射核心包与 typebox，使单文件 .ts 扩展免编译即可运行
+
+- [`packages/coding-agent/src/core/extensions/loader.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/src/core/extensions/loader.ts) — text: `"@earendil-works/pi-coding-agent": piCodingAgentEntry,`，提示行 114
+
+  ```text
+  _aliases = { "@earendil-works/pi-coding-agent": piCodingAgentEntry, "@earendil-works/pi-agent-core": piAgentCoreEntry, "@earendil-works/pi-tui": piTuiEntry,
+  ```
+
+核验：`v1.10.0`
+
+### E220
+
+官方示例 reload-runtime.ts 演示了让模型通过 reload_runtime 工具（terminate: true + agent_settled）安全触发热重载的模式
+
+- [`packages/coding-agent/examples/extensions/reload-runtime.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/examples/extensions/reload-runtime.ts) — text: `name: "reload_runtime",`，提示行 28
+
+  ```text
+  pi.on("agent_settled", () => { if (!reloadRequested) return; reloadRequested = false; // Sent from agent_settled, the command runs after every settled handler finishes, while // the agent is idle. expandPromptTemplates dispatches it as a command, not as model input. pi.sendUserMessage("/reload-runtime", { expandPromptTemplates: true }); });
+  ```
+
+核验：`v1.10.0`
+
+### E221
+
+packages/coding-agent/docs/security.md 明确安全边界来自 OS/容器/VM 隔离而非工具审批或盯着 transcript，project trust 仅控制启动资源加载
+
+- [`packages/coding-agent/docs/security.md`](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/security.md) — text: `Watching the transcript, using project trust, and reviewing changes do not create a security boundary.`，提示行 7
+
+  ```text
+  Safety comes from limiting the files, credentials, processes, and network services Pi can access and affect if a generated action is wrong or hostile. Watching the transcript, using project trust, and reviewing changes do not create a security boundary.
+  ```
+
+核验：`v1.10.0`
+
+### E222
+
+apps/p4 通过任务路由阅读地图（含 Token 预算）与 Developing p4 in p4（Inside/Beside 坐姿）支撑 Agent 在 dev Pi 内自开发
+
+- [`apps/p4/docs/README.md`](https://github.com/earendil-works/pi/blob/v1.10.0/apps/p4/docs/README.md) — text: `Read your task's row in order and in full, "Lookup" only on need. Never read whole: `target-api.md`,`，提示行 17
+
+  ```text
+  Read your task's row in order and in full, "Lookup" only on need. Never read whole: `target-api.md`, `things-decisions.md`, Chord's design and decisions, Durable's spec. Paths are under `apps/p4/` unless they start with `packages/`. Tokens are bytes / 3.5.
+  ```
+
+- [`apps/p4/docs/developing.md`](https://github.com/earendil-works/pi/blob/v1.10.0/apps/p4/docs/developing.md) — text: `p4 is built fastest from inside p4: a Pi runs from your checkout, a session of that Pi works in the same checkout, and`，提示行 3
+
+  ```text
+  p4 is built fastest from inside p4: a Pi runs from your checkout, a session of that Pi works in the same checkout, and its agent changes the code of the Pi it runs in.
+  ```
+
+核验：`v1.10.0`
+
+### E223
+
+apps/p4/plugins/control/worker.ts 暴露 pi__control__plugins 下的 applyTool（三端热重载回执）与 restartTool（scope: main、replay: safe 断点续跑）
+
+- [`apps/p4/plugins/control/worker.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/apps/p4/plugins/control/worker.ts) — text: `const ApplyToolAnswer = union(［obj({ kind: lit("applied"), ...APPLIED }), obj({ kind: lit("replaced") })］);`，提示行 43
+
+  ```text
+  const ApplyToolAnswer = union([obj({ kind: lit("applied"), ...APPLIED }), obj({ kind: lit("replaced") })]);
+  ```
+
+- [`apps/p4/plugins/control/worker.ts`](https://github.com/earendil-works/pi/blob/v1.10.0/apps/p4/plugins/control/worker.ts) — text: `scope: "main", replay: "safe",`，提示行 129
+
+  ```text
+  // The main agent's (the session's top-level conversations'): a subagent restarts no server. scope: "main", replay: "safe",
+  ```
+
+核验：`v1.10.0`

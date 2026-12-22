@@ -6,7 +6,7 @@
 
 > **阅读导航**：活体专题（如 `01`–`05`）已按「共鸣开场 → 架构主图 SVG → 核心判断 → 深水区全量参考」重排，首屏 15 秒即可抓取骨架，按需再潜入源码锚点与完整表格。标为 `[快照]` / `[归档快照]` 的专题（如 `06`、`09`、`13`）冻结了历史时点对照或调研语料，主图与结论均附时点注记，不代表外部生态当前实时状态。
 
-> **当前研究基线**：涉及运行时行为与工程机制的结论统一以 pi-mono **`v1.10.0`（upstream tag `23b38e60d`）** 为准，台账见 [`_evidence/corpus.json`](_evidence/corpus.json) 与 [`_evidence/render.md`](_evidence/render.md)（213 条证据全量核验通过）。
+> **当前研究基线**：涉及运行时行为与工程机制的结论统一以 pi-mono **`v1.10.0`（upstream tag `23b38e60d`）** 为准，台账见 [`_evidence/corpus.json`](_evidence/corpus.json) 与 [`_evidence/render.md`](_evidence/render.md)（223 条证据全量核验通过）。
 >
 > 全目录所有活体专题（含第 12 篇理念专题）均已对齐 `v1.10.0` 统一基线；历史时点快照与已升级归档在下表显式标注，各轮演进摘要收拢于文末 [版本史](#版本史)。
 
@@ -53,6 +53,7 @@ _faq_on_digested/
 - **[活体+快照分篇]** [`11_production_extension_repo_archetypes/`](11_production_extension_repo_archetypes/question.md) — 真实世界头部 Pi 扩展的工程架构与 Repo 组织解剖（外部标杆逐案深度拆解：前后诉求、影响面、利用能力与代码逻辑结构；含外部版本快照）
 - **[活体]** [`12_pi_philosophy/`](12_pi_philosophy/question.md) — Pi 自己的理念是什么？（作者原生动机、核心纪律、上下文/会话/宿主选择、人的理解责任、自动恢复边界与 SDLC/结构质量闭环）
 - **[归档快照]** [`13_recorded_session_snapshots/`](13_recorded_session_snapshots/question.md) — Pi 里有没有 DSH「录制会话快照」的思想？（不变量同根实现两极：transcript 即请求源 vs request/header 录制；faux 全 authored 但四类失败覆盖三类半；轨迹资产的 DIY 夹具路径。**已升级**为 [`_digested/trajectory/`](../_digested/trajectory/README.md)，本目录保留研究过程归档）
+- **[活体]** [`14_self_extension_vs_dsh_creator/`](14_self_extension_vs_dsh_creator/question.md) — Pi 里有没有类似 DSH「Creator 模式」的自扩展底座与实践？（Pi CLI 默认即零仪式自扩展底座 vs `apps/p4` Developing in p4 类 Creator 闭环 vs DSH 四层知识栈与强审批对照、社区源锚定实践与 DIY 三件套）
 
 ## 引用规范
 

@@ -83,7 +83,7 @@ codemode 在仓库中有 **coding-agent 侧**与 **durable 侧**两份并存实�
 
 ### 独立包的基础能力、资源与 lockdown
 
-- **脚本封闭面**：`tools.<name>(args)`、`ALL_TOOLS`、`text(value)`、`image(...)`、`console.*`、`store(key, value)` / `load(key)`（单值上限 256 KiB、总量 1 MiB）、`exit()` 与宿主注入 globals；无原生 timers、`fetch`、`process`、`require`、`WebAssembly`。首行可选 `// @options: {"max_output_tokens": 10000, "timeout_ms": 60000}`。
+- **脚本封闭面**：`tools.<name>(args)`、`ALL_TOOLS`、`text(value)`、`image(...)`、`console.*`、`store(key, value)` / `load(key)`（单值上限 256 KiB、总量 1 MiB）、`exit()` 与宿主注入 globals；无原生 timers、`fetch`、`process`、`require`、`WebAssembly`。首行可选 `// @options: {"max_output_tokens": 10000, "timeout_ms": 60000}`。`CODEMODE_DESCRIPTION` 明示沙箱无 Node/浏览器 API，且当模型误把仅限脚本调用的工具当作直接工具调用时，`tool_unavailable` 诊断指引其通过 `await tools.X(args)` 在脚本中调用（`ToolDefinition.directCallError` / `AgentLoopConfig.missingToolError`）。
 - **资源封顶与死锁检测**：`timeoutMs` 设硬期限（coding-agent 默认不设超时；图像生成可能耗时数分钟）；等待永不 settle 的 promise 立即失败；`memoryLimitBytes`（coding-agent 默认 256 MB）超限抛 `InternalError: out of memory`；输出超出 `MAX_OUTPUT_CHARS`（16 Mi 字符）或 `MAX_OUTPUT_ITEMS`（10 万条，`packages/codemode/src/runtime/prelude-source.ts`）以 `RangeError` 终止，防止宿主内存被死循环日志打爆。
 - **lockdown 与桥校验**：`prelude-source.ts` 顶部的 `lockdown()` IIFE BFS 冻结 `globalThis` 与内建 intrinsics（通过 `OVERRIDABLE` accessor 化解原型 override mistake）；宿主侧 `packages/codemode/src/runtime/execution.ts` 用 `parseBridgeJson` / `parseStoreWrites` / `parseScriptError` 严检全部 worker payload，畸形消息以 `BridgeError` 优雅失败，不再假设 worker 消息可信。
 - **worker 生命周期与准入**：`CodemodeSandbox` 的 `close()` 与 `stop()` 仅表示“已请求关停”而不等待 worker 真退出（防 Bun 上不可中断内建卡住进程）；宿主如需容量跟踪须接 `acquireWorker` 与 `onWorkerStarted(exited)`（`packages/codemode/src/runtime/host.ts`）。coding-agent 侧另设进程级准入（`packages/coding-agent/src/extensions/codemode/execute.ts`）：最多 **2** 个活 worker（`PI_CODEMODE_MAX_WORKERS` 可覆写），超出按到达顺序排队最多 **60 s**，**排队时间计入 `timeout_ms`**；durable 侧不内置全局池，由宿主传入共享 sandbox 自行治理。
@@ -130,4 +130,5 @@ codemode 在仓库中有 **coding-agent 侧**与 **durable 侧**两份并存实�
 - **v1.2.0**：`packages/codemode` 扩展为三种沙箱后端（`CodemodeSandbox` / `InlineCodemodeSandbox` / `RemoteCodemodeSandbox`）与 `./portable`、`./cloudflare` 入口，并引入确定性重放 `sandbox.start()`；durable 侧独立新增 `packages/durable/src/codemode/`（与 coding-agent 平行并存）。
 - **v1.3.0–v1.4.0**：worker 退出语义解耦（`acquireWorker` / `onWorkerStarted`）；coding-agent 侧新增全局 worker 准入池（默认上限 2 / 60 s / `PI_CODEMODE_MAX_WORKERS`）。
 - **v1.6.0–v1.10.0**：引入统一发现协议 `api()` / `DiscoveryCatalog` 与 BM25 排序（`discovery.ts` / `ranking.ts` / `names.ts`）；`inlineBudget` 默认降至 `0`；加入 `pendingNamespaces` 与 `reachesTools: () => []`；完善 `models.classify()` / `models.generateImages()`（durable 侧映射为嵌套内部工具）；durable 模块版本升至 `CODEMODE_MODULE_VERSION = 3`。
+- **v1.11.0**：durable 侧新增 **codemode parking**（`#12026`：仅等待 parked 嵌套调用时释放 VM，配合 `pi.codemode.deadline` 在唤醒后回放 journal 续跑）；`CODEMODE_DESCRIPTION` 明确无 Node/浏览器 API；模型直调仅脚本工具时报指引错（`ToolDefinition.directCallError`）。
 <!-- /archive -->

@@ -4,12 +4,12 @@
 
 - **本地 SSE 微桩闭环验证**：`smoke-test-codemode-binary.mjs` 起随机端口 HTTP 服务，用零外网两轮流式响应穿透“二进制加载 → Worker 调度 → QuickJS 求值 → 工具回传 → 退出”。
 - **`tmux` 验收必须跑完回复**：在 `/tmp` 下分别实测 Node 与 Bun release 二进制，提交 prompt 并等模型完整渲染；仅“能启动不报错”不算通过。
-- **桌面端同样脱离构建机验收**：`p4-mac.yml` 解包 `Pi.app` / `Pi.dmg` 到全新 runner，依次跑签名/公证核验、启动冒烟与内容预算对比。
+- **桌面端同样脱离构建机验收**：`pi-roam-mac-release.yml` 解包 `Pi.app` / `Pi.dmg` 到全新 runner，依次跑签名/公证核验、启动冒烟与内容预算对比。
 
 > **源码锚点**：
 > - 独立二进制 SSE 冒烟测试：`scripts/smoke-test-codemode-binary.mjs`（178 行）
 > - 终端交互式冒烟规程：`.pi/skills/interactive-testing.md`
-> - 桌面端独立打包验证：`.github/workflows/p4-mac.yml`（`smoke-app.sh` 与 Gatekeeper 验证）
+> - 桌面端独立打包验证：`.github/workflows/pi-roam-mac-release.yml`（`smoke-app.sh` 与 Gatekeeper 验证）
 > - 发布流程前置检查：`AGENTS.md`（"Testing pi Interactive Mode with tmux"）
 
 ---
@@ -101,7 +101,7 @@ tmux kill-session -t pi-test
 - **Node 与 Bun 产物分别实测**：防范不同 JS 运行时在系统绑定与打包行为上的细微差异；
 - **必须等待完整回复**：“能启动不报错”不代表通过冒烟，必须完成从提交 prompt 到模型回复渲染收官的完整闭环。
 
-同样的方法论也延伸到了原生桌面应用：`.github/workflows/p4-mac.yml` 将打包后的 `Pi.app` 与 `Pi.dmg` 解包到全新 runner 中，脱离构建环境运行 `verify-release.sh`（Gatekeeper 签名与公证检查）、`smoke-app.sh`（逐个签名校验并实际启动应用内置 Pi）以及与前一日构建对比的内容预算报告（`contents.sh`）。
+同样的方法论也延伸到了原生桌面应用：`.github/workflows/pi-roam-mac-release.yml` 将打包后的 `Pi.app` 与 `Pi.dmg` 解包到全新 runner 中，脱离构建环境运行 `verify-release.sh`（Gatekeeper 签名与公证检查）、`smoke-app.sh`（逐个签名校验并实际启动应用内置 Pi）以及与前一日构建对比的内容预算报告（`contents.sh`）。
 
 ---
 

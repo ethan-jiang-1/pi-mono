@@ -9,7 +9,7 @@
 - **能无 TUI 接入，但路线分两条**：Track 1（`@earendil-works/pi-coding-agent` SDK / RPC）覆盖本地单会话；Track 2（`pi-durable` + `pi-env` + `chord` v2）覆盖崩溃续跑、SSH/relay 远程工作区与多进程插件应用。
 - **JS/TS 首选 SDK 同进程，跨语言或隔离选 RPC 子进程**：SDK 直接对象调用零序列化；RPC 通过 stdin/stdout 的严格 LF-only JSONL 协议暴露 33 个命令。
 - **不要追求 TUI parity**：runtime 负责 agent 循环、工具、compaction 与扩展；快捷键、dialog、picker、布局与权限弹窗由宿主自己承接。
-- **Web 界面有三条有效路线**：Track 1 + 自建 HTTP/WS 后端、Track 2（`chord/http` + surfaces，参考 `apps/p4`），或仅用 `pi-ai` + `pi-agent-core` 纯浏览器直连（无本地 fs/shell）。
+- **Web 界面有三条有效路线**：Track 1 + 自建 HTTP/WS 后端、Track 2（`chord/http` + surfaces，参考 `apps/roam`），或仅用 `pi-ai` + `pi-agent-core` 纯浏览器直连（无本地 fs/shell）。
 
 ---
 
@@ -22,7 +22,7 @@ pi-mono 可以无 TUI 接入。选型先区分**两条现代嵌入轨道**：
 1. **Track 1（单会话 / 轻量嵌入）**：`@earendil-works/pi-coding-agent`
    - **SDK in-process**（推荐 JS/TS 宿主）：直接 `import { createAgentSession }`（或需要切换/fork 会话时用 `createAgentSessionRuntime`），在同一个 Node/Bun 进程中管理 session。
    - **RPC subprocess**（跨语言或隔离需求）：spawn `pi --mode rpc`，通过 stdin/stdout 的严格 JSONL 协议通信（33 个命令）。
-2. **Track 2（持久化 / 远程执行 / 多进程应用）**：`@earendil-works/pi-durable`（`Harness.open()`）+ `@earendil-works/pi-env`（`RemoteExecutionEnv`）+ `@earendil-works/chord` v2（多进程对象、热重载插件与 Web/TUI surface 运行时，驱动 `apps/p4`）。
+2. **Track 2（持久化 / 远程执行 / 多进程应用）**：`@earendil-works/pi-durable`（`Harness.open()`）+ `@earendil-works/pi-env`（`RemoteExecutionEnv`）+ `@earendil-works/chord` v2（多进程对象、热重载插件与 Web/TUI surface 运行时，驱动 `apps/roam`）。
 
 Track 1 的两条接线方式都绕过终端 TUI，直接复用 `pi-coding-agent` 背后的 agent runtime：session、message、tool loop、permission hook、compaction、fork/switch、MCP/codemode 和事件流。
 
@@ -42,7 +42,7 @@ pi-coding-agent   <- 完整单会话产品层（@earendil-works/pi-coding-agent�
 
   配套包：`pi-tui`（自研差分终端 UI）、`pi-mcp`（MCP 客户端）、`pi-codemode`（QuickJS 沙箱脚本执行）、`pi-schema`（JSON Schema 构建与校验）、`pi-telemetry`（遥测抽象）。
 
-- **Track 2 核心栈**：`@earendil-works/chord`（仅依赖 `pi-schema` + `pi-telemetry`）+ `@earendil-works/pi-durable`（基于 `pi-ai` + `chord` 的持久会话 harness）+ `@earendil-works/pi-env`（基于 Rust daemon 的远程执行环境），共同支撑 `apps/p2` 与 `apps/p4`。
+- **Track 2 核心栈**：`@earendil-works/chord`（仅依赖 `pi-schema` + `pi-telemetry`）+ `@earendil-works/pi-durable`（基于 `pi-ai` + `chord` 的持久会话 harness）+ `@earendil-works/pi-env`（基于 Rust daemon 的远程执行环境），共同支撑 `apps/p2` 与 `apps/roam`。
 
 第一版接入通常直接面对 `pi-coding-agent`，核心入口如下：
 
@@ -156,7 +156,7 @@ TUI 是一个客户端，拥有自己的快捷键、dialog、picker、布局与 
 pi-mono 早期曾有一个纯前端 web-ui 包（已在 v0.83.0 前移除），后来也做过实验性的 protocol/client/server 远程栈（已在 v1.2.0 整体删除）。当前搭建 Web 界面的有效路线有三条：
 
 1. **Track 1 + 自建后端**：在 Node/Bun server 中用 SDK 创建 `AgentSession`（或管理 RPC 子进程），通过 HTTP/WebSocket 推给前端。
-2. **Track 2 多进程框架**：直接使用 `@earendil-works/pi-durable` + `@earendil-works/pi-env` + `@earendil-works/chord` v2（`/http`、`/workers`、`/surfaces`、`/web`、`/react`），参考 `apps/p4` 的架构。
+2. **Track 2 多进程框架**：直接使用 `@earendil-works/pi-durable` + `@earendil-works/pi-env` + `@earendil-works/chord` v2（`/http`、`/workers`、`/surfaces`、`/web`、`/react`），参考 `apps/roam` 的架构。
 3. **纯浏览器直连受限模式**：`@earendil-works/pi-ai` 与 `@earendil-works/pi-agent-core` 本身可在浏览器运行，但没有本地文件系统与 shell 工具。
 
 ## 最小路线

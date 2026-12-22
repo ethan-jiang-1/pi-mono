@@ -40,7 +40,7 @@
 | 安装与发布 | [packed consumer](../../scripts/check-package-install.mjs)；[E183](../_evidence/render.md#e183)；[tag 管线](../../.github/workflows/build-binaries.yml) | monorepo 里跑通不代表发布包能独立安装；发布完成也不只是 push tag |
 | 发布恢复与数据更新 | [幂等 npm 发布](../../scripts/publish.mjs)；[发布公告与指针](../../scripts/publish-release-announcement.mjs)；[独立模型目录管线](../../.github/workflows/publish-model-catalog.yml) | 对已发生的外部副作用分步恢复；代码版本之外还有数据交付面 |
 
-这是一组不同触发条件的流程，不能把整张表合并成“每个 PR 都执行所有检查”。[E184](../_evidence/render.md#e184)配置为三个 job：`ubuntu-latest` 的 `build-check`、`os × name` 8-job `test` 矩阵（`ubuntu-latest`/`macos-latest` × `coding-agent`/`durable`/`chord`/`other`，Linux 调 `scripts/test-suite.sh`，macOS 经 `./test.sh` 隔离执行）以及独立的 `mcp-conformance`；跨平台 env、Nix、供应链 audit、tag 发布和模型目录另有工作流。文档行为评估没有普通 PR 主 CI 调用证据。详细触发矩阵见 [SDLC 证据第 3 节](sdlc_evidence.md)。
+这是一组不同触发条件的流程，不能把整张表合并成“每个 PR 都执行所有检查”。[E184](../_evidence/render.md#e184)配置为 `ubuntu-latest` 的 `build-check`、`pi-roam-checks`（Node 26）、`pi-roam-register-floor`（`26.15.1`）、`os × name` 8-job `test` 矩阵（`ubuntu-latest`/`macos-latest` × `coding-agent`/`durable`/`chord`/`other`，Linux 调 `scripts/test-suite.sh`，macOS 经 `./test.sh` 隔离执行）以及独立的 `mcp-conformance`；跨平台 env、Nix、供应链 audit、tag 发布和模型目录另有工作流。文档行为评估没有普通 PR 主 CI 调用证据。详细触发矩阵见 [SDLC 证据第 3 节](sdlc_evidence.md)。
 
 ## 3. 最值得补入的八个发现
 
@@ -74,7 +74,7 @@
 
 一个看似无害的 `export *` 可能让调用一个工具函数时加载整个 provider 集合。[E190](../_evidence/render.md#e190)明确把 entry point 称为 cost contract，并让指定入口受到文件数预算和禁达路径约束。
 
-例如 [E191](../_evidence/render.md#e191)覆盖 **5 个包共 12 个声明入口**（加上 `./utils/*` 下对 `./utils/validation: 42` 的 override 共 13 条预算规则）：要求 `pi-schema` 根不带 `./formats`、`pi-ai/models` 不带 providers 和生成模型总表、`pi-ai/utils/*` 窄入口不带 provider/API/index、`pi-mcp` 根不带 `pi-schema` 与 `./config-schema`、`pi-codemode` 的 `./portable`/`./cloudflare` 不触达宿主/worker/wasm loader、`pi-durable` 根与 `./images/fit`（预算 102）不拉入 ai 根桶或图像 wasm 处理器。不是只凭包名判断“模块很小”，而是对可达模块图设置可失败的条件。
+例如 [E191](../_evidence/render.md#e191)覆盖 **5 个包共 12 个声明入口**（加上 `./utils/*` 下对 `./utils/validation: 42` 的 override 共 13 条预算规则）：要求 `pi-schema` 根不带 `./formats`、`pi-ai/models` 不带 providers 和生成模型总表、`pi-ai/utils/*` 窄入口不带 provider/API/index、`pi-mcp` 根不带 `pi-schema` 与 `./config-schema`、`pi-codemode` 的 `./portable`/`./cloudflare` 不触达宿主/worker/wasm loader、`pi-durable` 根与 `./images/fit`（预算 103）不拉入 ai 根桶或图像 wasm 处理器。不是只凭包名判断“模块很小”，而是对可达模块图设置可失败的条件。
 
 还有一层实际构建证据：[browser smoke](../../scripts/check-browser-smoke.mjs)用浏览器平台打包 portable durable 入口，拒绝 Node adapter 混入；selective-provider agent fixture 检查未引入全部 providers/模型总表，并约束实际 SDK/catalog 组成。这使“替代宿主可用”有了具体检测方法。
 

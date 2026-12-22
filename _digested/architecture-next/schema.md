@@ -6,7 +6,7 @@
 
 先记住四条硬边界：
 
-- **依赖方精确 6 个 `packages/`（不含 `codemode`）**：`agent`、`ai`、`chord`、`coding-agent`、`durable`、`mcp`（外加 `apps/p2`、`apps/p4`）。`packages/codemode` 只依赖 `quickjs-wasi`，零 pi 依赖。
+- **依赖方精确 6 个 `packages/`（不含 `codemode`）**：`agent`、`ai`、`chord`、`coding-agent`、`durable`、`mcp`（外加 `apps/p2`、`apps/roam`）。`packages/codemode` 只依赖 `quickjs-wasi`，零 pi 依赖。
 - **扩展编写面与运行校验面有意分离**：`coding-agent` 的 `VIRTUAL_MODULES` 与宿主 `peerDependencies` **不包含 `pi-schema`**；扩展作者继续写 TypeBox 或纯 JSON Schema，但所有工具入参进入 `pi-ai` 的 `utils/validation` 后统一由 `pi-schema` 执行三趟 coercion 与校验。
 - **`Type.Refine()` / `Format.Set()` / `Type.Codec()` 在校验阶段不执行**：`pi-schema` 只认标准 JSON Schema 语义与内置 21 项格式，自定义校验须放进工具 `execute()`。
 - **根导出 `.` 严禁引入 `./formats`**：`scripts/check-entry-graphs.mjs` 强制锁死根入口 `maxFiles: 10`，且 `durable/./tools` 禁引 `formats/`、`mcp` 根入口禁值导入 `schema/src/`。
@@ -122,7 +122,7 @@
 | `packages/` (4/6) | `packages/coding-agent`（`@earendil-works/pi-coding-agent`） | 配置 schema 组合（如 `packages/coding-agent/src/core/mcp-config-schema.ts` 与 `packages/coding-agent/src/core/pi-ai-schemas.ts`） |
 | `packages/` (5/6) | `packages/durable`（`@earendil-works/pi-durable`） | Harness 工具参数校验与 `./tools` 文件工具构建器 |
 | `packages/` (6/6) | `packages/mcp`（`@earendil-works/pi-mcp`） | 仅在 `./config-schema` 子路径使用构建器；根入口 `.` 禁止值导入 `packages/schema/src/` |
-| `apps/` | `apps/p2`、`apps/p4` | 应用层插件与契约 schema |
+| `apps/` | `apps/p2`、`apps/roam` | 应用层插件与契约 schema |
 
 **明确的非依赖方边界**：
 
@@ -170,5 +170,5 @@
 <!-- archive -->
 - **v1.5.0**：首次发布 `@earendil-works/pi-schema`，以零依赖、无 `eval` 闭包编译器替代 TypeBox/Ajv 作为核心 JSON Schema 校验引擎；包含基础构建器、`Validator`/`CoercingValidator`、三趟 coercion、`unresolvedRefs: "reject"`、`./formats` 独立入口与 TypeBox 1.x 静态类型映射。
 - **v1.5.1**：新增 `unsafe<T>`、`recursive<T>`、`Validator.validate()`、`bigint()`、`equal(a, b)` 及 TypeBox `Enum`/`Tuple`/`BigInt`/`Undefined` 映射；对象/数组循环与 `nullable` 路径内联优化（提速 16%–45%）；`num()`/`int()` 拒绝 `NaN`/`Infinity`；许可目录由 `LICENSES/` 改名为 `THIRD_PARTY_NOTICES/`（修复 Vite 误识别包许可）；修复带目录相对 `$id` 下本地 `$ref` 重复拼接问题（#11697）。
-- **v1.5.2 → v1.10.0**：随 monorepo 保持同步版本，成为 `agent`/`ai`/`chord`/`coding-agent`/`durable`/`mcp` 6 包与 `p2`/`p4` 的统一 schema 底座。
+- **v1.5.2 → v1.11.0**：随 monorepo 保持同步版本，成为 `agent`/`ai`/`chord`/`coding-agent`/`durable`/`mcp` 6 包与 `apps/p2`/`apps/roam` 的统一 schema 底座。
 <!-- /archive -->

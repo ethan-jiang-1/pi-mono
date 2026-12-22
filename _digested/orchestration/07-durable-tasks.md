@@ -1,6 +1,6 @@
 # 07 · durable tasks：持久编排层与工具执行内核
 
-`packages/durable`（`@earendil-works/pi-durable`）是 pi 阶梯上唯一把**编排运行态本身变成持久事实**的一级：对话、条目、任务、提交、文档与工具调用全部经事务落盘后再展示，“If the process dies mid-turn, reopening the storage picks the work up where it stopped”（`packages/durable/README.md`）。它既是持久任务编排器（child tasks、三种 join policy、owned conversations、自底向上 abort），也是**可挂起的工具执行内核**（内建 Code Mode、Signals & Gates、`ToolPark` 可挂起工具、嵌套工具调用、hooks 生成子任务、`tool-search` 与 `pi-images` 适配）。它已在 `apps/p2` 与 `apps/p4` 中作为底层运行时使用，但包本身仍标为 experimental，API 随版本演进。
+`packages/durable`（`@earendil-works/pi-durable`）是 pi 阶梯上唯一把**编排运行态本身变成持久事实**的一级：对话、条目、任务、提交、文档与工具调用全部经事务落盘后再展示，“If the process dies mid-turn, reopening the storage picks the work up where it stopped”（`packages/durable/README.md`）。它既是持久任务编排器（child tasks、三种 join policy、owned conversations、自底向上 abort），也是**可挂起的工具执行内核**（内建 Code Mode 与 parking、Signals & Gates、`ToolPark` 可挂起工具、嵌套工具调用、hooks 生成子任务、`tool-search` 与 `pi-images` 适配）。它已在 `apps/p2` 与 `apps/roam` 中作为底层运行时使用，但包本身仍标为 experimental，API 随版本演进。
 
 ## 为什么是这个形状：设计考量
 
@@ -55,7 +55,8 @@
 | `afterTools` | 单轮全部工具结算完成后 | 子任务可返回 `AfterToolsDecision`（`{ terminate: true }` 立即结束 run），或在终态提交里向对话注入 steer 改道 | `46-after-tools-terminate.ts` |
 | `afterRun` | 最终回答已提交且输入已结算 `done` 后 | 执行持久收尾工作（如编辑后自动跑测试），期间对话保持 busy、支持 Stop/abort 与崩溃恢复；子任务可在终态提交里通过 `handle.admit(tx, draft)` 写入记录或追加 follow-up | `32-tests-after-edits.ts` |
 
-所有这些 hook 子任务自身同样可以 `sleeping` 等待外部信号而不占进程。
+- **`onRunEnd()`、`abort()`、`subject()` 与 `recordUsage()`**：`Conversation.abort()` / `ConversationHandle.abort()` 改为返回 `ConversationAbortResult`（`{ withdrawn }`，Breaking）；新增只读钩子 `onRunEnd(end, api, context)`（run 结束提交发布后一个 microtask 触发，不持久化、不 await）、`HookApi.agent(context)`、`ToolRegistration.subject(args, outcome?)`（为嵌套调用保存作用对象摘要，上限 1,024 字符）与 `recordUsage()`；codemode 仅等待 parked 嵌套调用时自动停机释放 VM（`#12026`，配合 `pi.codemode.deadline`）。
+- **所有这些 hook 子任务自身同样可以 `sleeping` 等待外部信号而不占进程。**
 
 ### `pi.tool` v5、嵌套工具调用与 `pendingNamespaces`
 
@@ -130,8 +131,8 @@ durable 的执行环境抽象 `ExecutionEnv`（`packages/durable/src/env/`）除
 在 monorepo 内，`pi-env` 已不再是孤立包，而是被三个应用面直接消费或打包分发：
 
 - **`apps/p2`**（`apps/p2/package.json`）：直接依赖 `@earendil-works/pi-env`；
-- **`apps/p4`**（`apps/p4/package.json`）：直接依赖 `@earendil-works/pi-env`；
-- **`apps/p4-mac`**（`apps/p4-mac/scripts/pi-env-daemons.txt`、`payload.sh`、`PiKit/Sources/Pi/Runtime.swift`）：在 macOS 应用打包 payload 中按 sha256 固定并代码签名随包分发各平台的 `pi-env` daemon 二进制。
+- **`apps/roam`**（`apps/roam/package.json`）：直接依赖 `@earendil-works/pi-env`；
+- **`apps/roam-mac`**（由 release workflow 从发布 commit 构建带 `stamp` 的 `pi-env` daemon，不再从 npm 搬运 pin）。
 
 ## 边界与上限
 
@@ -164,7 +165,7 @@ durable 的执行环境抽象 `ExecutionEnv`（`packages/durable/src/env/`）除
 | `packages/durable/src/storage/store/storage.ts` | `StoreStorage`（基于 Chord v2 `Store` 的第 5 个存储后端） |
 | `packages/durable/docs/suspendable/spec.md` | 可挂起工作（Signals、`ToolPark`、`beforeTool` Gates、`policy: "any"`）完整设计规格 |
 | `packages/durable/test/examples/` | `21/22-subagent-*.ts`、`23-child-tasks.ts`、`32-tests-after-edits.ts`、`35-durable-on-the-store.ts`、`38-signals.ts`、`40-46-*.ts` |
-| `packages/env/README.md` | `@earendil-works/pi-env` 远端工具执行（`apps/p2`、`apps/p4`、`apps/p4-mac` 消费） |
+| `packages/env/README.md` | `@earendil-works/pi-env` 远端工具执行（`apps/p2`、`apps/roam`、`apps/roam-mac` 消费） |
 
 ---
 
@@ -176,4 +177,5 @@ durable 的执行环境抽象 `ExecutionEnv`（`packages/durable/src/env/`）除
 - **v1.4.0**：新增 `sleeping` 活跃状态（`sleepUntil` / `onWake` / `wake()`、SQLite schema v2、`MAX_TIMER_DELAY` 移至 `src/timers.ts`）；初版 crash-loop guard 采用 park + `blocked.reason = "restart_limit"` 机制。
 - **v1.5.0（34 条 Breaking 重写）**：(A) 提交模型改为 `Storage.commit(batches, receive, ctx)` + `CommitResult`、`commitWrites()`；(B) 删除 `watchEvents()` 及同步 state getter，转为渲染状态与 50/100 滑动窗口 `ConversationView`；(C) 跟随 Chord 新 tagged `WatchCall`（`retired` 变为字段）、`observeCommits()`、`WatchChange` 改名 `FileChange`；(D) 引入 `CommitPersistence` deferred 流式落盘（默认 `persistWithinMs = 1000 ms`）；同时取消 crash-loop park，改为达 `restartLimit` 直接终态、`pi.live` 保留 `runFailure`、`afterTool` 覆盖全部结果与 `unoffered` 调用。
 - **v1.5.1–v1.10.0**：`CommitResult` 改为 tagged union（`kind: "stored" | "refused"`）；SQLite 迁至 schema v3（纯文本索引字符串）；新增第 5 个存储后端 `StoreStorage`（基于 Chord v2 `Store` 的 `commitSeries`）；落地完整可挂起工作体系——Signals（`signals.ts`、`SubmissionSettled`）、可挂起工具 `ToolPark`（`parks.ts`、`docs/suspendable/`）、`beforeTool` Gates、`JoinPolicy` 新增 `"any"`、`onYield`/`afterTools`/`afterRun` hooks 经 `hookTask()` 启动子任务、`pi.tool` 升至 v5 并支持 `pendingNamespaces`；`pi-env` 落地为 `apps/p2`、`apps/p4`、`apps/p4-mac` 真实依赖。
+- **v1.11.0**：`Conversation.abort()` / `ConversationHandle.abort()` 返回 `{ withdrawn }`（Breaking）；新增 codemode parking（`#12026` + `pi.codemode.deadline`）、`ToolRegistration.subject(args, outcome?)`、`onRunEnd()` 只读钩子、`HookApi.agent(context)` 与 `recordUsage()`。
 <!-- /archive -->

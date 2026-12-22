@@ -9,7 +9,7 @@
 ## 先记住四条边界
 
 - **两条轨道彼此解耦**：`@earendil-works/pi-coding-agent`（Track 1）**不依赖** `pi-durable` 或 `chord`（Track 2）；只做单会话嵌入完全不必碰 Chord。
-- **没有内建 HTTP server**：Track 1 走 SDK 同进程（`createAgentSession` / `AgentSessionRuntime`）或 RPC 子进程（`pi --mode rpc`，33 个严格 LF-only JSONL 命令）；暴露 Web 接口需宿主自建薄包装层，或直接改用 Track 2 的 `@earendil-works/chord/http` + `apps/p4`。
+- **没有内建 HTTP server**：Track 1 走 SDK 同进程（`createAgentSession` / `AgentSessionRuntime`）或 RPC 子进程（`pi --mode rpc`，33 个严格 LF-only JSONL 命令）；暴露 Web 接口需宿主自建薄包装层，或直接改用 Track 2 的 `@earendil-works/chord/http` + `apps/roam`。
 - **TUI 不是可遥控的 UI API**：终端 TUI 只是基于 `@earendil-works/pi-tui` 的参考客户端，宿主可复用核心 agent runtime，但不能遥控快捷键、picker 与布局。
 - **先判持久化与远程需求，再判语言**：崩溃续跑、SSH 远程工作区或多进程插件热重载直接评估 Track 2；本地嵌入优先 JS/TS SDK，跨语言或隔离场景选 RPC 子进程。
 
@@ -36,7 +36,7 @@
 | 轨道 | 核心包与入口 | 适合场景 | 关键特征 |
 |---|---|---|---|
 | **Track 1：单会话 / 轻量嵌入** | `@earendil-works/pi-coding-agent` SDK（`createAgentSession()` / `createAgentSessionRuntime()`）与 RPC 子进程（`pi --mode rpc`，JSONL，33 个命令） | Node/Bun 进程内集成、Electron/Tauri 后端、IDE 插件、CI 脚本、跨语言子进程控制 | 本地 JSONL 会话（`SessionManager`）、`AgentSessionEvent` 事件流、内置工具与 `core/extensions` 扩展系统；`pi-coding-agent` **不依赖** `pi-durable` 或 `chord` |
-| **Track 2：持久化 / 远程执行 / 多进程应用** | `@earendil-works/pi-durable`（`Harness.open()`）+ `@earendil-works/pi-env`（`RemoteExecutionEnv`）+ `@earendil-works/chord` v2 | 崩溃可续跑的长任务、SSH/relay 远程工作区、多进程 server/worker/Web/TUI 插件化应用（如 `apps/p4`） | 事务化提交与可挂起任务状态机（SQLite/JSONL/IndexedDB/`StoreStorage`）、Rust `pi-env` 远程守护进程、Chord v2 多进程对象与热重载插件运行时；`chord` 仅依赖 `pi-schema` + `pi-telemetry` |
+| **Track 2：持久化 / 远程执行 / 多进程应用** | `@earendil-works/pi-durable`（`Harness.open()`）+ `@earendil-works/pi-env`（`RemoteExecutionEnv`）+ `@earendil-works/chord` v2 | 崩溃可续跑的长任务、SSH/relay 远程工作区、多进程 server/worker/Web/TUI 插件化应用（如 `apps/roam`） | 事务化提交与可挂起任务状态机（SQLite/JSONL/IndexedDB/`StoreStorage`）、Rust `pi-env` 远程守护进程、Chord v2 多进程对象与热重载插件运行时；`chord` 仅依赖 `pi-schema` + `pi-telemetry` |
 
 本目录主体聚焦 **Track 1（SDK 与 RPC）**，并在架构对比、能力边界与 `07-chord-and-facets.md` 中指明何时切换到 **Track 2**（详细展开见 [`../architecture-next/durable-and-storage.md`](../architecture-next/durable-and-storage.md)、[`../architecture-next/chord.md`](../architecture-next/chord.md) 与 [`../architecture-next/apps-p2-p3.md`](../architecture-next/apps-p2-p3.md)）。
 
@@ -47,7 +47,7 @@
 | 集成范式 | **server-first**（HTTP/SSE） | **library-first**（Track 1：SDK in-process / RPC 子进程；Track 2：Durable + pi-env + Chord v2 多进程应用框架） |
 | 主要嵌入方式 | `opencode serve` + SDK v2 sidecar | Track 1：`createAgentSession()` / `createAgentSessionRuntime()` 或 `RpcClient` 子进程；Track 2：`Harness.open()` + `RemoteExecutionEnv` + Chord v2 |
 | 跨语言方案 | HTTP + SSE | JSONL over stdin/stdout（33 个 RPC 命令） |
-| Web / 多进程架构 | 连接本地 server 的前端 | Track 1 需宿主自建 HTTP/WS 包装；Track 2 由 Chord v2（`/http`、`/workers`、`/surfaces`、`/web`）+ Durable 驱动 `apps/p4`（早期纯前端 web-ui 包已移除） |
+| Web / 多进程架构 | 连接本地 server 的前端 | Track 1 需宿主自建 HTTP/WS 包装；Track 2 由 Chord v2（`/http`、`/workers`、`/surfaces`、`/web`）+ Durable 驱动 `apps/roam`（早期纯前端 web-ui 包已移除） |
 | 权限模型 | 事件驱动交互式弹窗（`/permission` reply） | hook-based（`beforeToolCall` / 扩展 `tool_call`；Durable 侧还支持 `beforeTool` gate 挂起审批） |
 | 事件与状态通道 | SSE stream（`/event`） | Track 1：`session.subscribe()` 或 RPC stdout 顶层 JSONL 事件流；Track 2：Chord `WatchHandle` 观察 `ConversationView` 与文档 |
 | session 持久化 | Server 端文件 | Track 1：本地 JSONL（`SessionManager`）；Track 2：Memory / SQLite / JSONL / IndexedDB / `StoreStorage` |
@@ -72,7 +72,7 @@ flowchart LR
   TUI["原终端 TUI<br/>@earendil-works/pi-tui / interactive mode"] -->|同一套 SDK| AgentSession
   CI["RPC CI 脚本"] -->|JSONL| RpcClient
 
-  AppHost["多进程 / 远程应用<br/>如 apps/p4"] -->|Track 2| Durable["@earendil-works/pi-durable<br/>Harness.open"]
+  AppHost["多进程 / 远程应用<br/>如 apps/roam"] -->|Track 2| Durable["@earendil-works/pi-durable<br/>Harness.open"]
   Durable --> Env["@earendil-works/pi-env<br/>RemoteExecutionEnv"]
   Durable --> Chord["@earendil-works/chord v2<br/>对象 / 插件 / Surfaces"]
 ```
@@ -146,7 +146,7 @@ pi --mode rpc --no-session
 - [`03-runtime-api.md`](03-runtime-api.md)：写代码时读，`createAgentSession`、`AgentSessionRuntime` 会话替换、`SessionManager` 与扩展新增面、33 个 RPC 命令调用顺序。
 - [`04-event-model.md`](04-event-model.md)：做 UI 时读，`AgentSessionEvent` 分类、41 个 `ExtensionAPI.on()` 事件面、delta 拼装、重连恢复与 Durable `WatchHandle` 对照。
 - [`05-recipes.md`](05-recipes.md)：按产品形态选方案，Web/Tauri、CLI/CI、本地 Supervisor、IDE 插件、Python RPC 客户端。
-- [`06-coverage-and-parity.md`](06-coverage-and-parity.md)：能力边界核对表、v1.8–v1.10 API 变更增量、远程工作区（`pi-env` + `apps/p4`）、与 OpenCode 对比及历史删除记录。
+- [`06-coverage-and-parity.md`](06-coverage-and-parity.md)：能力边界核对表、API 变更增量、远程工作区（`pi-env` + `apps/roam`）、与 OpenCode 对比及历史删除记录。
 - [`07-chord-and-facets.md`](07-chord-and-facets.md)：Chord v2 导航页与 v1 历史归档。澄清 `defineService` 在 Chord v2 中已不存在、区分 `core/extensions` 与 Chord v2 文件夹插件，并直达 `architecture-next/` 的权威文档。
 
 ## 当前最重要的边界
@@ -156,7 +156,7 @@ pi --mode rpc --no-session
 | 不用 TUI 能不能让它干活？ | 能，Track 1 用 SDK（`createAgentSession`）或 RPC（`--mode rpc`）；Track 2 用 Durable `Harness.open()` |
 | 能不能做自己的前端？ | 能，但界面状态要自己做（或基于 Track 2 的 Chord v2 surfaces 构建） |
 | 能不能复用核心 agent 能力？ | 能，包括 session、event、工具、compaction、fork/switch、MCP 与 codemode |
-| `pi-coding-agent` 有没有内建 HTTP server？ | 没有。Track 1 是 library-first；需要服务端 HTTP/多进程插件化应用可看 Track 2 的 `@earendil-works/chord/http` + `apps/p4` |
+| `pi-coding-agent` 有没有内建 HTTP server？ | 没有。Track 1 是 library-first；需要服务端 HTTP/多进程插件化应用可看 Track 2 的 `@earendil-works/chord/http` + `apps/roam` |
 | 有没有远程工作区能力？ | Track 1 的 `AgentSession` 面向本地 `cwd`；Track 2 提供官方 `@earendil-works/pi-env`（`RemoteExecutionEnv` + Rust daemon，经 SSH/relay 远程执行） |
 | 能不能把它当云端多租户 API 裸用？ | `pi-coding-agent` 不提供多租户认证与隔离；多用户/设备配对边界属于宿主或 Track 2 应用层（`@earendil-works/chord/app`） |
 

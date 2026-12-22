@@ -7,15 +7,15 @@
 先记住四条关键边界：
 
 - **依赖方向是 `packages/env → packages/durable`**：`pi-env` 实现了 Durable 的 `ExecutionEnv`，并强制通过 `registerEnvConformance` 与随机差分测试锁死与 `NodeExecutionEnv` 的语义等价。
-- **Linux 下 `pi-env` 故意忽略 `XDG_*` 环境变量**：登录 shell、纯 `ssh host cmd`、cron 与 systemd 的环境变量各不相同，忽略 `XDG_*` 才能确保始终访问同一份注册状态（`p4` 自身仍遵循 `XDG_*`）。
-- **`keptPty` 是 Unix 专属且有 cgroup 边界**：通过独立 `pi-env hold` 与 4 MiB 环形缓冲做到断线重连与退出后保留 24 小时；但在默认 `KillMode=control-group` 的 systemd 用户服务下重启 `pi-env agent` 仍会连带终止其 cgroup 内的 holder。
-- **源码检出不包含预打包 `bin/` 二进制**：仓内直接运行 `apps/p2` 或测试文件补全前，必须先执行 `npm --prefix packages/env run build:daemon`；发布包与 `apps/p4-mac` 才锁定 8 目标预编译 SHA-256。
+- **Linux 下 `pi-env` 故意忽略 `XDG_*` 环境变量**：登录 shell、纯 `ssh host cmd`、cron 与 systemd 的环境变量各不相同，忽略 `XDG_*` 才能确保始终访问同一份注册状态（`pi-roam` 自身仍遵循 `XDG_*`）。
+- **双平台持久终端（`keptPty`）与 Windows ConPTY**：Unix 与 Windows（内嵌 Microsoft `OpenConsole.exe` / `conpty.dll`）均支持 `keptPty`（`pi-env hold`），但在默认 `KillMode=control-group` 的 systemd 用户服务下重启 `pi-env agent` 仍会连带终止其 cgroup 内的 holder。
+- **源码检出不包含预打包 `bin/` 二进制**：仓内直接运行 `apps/p2` / `apps/roam` 或测试文件补全前，必须先执行 `npm --prefix packages/env run build:daemon`；发布包与 `apps/roam-mac` 由 workflow 直接从发布 commit 构建（`env-daemons.yml` 带 `stamp`）。
 
 ---
 
-## 深水区：双语言架构、双传输模式、能力矩阵与平台路径
+## 深水区：双语言架构、三传输模式、能力矩阵与平台路径
 
-> **定位（硬事实）**：`@earendil-works/pi-env`（`packages/env/`，11 个 TS 源码文件 + Rust 2024 `packages/env/daemon/`）为 `@earendil-works/pi-durable` 提供跨主机与本机增强的 `ExecutionEnv` 实现。代理工具在目标机器上执行，而 Durable worker、会话存储与模型凭证留在本地。包内仅声明两个工作区依赖：`@earendil-works/chord` 与 `@earendil-works/pi-durable`，暴露单一入口 `.`。
+> **定位（硬事实）**：`@earendil-works/pi-env`（`packages/env/`，**13** 个 TS 源码文件、**5** 篇 docs md、**16** 个测试文件 + Rust 2024 `packages/env/daemon/`）为 `@earendil-works/pi-durable` 提供跨主机与本机增强的 `ExecutionEnv` 实现。代理工具在目标机器上执行，而 Durable worker、会话存储与模型凭证留在本地。包内仅声明两个工作区依赖：`@earendil-works/chord` 与 `@earendil-works/pi-durable`，暴露单一入口 `.`。
 
 ## 它解决什么问题
 
@@ -57,7 +57,7 @@ Durable 的 `NodeExecutionEnv` 假定文件系统、子进程与监听都在同�
 3. **调度与保活**：
    - 控制面优先：`result`、`error`、`ping` 与 `watch` 事件优先于积压的命令输出发送；超过 64 KiB 的大 payload 结果排在普通输出之后，防止慢链路阻塞交互响应。
    - 顺序保真：`ptyWrite`、`ptyResize`、`ptyForeground`、`processWrite`、`processCloseStdin` 由读帧线程按到达顺序直接处理，保证按键与协议消息不乱序。
-   - 双向 5 s `ping`；守护进程在 30 s 未收到任何字节、stdin EOF 或收到 `SIGTERM`/`SIGINT`/`SIGHUP` 时，先终止全部已启动的进程组/会话再退出（`keptPty` 仅分离 attachment，不杀业务进程）。
+   - 双向 5 s `ping`；守护进程在 `hello` 握手后才开始 30 s 静默超时（`#12648`，启动本身仅受 60 s 上限约束），stdin EOF 或收到 `SIGTERM`/`SIGINT`/`SIGHUP` 时先终止全部已启动的进程组/会话再退出（`keptPty` 仅分离 attachment，不杀业务进程）。
 
 ## 双传输模式：SSH Bootstrap 与 `pi-env agent`
 
@@ -81,6 +81,7 @@ Durable 的 `NodeExecutionEnv` 假定文件系统、子进程与监听都在同�
 - **混合后量子 TLS（`X25519MLKEM768`）**：HTTPS/WSS 通道经由 `rustls` + `aws-lc-rs` 优先协商混合后量子密钥交换 `X25519MLKEM768`，防范“先截获、后解密”威胁（连接承载 refresh token 与所有会话命令及文件）；若网关不支持，则在同一次往返退回 X25519 或 TLS 1.2。
 - **注册与用户服务安装**：提供 `install`、`enroll`、`agent`、`status`、`uninstall`、`paths` 子命令。
   - 注册支持 `--code` / `--code-stdin`（按 Radius 响应自动处理 `server_id_claimed` 换新 ID 与 `server_id_mismatch` 绑定既有 ID）或 OAuth device flow；access token 过期前 5 分钟自动刷新，刷新前校验磁盘 `credentials.json` 未被重新注册覆盖。
+  - `install` 支持 `--managed-by NAME`（写入 `agent.json` 并由 `status` 输出）、`--force` 与禁止降级（仅当未安装、版本未知或新版本更高时替换，CI 构建版本形如 `<release>-build.<YYYYMMDDhhmm>`），无变化时不重启服务；`uninstall` 改为先向 Radius `POST /v1/oauth/revoke` 吊销授权再删除本地文件（提供 `--keep-registration` 与 `--force`）。
   - `install` 先停止旧服务与运行中 agent、原子替换 `<data>/bin/pi-env` 并安装对应平台用户服务：Linux `systemd-user`（含 `loginctl enable-linger`）、macOS `launchd` LaunchAgent（`gui/$UID` 回退 `user/$UID`）、Windows `schtasks` 计划任务 XML、Android `termux` boot 脚本（后两者目前文档标注为编译通过但未实机验证）。POSIX 下每次启动先运行 `$SHELL -l -c 'env -0'` 捕获完整登录环境变量（解决服务管理器 PATH 残缺问题）。
 - **双类通道多路复用（host protocol `pi-server.host.v5`）**：
   - **Env 通道（`pi-server.channel.v1`）**：仅限所有者（且不含浏览器 `request`/`public_origin`，防止同源网页借 cookie 劫持机器）。首帧文本头 `{"type":"pi-env","token":"<hex>"}` 替代 `--token`，后续二进制 WebSocket 消息即标准 `serve` 帧流，客户端通过 `new Connection({ transport })` 接入；会话额外宣告 `hello.features` 中的 `forwards` 能力。
@@ -89,38 +90,44 @@ Durable 的 `NodeExecutionEnv` 假定文件系统、子进程与监听都在同�
     2. 同站 cookie 防护（`packages/env/daemon/src/agent/origin.rs`）：拒绝来自其他 Radius 页面或公开转发页的非 GET/HEAD 请求及跨转发 WS 升级，阻断 `SameSite=Lax` 跨机器越权；
     3. 响应头上限保护：拒绝状态码越界或超过 15 KiB 的响应头（低于 Radius 16 KiB `maxControlMessageBytes` 上限），避免本地异常服务导致整条 host 连接被中继断开。
 
+### 模式三：`pi-env http`（远端 HTTP/1.1 代理模式，`packages/env/docs/http.md`）
+
+`pi-env http --token <hex>` 是同一二进制的独立模式（类似 `pi-env hold`），通过既有 `process` 操作运行在目标机上，使客户端经由远端机器的 VPN / `localhost` 发出标准 HTTP/1.1 请求（首个消费者为 URL 形式的 MCP server 与其 OAuth 登录）。TypeScript 侧提供 `connectionFetch(connection, options)`（标准 `fetch` 适配）与 `openHttp(connection, options)`；响应体受 **1 MiB** 窗口（`httpCredit`）背压控制，回环地址绕过代理，支持系统信任库、`https_proxy`/`http_proxy`/`no_proxy`、30 s 空闲连接复用与 `hello.features: ["http"]`。
+
 ## 核心能力面（对齐并扩展 Durable `ExecutionEnv`）
 
 客户端与守护进程的职责划分严格遵循 `packages/env/docs/semantics.md`：客户端负责远程平台规则的路径解析（`~`、`file://`、Windows 盘符相对 `cwd`）、abort 检查点、Node 风格 `FileError` 映射、512 KiB 分块写入与行读取器；守护进程负责系统调用、进程组/会话隔离、spill 溢出文件、输出窗口限流、`encoding_rs` 解码与文件索引。
 
-各增量能力通过 `hello.features`（`listFiles`、`process`、`fsyncdir`、`search`、`keptPty` 及 agent 专属 `forwards`）做特性协商，旧版守护进程返回 `not_supported` 供上层回退：
+各增量能力通过 `hello.features`（`listFiles`、`process`、`fsyncdir`、`search`、`keptPty`、`pty`、`http` 及 agent 专属 `forwards`）做特性协商，旧版守护进程返回 `not_supported` 供上层回退：
 
 | 能力 | 协议 / API | 核心机制与平台边界 |
 |---|---|---|
 | 目录落盘 `fsyncdir` | `RemoteExecutionEnv.flushDir` / `fsyncdir` | 实现 Durable `FileSystem.flushDir`；POSIX 使用只读 `O_DIRECTORY` 打开（遇 FIFO 直接 `not_directory` 不阻塞）；Windows 因需写权限打开，打开前后双重检查类型避免把只读文件误报为 `permission_denied` |
-| 原始管道进程 `openProcess` | `openProcess()` → `RemoteProcess`（`process`/`processWrite`/`processCloseStdin`） | 无 PTY 回显、无换行转换、stdout/stderr 分流原始字节，专为远程 MCP stdio server 设计，**全平台（含 Windows）可用**；进程退出或断线时清理整个进程组（Unix）或专属 Job Object（Windows），防止 `npx` 等包装器遗留孤儿服务；Windows 拒绝直接运行 `.cmd`/`.bat` 需经 `cmd.exe` |
-| 持久终端 `keptPty` | `openTerminal({ keep: { scope, tag? } })`、`attachTerminal`、`listTerminals`、`closeTerminal`、`RemoteTerminal.detach()` | **Unix 专属（类似 `dtach`）**：由独立会话的 `pi-env hold` 进程持有 PTY 与业务进程，保留最近 **4 MiB** 绝对偏移环形输出缓冲；支持多连接并发 attach（返回 `from`/`skipped`/`end` 区分历史回放与实时流，慢连接落后超 4 MiB 自动跳跃而不反压业务进程）。Holder socket 位于 `<tmpdir>/pi-env-<uid>/<scope-sha256-12>/<id>.{sock,json}`（`0700` + `SO_PEERCRED`/`getpeereid` 鉴权；刻意避开会被 `systemd-logind` 在最后 SSH 登出时清理的 `XDG_RUNTIME_DIR`），程序退出后保留 24 小时（`ENDED_LIFETIME`）。注意：在默认 `KillMode=control-group` 的 systemd 用户服务下重启 `pi-env agent` 仍会连带终止其 cgroup 内的 holder |
+| 原始管道进程 `openProcess` | `openProcess()` → `RemoteProcess`（`process`/`processWrite`/`processCloseStdin`） | 无 PTY 回显、无换行转换、stdout/stderr 分流原始字节，专为远程 MCP stdio server 设计，**全平台（含 Windows）可用**；进程退出或断线时清理整个进程组（Unix）或专属 Job Object（Windows，挂起创建后入 job，避免父进程早退后孙进程逃逸）；Windows 拒绝直接运行 `.cmd`/`.bat` 需经 `cmd.exe` |
+| 持久终端与 Windows ConPTY | `openTerminal({ keep: { scope, tag? } })`、`attachTerminal`、`listTerminals`、`closeTerminal`、`RemoteTerminal.foreground()` | Unix 与 Windows（内嵌 `OpenConsole.exe` / `conpty.dll`）均支持 `keptPty`（`pi-env hold` 独立持有 PTY 与 4 MiB 环形缓冲，退出保留 24 小时；Windows 元数据存 `<TEMP>\pi-env-<user>` 并经私有 named pipe 访问）。`RemoteTerminal.foreground()` 与 `ptyForeground` 为 tagged `TerminalForeground`（`{ kind: "program" }` / `{ kind: "job", pid, name? }` / `{ kind: "unknown" }`，Windows 固定返回 `unknown`） |
+| 守护进程命令执行 `DaemonCommandsExecutionEnv` | `DaemonCommandsExecutionEnv` | 继承 `LocalExecutionEnv`，文件操作仍在 Node，命令改为经本机 daemon 执行（确保 Windows 下超时/abort 杀尽整棵进程树） |
 | 守护进程内模糊检索 `openFileSearch` | `RemoteExecutionEnv.openFileSearch` & `LocalExecutionEnv.openFileSearch`（`searchOpen`/`searchQuery`） | 守护进程后台遍历构建紧凑内存树（约 40 字节/条目，默认上限 500,000，不跟随 symlink，按深度优先且隐藏目录惩罚 +3 层，`defer` 列表如 `node_modules` 仅在查询点名时再展开），在文件旁直接以 `nucleo-matcher` 按 fzf 语法评分并输出 UTF-16 `marks` 高亮偏移；目录前缀（如 `src/ma`）直接限定子树，仅 top-N（默认 20，上限 200）跨越连接 |
 | 目录树枚举 `listFiles` | `RemoteExecutionEnv.listFiles` & `LocalExecutionEnv.listFiles` | 基于 `ignore` crate 遵守 `.gitignore`、`.git/info/exclude` 与全局 excludes，默认排除 `.git`、不跟随 symlink，受 `maxEntries`（50,000）/ `maxBytes`（4 MiB）/ `timeoutMs`（10 s）约束并带 `truncated` 标志；`LocalExecutionEnv` 通过本机守护进程复用完全一致的实现 |
 | 监听与行扫描 `watch` / `scanLines` | `RemoteWatcher` / `scanLines` | 守护进程内置 Durable `NodeFileWatcher` 移植版（`notify` 原生事件仅触发防抖快照对比，Windows 与网络/FUSE 文件系统回退轮询并支持 `overflow` 降级）；`scanLines` 在远端按块扫描行偏移并支持块间取消 |
-| 命令执行与 Windows Git Bash 兼容 | `exec` | 支持输出窗口（`window` 合并限速并上报 `skipped`）与 `spill` 溢出日志；会话级清理覆盖 shell 后台作业（Linux 优先 `pidfd_open` 防 PID 复用竞态）；Windows 字符串命令经 Git Bash 运行并通过 **`PI_BASH_COMMAND`** 环境变量传参，绕过 Cygwin 运行时约 8 KB 参数截断与无空格多行命令拆分缺陷 |
+| 命令执行与 Windows Git Bash 兼容 | `exec` | 支持输出窗口（`window` 合并限速并上报 `skipped`）与 `spill` 溢出日志；会话级清理覆盖 shell 后台作业（Linux 优先 `pidfd_open` 防 PID 复用竞态）；Windows 字符串命令经 Git Bash 运行并通过 **`PI_BASH_COMMAND`** 环境变量传参，子进程仅继承自身 stdio 句柄避免后台进程拖住 SSH |
 
 ## 平台路径规范（`packages/env/docs/paths.md` 与 `packages/env/src/paths.ts`）
 
-Pi 生态工具（`p4`、`pi-env`、原生壳）统一将配置、数据、日志状态与缓存放入各操作系统标准目录，并由 `packages/env/docs/platform-paths.json` 同时约束 TypeScript 端（`src/paths.ts`）与 Rust 端（`daemon/src/paths.rs`）：
+Pi 生态工具（`pi-roam`、`pi-env`、原生壳）统一将配置、数据、日志状态与缓存放入各操作系统标准目录。**所有子目录在全平台统一小写，Windows 的配置目录统一为 `<home>\.config\pi`**，`EnvPaths.uploads` 也已纳入类型化路径：
 
 | 用途 | macOS | Linux / Android | Windows |
 |---|---|---|---|
+| Pi 家族配置目录（`piFoldersOn().config`） | `~/.config/pi` | `$XDG_CONFIG_HOME/pi`（默认 `~/.config/pi`） | `<home>\.config\pi` |
 | Pi 家族数据目录（`piFoldersOn().data`） | `~/Library/Application Support/Pi` | `$XDG_DATA_HOME/pi`（默认 `~/.local/share/pi`） | `%LOCALAPPDATA%\Pi` |
-| `pi-env` 数据目录（注册、凭证、`forwards.json`、服务二进制） | `~/Library/Application Support/Pi/Env` | `~/.local/share/pi/env` | `%LOCALAPPDATA%\Pi\Env` |
-| `pi-env` 状态目录（`agent.log`、`status.json`） | `~/Library/Logs/Pi/Env` | `~/.local/state/pi/env` | `%LOCALAPPDATA%\Pi\Logs\Env` |
-| SSH 远端部署 Tools 目录（`remoteToolsDir()`） | `~/Library/Application Support/Pi/Tools` | `~/.local/share/pi/tools` | `%LOCALAPPDATA%\Pi\Tools` |
+| `pi-env` 数据目录（注册、凭证、`forwards.json`、服务二进制） | `~/Library/Application Support/Pi/env` | `~/.local/share/pi/env` | `%LOCALAPPDATA%\Pi\env` |
+| `pi-env` 状态目录（`agent.log`、`status.json`） | `~/Library/Logs/Pi/env` | `~/.local/state/pi/env` | `%LOCALAPPDATA%\Pi\logs\env` |
+| SSH 远端部署 Tools 目录（`remoteToolsDir()`） | `~/Library/Application Support/Pi/tools` | `~/.local/share/pi/tools` | `%LOCALAPPDATA%\Pi\tools` |
 
 三条关键设计规则（硬事实）：
 
-1. **`pi-env` 在 Linux / Android 上故意不读 `XDG_*` 环境变量**：虽然 `piFoldersOn()`（供 `p4` 使用）在 Linux/Android 上遵循绝对路径的 `XDG_*_HOME`，但 `envPathsOn()` 与 Rust `paths.rs` 刻意忽略 `XDG_*`（若检测到会导致目录漂移的 `XDG_DATA_HOME`/`XDG_STATE_HOME` 则打印警告）。原因是 `pi-env` 会从登录 shell、非交互 `ssh host cmd`、cron 与 systemd 等环境各异的上下文调用，必须保证始终定位到唯一一份注册状态；Windows 的 `%LOCALAPPDATA%` 跨进程一致，因此生效。
+1. **`pi-env` 在 Linux / Android 上故意不读 `XDG_*` 环境变量**：虽然 `piFoldersOn()`（供 `pi-roam` 使用）在 Linux/Android 上遵循绝对路径的 `XDG_*_HOME`，但 `envPathsOn()` 与 Rust `paths.rs` 刻意忽略 `XDG_*`（若检测到会导致目录漂移的 `XDG_DATA_HOME`/`XDG_STATE_HOME` 则打印警告）。原因是 `pi-env` 会从登录 shell、非交互 `ssh host cmd`、cron 与 systemd 等环境各异的上下文调用，必须保证始终定位到唯一一份注册状态；Windows 的 `%LOCALAPPDATA%` 跨进程一致，因此生效。
 2. **旧布局兼容**：替代了旧版 `~/.pi/mobile/tools`（SSH 部署）与 `~/.pi/env`（agent 状态）。已存在 `~/.pi/env/agent.json` 的旧机器继续沿用旧目录（除非新平台数据目录也完成注册，此时新目录胜出）；旧 `~/.pi/mobile/tools` 留置不删，新部署写入 Tools 目录。`--state DIR` 可将全部文件集中到单一目录，`pi-env paths [--json]` 打印解析结果。
-3. **长路径 Unix Socket 短链**：针对 macOS 103 字节 / Linux 108 字节 socket 路径限制，p4 的 `Application Support` 路径超限时在每用户临时目录（macOS `DARWIN_USER_TEMP_DIR` / Linux `$XDG_RUNTIME_DIR`）建立 16 位 SHA-256 前缀符号链接指向真实数据目录。
+3. **长路径 Unix Socket 短链**：针对 macOS 103 字节 / Linux 108 字节 socket 路径限制，`pi-roam` 的 `Application Support` 路径超限时在每用户临时目录（macOS `DARWIN_USER_TEMP_DIR` / Linux `$XDG_RUNTIME_DIR`）建立短符号链接指向真实数据目录。
 
 ## 跨平台构建、验证矩阵与消费方
 
@@ -133,15 +140,15 @@ Pi 生态工具（`p4`、`pi-env`、原生壳）统一将配置、数据、日�
   - 源码构建测试覆盖 5 种 OS runner（Linux x64/arm64、macOS arm64、Windows x64/arm64），执行 `cargo fmt --check`、`cargo clippy --locked --all-targets -- -D warnings`、`cargo test --locked`，并运行 Durable `env-node*` / `tools-read-differential` 与 `packages/env` 全量 vitest 套件（含随机操作序列与 `NodeExecutionEnv` 差分比对）；Windows runner 额外启动本地 OpenSSH Server，分别在 `cmd.exe` 与 PowerShell 作为默认 shell 时跑通真实 SSH 引导测试（`test/ssh-external.test.ts`）。
   - 发布产物校验对 6 个桌面/服务器 release 二进制（含 Apple Silicon Rosetta 跑 `darwin-x64`）通过 `PI_ENV_DAEMON` 实跑全量测试，并用 `npm pack --dry-run` 校验 8 个二进制齐全且不含 `src/`、`daemon/`、`test/`。
 - **源码检出本地构建规则（`AGENTS.md`）**：仓库源码检出中不含预打包 `bin/` 二进制；运行 `apps/p2`（或其 `@` 文件补全测试）前，以及修改 `packages/env/daemon/` 后，必须运行 `npm --prefix packages/env run build:daemon`（`localDaemon()` 自动回退至 `daemon/target` 下最新构建）。
-- **工作区消费方**：`packages/` 层无包依赖 `pi-env`；消费方位于应用层——`apps/p2`、`apps/p4` 以及原生壳 `apps/p4-mac`。其中 `apps/p4-mac/scripts/pi-env-daemons.txt` 将 8 个目标二进制的精确 SHA-256 与 `755` 权限逐一锁死，由 `payload.sh` 与签名作业 `sign-app.sh` 核验，避免签入或分发未审计的守护进程二进制。
+- **工作区消费方**：`packages/` 层无包依赖 `pi-env`；消费方位于应用层——`apps/p2`、`apps/roam` 以及原生壳 `apps/roam-mac`。Mac 应用与 Pi Roam CLI 安装由 workflow 直接从发布 commit 构建 `pi-env` daemon（`env-daemons.yml` 带 `stamp`），不再从 npm 搬运 pin。
 
 ## 源码锚点
 
 - `packages/env/README.md` 与 `packages/env/package.json`：使用模型、导出入口与 `build:daemon` 脚本
-- `packages/env/docs/protocol.md`、`semantics.md`、`agent.md`、`paths.md`：协议、语义对齐、Radius 中继宿主与跨平台路径规范
-- `packages/env/src/`（11 文件）：`index.ts`、`connection.ts`、`remote-env.ts`、`ssh.ts`、`terminal.ts`、`process.ts`、`file-search.ts`、`list-files.ts`、`watch.ts`、`paths.ts`、`errors.ts`
+- `packages/env/docs/protocol.md`、`semantics.md`、`agent.md`、`paths.md`、`http.md`：协议、语义对齐、Radius 中继宿主、跨平台路径规范与远端 HTTP/1.1 模式
+- `packages/env/src/`（**13** 文件）：含 `http.ts`、`connection.ts`、`remote-env.ts`、`ssh.ts`、`terminal.ts`、`process.ts`、`file-search.ts`、`list-files.ts`、`watch.ts`、`paths.ts`、`errors.ts` 等
 - `packages/env/daemon/Cargo.toml` 与 `packages/env/daemon/src/`：Rust 2024 守护进程、`agent/`、`kept/`、`search.rs`、`pty.rs`、`process.rs`、`exec.rs`、`watch.rs`、`paths.rs`
-- `.github/workflows/env-daemons.yml`、`.github/workflows/env.yml`、`apps/p4-mac/scripts/pi-env-daemons.txt`：8 目标构建、跨平台一致性验证与原生壳哈希锁
+- `.github/workflows/env-daemons.yml`、`.github/workflows/env.yml`：8 目标构建（含发布 commit `stamp`）与跨平台一致性验证
 
 ---
 
@@ -155,4 +162,5 @@ Pi 生态工具（`p4`、`pi-env`、原生壳）统一将配置、数据、日�
 - **v1.8.0**：新增 `flushDir`/`fsyncdir`（#12683）、`pi-env agent`（Radius 中继宿主 + 端口转发 + 用户服务安装）、`Connection({ transport })`、`runDaemon` 与 Windows Git Bash `PI_BASH_COMMAND` 修复（#12704）。
 - **v1.9.0 → v1.9.1**：新增 `SshTarget.{identityAgent,controlPath}`、动态 `binary(remote)`、`Connection.close()` 等待彻底清理、`pi-env agent` 启用混合后量子 TLS（`X25519MLKEM768`）；v1.9.1 新增守护进程内模糊文件检索 `openFileSearch`（`nucleo-matcher`）与 Unix 持久终端 `keptPty`（4 MiB 环形缓冲）。
 - **v1.10.0**：全面迁移至操作系统标准目录布局（`docs/paths.md`、`pi-env paths`、`piFoldersOn`/`envPathsOn`/`remoteToolsDir`），替代旧版 `~/.pi/mobile/tools` 与 `~/.pi/env`（保留既有旧机器注册）；优化 `searchQuery` 浅层前缀排序与 Windows `cmd.exe` 路径安全检查。
+- **v1.11.0**：`RemoteTerminal.foreground()` 与 `ptyForeground` 返回 tagged `TerminalForeground`（Breaking）；新增 `pi-env http`（`connectionFetch`/`openHttp`/`docs/http.md`）、Windows ConPTY & kept terminals、`DaemonCommandsExecutionEnv`、`EnvPaths.uploads`、`install --managed-by/--force` 防降级、`uninstall` 先向 Radius 吊销授权；全平台子目录小写、Windows 配置目录 `<home>\.config\pi`；30 s 静默超时改为 `hello` 后起算（`#12648`）；Windows Job Object 挂起入组修复进程逃逸与 stdio 泄漏。详见 [_change_log/0021](../_change_log/0021-v1.10.0-to-v1.11.0.md)。
 <!-- /archive -->

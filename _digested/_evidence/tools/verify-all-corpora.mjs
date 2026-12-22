@@ -27,7 +27,7 @@ function option(name, fallback) {
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(option("repo", resolve(here, "../../..")));
 const corpusFilter = option("corpus", "");
-const baselineTag = option("tag", "v1.10.0");
+const baselineTag = option("tag", "v1.11.0");
 const ALL_CORPORA = ["_digested", "_faq_on_digested", "_pi_extension_agent_ready_development"];
 const corpora = corpusFilter ? [corpusFilter] : ALL_CORPORA;
 
@@ -123,6 +123,9 @@ const ACTIVE_BANNED_PROSE = [
 	{ name: "deleted chord-practices.md or kind-pattern.md", re: /\b(?:chord-practices|kind-pattern)\.md\b/ },
 	{ name: "deleted packages/chord/docs/spec.md", re: /packages\/chord\/docs\/spec\.md\b/ },
 	{ name: "deleted packages/ai/scripts/generate-models.ts", re: /packages\/ai\/scripts\/generate-models\.ts\b/ },
+	{ name: "renamed apps/p4* (now apps/roam*)", re: /\bapps\/p4(?:-(?:mac|windows))?(?:\/|\b)/ },
+	{ name: "deleted p4-mac.yml", re: /\bp4-mac\.yml\b/ },
+	{ name: "deleted scripts/biome/model-type-comparison.grit", re: /\bmodel-type-comparison\.grit\b/ },
 ];
 
 const LIVE_SVG_BANNED = [
@@ -136,6 +139,9 @@ const LIVE_SVG_BANNED = [
 	{ name: "wrong npm-audit inside Tier 1 check", re: /7\.\s*npm-audit\.mjs/ },
 	{ name: "inverted typo 成熟度在字数", re: /成熟度在字数，不在边界清晰/ },
 	{ name: "obsolete Mistakes 55 rows / 208 decisions", re: /55\s*行.*Mistakes|Mistakes.*55\s*行|208\s*条/ },
+	{ name: "renamed apps/p4* (now apps/roam*)", re: /\bapps\/p4(?:-(?:mac|windows))?\b|\bp4-(?:mac|windows)\b|Working on p4/ },
+	{ name: "deleted p4-mac.yml", re: /p4-mac\.yml/ },
+	{ name: "deleted model-type-comparison.grit", re: /model-type-comparison\.grit/ },
 ];
 
 const FROZEN_SVG_PREFIXES = ["_faq_on_digested/09_package_ecosystem/svg/"];

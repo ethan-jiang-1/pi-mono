@@ -79,7 +79,7 @@
 
   <!-- Section 3: Exact consumers vs explicit exclusions -->
   <rect x="34" y="424" width="676" height="86" rx="10" fill="#edf5ff" stroke="#0284c7" stroke-width="1.8"/>
-  <text x="54" y="451" font-size="13.5" font-weight="700" fill="#0369a1">全仓精确 6 个 packages/ 依赖方（+ apps/p2, apps/p4）</text>
+  <text x="54" y="451" font-size="13.5" font-weight="700" fill="#0369a1">全仓精确 6 个 packages/ 依赖方（+ apps/p2, apps/roam）</text>
   <text x="54" y="476" font-size="12" fill="#1e293b">agent  ·  ai（WeakMap + ./formats 校验工具参数）  ·  chord  ·  coding-agent</text>
   <text x="54" y="497" font-size="12" fill="#334155">durable（./tools 禁 ./formats）  ·  mcp（仅 ./config-schema，根 . 禁引 src/）</text>
 

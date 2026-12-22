@@ -1,23 +1,23 @@
-# 答案：Pi CLI 把默认会话做成零仪式自扩展底座，`apps/p4` 已长出类 Creator 闭环，社区用源锚定 Skill 与门禁补齐短板
+# 答案：Pi CLI 靠零仪式单文件自扩展，Pi Roam 已补齐 L1–L4 类 Creator 四层闭环（且自带一整套务实 AX 设计）
 
-## 先说核心直觉的落差
+刚看完 DSH 的 Creator 模式，最容易误判“Pi 缺少一个专门开发插件的模式”。把两代 Pi 和 DSH 摊开对照，事实比直觉更有层次：
 
-刚看完 DSH 的 Creator 模式，很容易觉得“Pi 缺少一个专门开发插件的模式”。把两代 Pi 源码和 DSH 摊开对照，真相更细：
+- **Pi CLI（`packages/coding-agent`）没有独立 Creator 预设，也没有活体自省工具**，但它把自扩展做进了默认会话：`<docs>` 地图 + 78 个活例 + `jiti` 免编译单文件 + `/reload`。
+- **Pi Roam（`apps/roam`，`@earendil-works/pi-roam`）已经正面补齐 L1–L4 四层闭环**：缓存稳定的 `identity` 段、零缓存实时读盘的 `pi.docs`、构建期 `HostExports` 校验与浏览器 `pageErrors` 回流，外加 **13 个**全生命周期控制工具（含 `new` 脚手架与 Durable 断点续跑 `restart`）。
+- **两边的根分歧不是“有没有自开发底座”，而是两条刻意保留的设计边界**：Pi 不维护离线全量 AST Service/Slot 目录，也不做逐次工具提权弹窗。
 
-- **Pi CLI（`packages/coding-agent`）没有独立 Creator 预设，也没有活体自省工具（无 `cordis_inspect` 等价物）**，但它把“让 Agent 写扩展改造自己”直接做进了默认会话：`<docs>` 随包地图 + 78 个可运行活例 + `jiti` 零编译单文件 + `/reload` 热重载。
-- **Pi 下一代应用 `apps/p4`（Chord + Durable）一旦进入多端复杂宿主，立刻长出了和 DSH Creator 高度同构的自开发闭环**：任务路由阅读地图（含 Token 预算与 `recipes.md`）+ 内置控制插件暴露的 `pi__control__plugins__apply` / `restart` 活体应用与断点续跑工具。
-- **两边的根分歧不是“有没有自扩展意识”，而是“把复杂度和正确性押在插件变轻，还是押在宿主造探查/审批基建”**。
+![DSH Creator vs Pi CLI vs Pi Roam 自扩展四层对照图](figures/self-extension-three-way.svg)
 
 ## 核心判断与边界
 
-- **为什么 Pi CLI 不单开 Creator 模式**：DSH Creator 相对 Standard 的一大核心改动是**做减法**（`excludedSkills` 屏蔽日常消费推荐卡、摘掉 `tool-document`）。Pi CLI 默认就是极简裸核（默认 4 工具、极短系统提示），本身没有消费级卡片噪音，因此无需单独切换去噪模式。
-- **Pi CLI 赢在插件极轻，输在没有活体契约探查与权威安装回执**：单 `.ts` 文件免编译即可运行，78 个真实示例可供模型直接 `read` 照抄；但没有像 `cordis_inspect` 那样的编译期 AST 契约目录，也没有 `plugin_manager` 的乐观锁补丁和 `applied`/`restart-required` 权威状态机。
-- **`apps/p4` 证明复杂宿主绕不开显式自开发基建**：当插件拆成 server / worker / page 三端后，单靠“读 docs + 人工 `/reload`”已不够用；`apps/p4` 补上了任务级阅读路径（[`apps/p4/docs/README.md`](../../apps/p4/docs/README.md)）、三端热应用回执与 Durable replay-safe 重启（[`apps/p4/plugins/control/worker.ts`](../../apps/p4/plugins/control/worker.ts)）。
-- **安全模型完全分道扬镳**：DSH 用工具级单次 `danger-full-access` 提权审批守住 profile 写入；Pi CLI 明确声明**不靠工具审批建安全边界**，安全靠 OS/容器/微虚拟机隔离与项目 `/trust` 门控（[`packages/coding-agent/docs/security.md`](../../packages/coding-agent/docs/security.md)），`apps/p4` 则靠 Chord 能力授权 `Work on This device` 与 `scope: "main"` 限流。
+- **为什么 Pi CLI 不单开 Creator 模式**：DSH Creator 相对 Standard 的一大核心改动是**做减法**（`excludedSkills` 屏蔽日常消费推荐卡片、摘掉 `tool-document`）。Pi CLI 默认就是极简裸核（默认 4 工具、极短系统提示），本身没有消费级卡片噪音，因此无需单独切换去噪模式。
+- **Pi CLI 赢在插件极轻，短在缺少活体自省与权威安装回执**：单 `.ts` 文件免编译即可运行，78 个真实示例可供模型直接 `read` 照抄；但没有像 `cordis_inspect` 那样的 AST 契约目录，也没有权威 `applied`/`restart-required` 状态机。
+- **Pi Roam 已正面建起类 Creator 四层闭环**：当插件拆成 server / worker / page 三端后，Pi Roam 没有止步于文档，而是落地了 `identity` 动态权限路径（L1）、`pi.docs` 实时读盘与 `pi:writing-plugins`（L2）、`HostExports` 静态导出校验 + `errors` 浏览器报错回流（L3）、以及 13 个 `pi__control__plugins` 工具（L4）。
+- **安全模型完全分道扬镳**：DSH 用工具级单次 `danger-full-access` 提权审批守住 profile 写入；Pi CLI 明确声明**不靠工具审批建安全边界**，安全靠 OS/容器/微虚拟机隔离与项目 `/trust` 门控（[`packages/coding-agent/docs/security.md`](../../packages/coding-agent/docs/security.md)）；Pi Roam 则靠每次实时校验 Chord 能力授权 `Work on This device` 与 `scope: "main"` 限流，源码直白注明“有该角色就有那台机器的 shell”。
 
 ---
 
-## 深水区：Pi 两代实现、三方对照、社区实践与落地配方
+## 深水区：Pi 两代实现、闭环图解、AX 机制、社区实践与 DIY 配方
 
 ### 一、Pi CLI 的自扩展底座：不靠切模式，靠“默认就能自查 + 零仪式落盘”
 
@@ -40,50 +40,63 @@ Pi 官方把自扩展当成产品的一等用法：根 [`README.md`](../../READM
 
 ---
 
-### 二、`apps/p4` 的演进：当宿主变复杂，Pi 自己也长出了类 Creator 闭环
+### 二、Pi Roam（`apps/roam`）：已长出完整的 L1–L4 类 Creator 闭环
 
-Pi 仓库里的下一代应用 `apps/p4`（server + per-session worker + React/Elanor web page，跑在 Chord 与 Durable 上）打破了“单 `.ts` 文件就能写完插件”的前提。此时单靠 CLI 式的静态 `<docs>` 指针已经撑不住，于是 `apps/p4` 演化出两套和 DSH Creator 高度对应的基础设施：
+Pi 仓库里的主力多端产品 Pi Roam（`apps/roam`，`@earendil-works/pi-roam`：server + per-session worker + React/Elanor web page，跑在 Chord 与 Durable 上）彻底打破了“单 `.ts` 文件就能写完插件”的前提。此时单靠 CLI 式静态 `<docs>` 指针已经不够，因此 Pi Roam 正面补齐了四层自开发底座：
 
-1. **任务级强约束知识地图（对应 DSH `dsh-doc` + 渐进披露预算）**
-   - [`apps/p4/docs/README.md`](../../apps/p4/docs/README.md) 直接把文档地图写成“按任务行进的阅读契约”：每种开发任务（写一个 Kind、改表迁移、加 Agent 工具、做页面视图、写 App 等）都精确列出必读文档、**Token 预算**（`bytes / 3.5`）、对应 [`apps/p4/docs/recipes.md`](../../apps/p4/docs/recipes.md) 里可直接拷贝的验证配方标题、参考源码文件路径与显式 **Skip 列表**，并明令禁止通读大部头规范（`target-api.md`、`things-decisions.md`、Chord 设计文档、Durable 规范）（[E222](../_evidence/render.md#e222)）。
+![Pi Roam Agent 自开发闭环图](figures/pi-roam-agent-dev-loop.svg)
 
-2. **「Developing p4 in p4」：内置控制插件的活体热应用与断点续跑重启**
-   - [`apps/p4/docs/developing.md`](../../apps/p4/docs/developing.md) 给出的核心工作流是：起一个从本地 checkout 运行的 dev Pi，在其内部的会话里直接修改同一份 checkout，再由 Agent 调用内置控制插件 [`apps/p4/plugins/control/worker.ts`](../../apps/p4/plugins/control/worker.ts) 挂载在 code mode 下的两个工具（均需 `Work on This device` 授权）（[E222](../_evidence/render.md#e222)、[E223](../_evidence/render.md#e223)）：
-     - **`pi__control__plugins__apply`**：统一走底座的 apply 路径，构建并向 server、所有运行中 worker（含当前会话自身）及已打开页面热重载变更插件；返回结构化 `ApplyToolAnswer`（`{ kind: "applied", plugins, record }` 或控制插件自身重载时的 `{ kind: "replaced" }`），构建失败时把旧代码留在原位不伤其余部分，并逐行回报 `file:line:column: text` 错误；若改到了底座文件，明确返回 `restartNeeded` 清单。
-     - **`pi__control__plugins__restart`**：仅对主代理开放（`scope: "main"`，禁止子代理重启服务器），带 `replay: "safe"` 幂等标记——请求重启前先通过 `api.memo()` 记住当前服务器启动时间；supervisor 重启服务器并重建 worker 后，Durable 自动重放该调用，发现服务器启动时间已更新即直接返回 `{ restarted: true }`，**当前会话不中断、原地续跑**。
-   - **防自杀分工（Inside vs Beside）**：改插件和页面时坐 **Inside**（dev Pi 内部会话，反馈最快）；改底座 `src/` 时明确要求坐 **Beside**（用另一套稳定 Pi 实例驱动 `apply --pi dev` / `restart --pi dev`），避免改崩底座把负责修复的会话一起带走。
+1. **L1 · 缓存稳定的 `identity` 提示段（对应 DSH `harness-dev-context`）**
+   - [`apps/roam/plugins/docs/identity-section.ts`](../../apps/roam/plugins/docs/identity-section.ts) 在每次请求注入极短的 `identity` 段，说明 Agent 身份、所在宿主与 `pi:pi-roam` 入口；只有当会话持有 `Work on This device` 且 `pi__docs__tools__read` 可调时，才追加本机源码与类型声明路径（`plugins/`、`src/api/`、`src/web/`、Chord/Durable/pi-ai `.d.ts` 与 `chordDocs`）（[E224](../_evidence/render.md#e224)）。
+   - 文本只随权限变化，冷 worker 尚未发布 holding 时保留上次文本，避免抖动破坏 provider prompt cache。
+
+2. **L2 · 实时读盘 `pi.docs` + `pi:writing-plugins` + 活体参考仓（对应 DSH `dsh-doc`）**
+   - [`apps/roam/plugins/docs/README.md`](../../apps/roam/plugins/docs/README.md) 注册 `pi__docs__tools__list({ prefix? })` 与 `pi__docs__tools__read({ doc, section?, part?, outline?, page? })`：**每次调用直接读盘、零缓存、新增/修改文档免 apply 立即可见**，单篇上限 1 MiB；大部头文档（`pi:target-api`、`pi:things`、`pi:sessions`）强制按节读取，防止一次性撑爆上下文（[E225](../_evidence/render.md#e225)）。
+   - [`apps/roam/docs/README.md`](../../apps/roam/docs/README.md) 维持按任务路由的阅读表（含 Token 预算 `bytes / 3.5`、`recipes.md` 拷贝配方与 Skip 列表）（[E222](../_evidence/render.md#e222)）。
+   - 新增 [`apps/roam/docs/writing-plugins.md`](../../apps/roam/docs/writing-plugins.md) 串起独立插件仓的完整旅程，配套每次 Pi Roam 变更都会回归测试的 `apps/roam/examples/hello/` 参考仓与离线静态校验命令 `pi-roam plugin check`（[E228](../_evidence/render.md#e228)）。
+
+3. **L3 · 构建期 `HostExports` 校验 + 浏览器 `pageErrors` 回流**
+   - Chord 新增 **`HostExports`**（[`packages/chord/src/node/plugins/host-exports.ts`](../../packages/chord/src/node/plugins/host-exports.ts)）：插件构建期静态校验 ES 模块对宿主包的命名导入，缺导出直接以 `file:line:column` 失败，不再等到运行时报错（[E227](../_evidence/render.md#e227)）。
+   - [`apps/roam/plugins/control/agent-plugins.ts`](../../apps/roam/plugins/control/agent-plugins.ts) 让 `apply()` 的回执直接附带受影响插件的 `pageErrors` 计数，并提供 **`pi__control__plugins__errors({ plugin? })`** 让 Agent 主动读回浏览器最新报错，形成“改代码 → 热重载 → 读前端报错 → 再修”的闭环（[E227](../_evidence/render.md#e227)）。
+
+4. **L4 · 「Developing Pi Roam in Pi Roam」与 13 个控制工具**
+   - [`apps/roam/plugins/control/tool-names.ts`](../../apps/roam/plugins/control/tool-names.ts) 与 [`apps/roam/plugins/control/worker.ts`](../../apps/roam/plugins/control/worker.ts) 在 code mode 命名空间 `pi__control__plugins` 下暴露 **13 个工具**（[E223](../_evidence/render.md#e223)、[E226](../_evidence/render.md#e226)）：
+     - 开发闭环核心：`new`（调用 `makeAndInstall()` 脚手架生成独立插件仓库并挂为 folder source）、`apply`（三端热重载，失败留旧码并返回 `restartNeeded` 与 `pageErrors`；自身被重载则返回 `{ kind: "replaced" }`）、`errors`（读取浏览器端最新报错）、`restart`（`scope: "main"` + `replay: "safe"`，借助 `api.memo()` 记录重启前启动时间戳，supervisor 重启后 Durable 自动重放、会话不中断原地续跑）；
+     - 生命周期与配置：`list`、`switch`、`config`、`sources`、`install`、`remove`、`update`、`retry`、`check_updates`。其中 Chord `fetchPlugin` 支持 `maxUnpackedBytes` 在解压前拦截超大 npm 包（防 zip-bomb）（[E228](../_evidence/render.md#e228)）。
+   - **防自杀分工（Inside vs Beside）**：改插件和页面时坐 **Inside**（dev Pi 内部会话）；改底座 `src/` 时明确要求坐 **Beside**（用另一套稳定 Pi 实例驱动），避免改崩底座把负责修复的会话一起带走（[E222](../_evidence/render.md#e222)）。
 
 ---
 
-### 三、DSH Creator vs Pi CLI vs Pi `apps/p4` 逐层对照
+### 三、DSH Creator vs Pi CLI vs Pi Roam（`apps/roam`）逐层对照
 
-| 维度 | DSH Creator（`cordis` 预设） | Pi CLI（`packages/coding-agent`） | Pi `apps/p4`（Developing in p4） |
+| 维度 | DSH Creator（`cordis` 预设） | Pi CLI（`packages/coding-agent`） | Pi Roam（`apps/roam`） |
 |---|---|---|---|
-| **触发方式与去噪** | 独立模式（相对 Standard 仅 5 处 YAML 差分：`+53B` 人设、`excludedSkills` 去消费卡片、去 `tool-document`、开 `tool-plugin-market` + 前端 4 处直达入口） | 无独立模式；默认即极简 4 工具裸核，无消费级技能噪音，直接对话造扩展 | 项目 Instructions 注入自开发循环说明 + 区分 `Inside` / `Beside` 两种坐姿 |
-| **静态知识底座** | 随包按需技能 `dsh-doc`（约 4.9KB 入口 + 17 篇 `references` + 2 套脚手架模板，专门处理桌面端 `app.asar` 读文件陷阱） | `<docs>` 主题地图 + 随包 43 篇 `docs/` + 78 个可运行 `examples/extensions/`（`config.ts` 适配源码/npm/独立二进制） | `apps/p4/docs/README.md` 任务路由表 + Token 预算 + `recipes.md` 拷贝配方 + 显式 Skip 清单 |
-| **活体契约探查** | **强**：`cordis_inspect`（Host/Client 共 10 Provider + 1.64 MB 编译期 AST 目录，受 CI freshness 门禁保护，零漂移） | **无**：全靠 `read` 静态 `docs/` 与 `examples/`（无运行时 API/Slot 探查工具，无文档新鲜度门禁） | **中**：通过 `apply` 结构化回执暴露构建/重载/需重启文件；无全量只读 AST 目录工具 |
-| **构建与热生效闭环** | `plugin_manager` 事务写入 profile 补丁（乐观锁 + 文件锁）+ 权威 `application` 回执（`applied` / `restart-required` / `overridden` / `failed`） | 单 `.ts` 免编译（`jiti` + 虚拟模块别名）+ 落盘目录 + `/reload`（可挂 `reload-runtime.ts` 让 Agent 自触发） | `pi__control__plugins__apply` 三端热重载（失败保留旧版）+ `restart` Durable 断点续跑 |
-| **权限与安全闸门** | `plugin_manager` 8 种操作每次强制单次 `danger-full-access` 提权审批；后台自动造包另经 `validateGeneratedBundle()` 独立校验 | **无工具级审批**；明确安全边界在 OS/容器/微虚拟机隔离 + 项目首次加载的 `/trust` 门控（[E221](../_evidence/render.md#e221)） | Chord 能力授权 `Work on This device` + `scope: "main"` 禁子代理重启 + supervisor 守护 |
-| **核心取舍一句话** | 宿主重投入四层底座，换取复杂多端生态下的**高命中率与受控落盘** | 把插件本身压到最轻，换取**零脚手架门槛与极低常驻上下文税** | 多端复杂度上升后，在保留极简核心纪律的同时补齐**任务地图 + 原子回执** |
+| **L1 触发与缓存** | 独立 preset（相对 Standard 5 处 YAML 差分：`excludedSkills` 去噪 + `harness-dev-context` 拆动态路径保 KV-Cache） | 无独立模式；默认即极简 4 工具裸核，`<docs>` 注入本机路径（兼顾源码/npm/独立二进制） | 缓存稳定的 `identity` 段：仅在持有 `Work on This device` 且 docs 可读时注入本机源码与 `.d.ts` 路径 |
+| **L2 知识与脚手架** | `dsh-doc`（17 篇 `references` + 2 套脚手架模板 + `app.asar` 读取避坑） | 随包 43 篇 `docs/` + 78 个可运行 `examples/extensions/` | `pi.docs`（`list`/`read` 实时读盘、零缓存、大文档强制分节读）+ `pi:writing-plugins` + `examples/hello` + `pi-roam plugin check` |
+| **L3 契约与自省** | **强**：`cordis_inspect`（10 Provider + 1.64 MB 编译期 AST 目录，受 CI freshness 门禁保护） | **弱**：无活体自省工具，靠 `read` 静态文档与 `.d.ts`；新增 `directCallError` 指引误直调 | **强（务实路线）**：`list`/`sources`/`config` 活体状态 + Chord `HostExports` 静态导出校验 + `errors` 读回浏览器 `pageErrors` |
+| **L4 落盘与安全** | `plugin_manager` 8 种操作每次强制单次 `danger-full-access` 提权审批 + 后台 `validateGeneratedBundle()` | 单 `.ts` 免编译（`jiti`）+ `/reload`（可选 `reload-runtime.ts`）；靠 `/trust` + OS/容器隔离（[E221](../_evidence/render.md#e221)） | **13 个控制工具**（`new`/`install`/`apply`/`switch`/`errors`/`restart` 等）+ `maxUnpackedBytes`；每次查 `Work on This device`，**无逐次弹窗** |
+| **核心取舍一句话** | 宿主重投入四层底座 + 离线 AST 目录 + 强审批，换高命中率与受控落盘 | 把插件压到最轻，换零脚手架门槛与极低常驻上下文税 | 补齐四层闭环，但用实时读盘 + 静态导出校验 + 报错回流代替离线 AST 目录，用能力授权代替逐次弹窗 |
 
 ---
 
-### 四、四处关键落差：哪些该向 DSH 学，哪些不必搬？
+### 四、番外：关于「AX（Agent Experience）」，Pi 里有哪些真东西？
 
-结合 [`06_pi_vs_dsh/answer.md`](../06_pi_vs_dsh/answer.md) 的判断，DSH Creator 的四层机制对 Pi 生态并不是全盘照抄的关系：
+先核对硬事实：全仓正文与三套语料里**搜不到 `AX` 或 `agent experience` 这个术语**。Pi 团队不爱造新词，但把 AX 背后的工程本质做进了很多具体细节里——**让 Agent 少猜、少撞墙、报错可读、省上下文、保缓存**：
 
-1. **最值得借给 Pi CLI 的：源锚定按需 Skill（对应 DSH L2 `dsh-doc`）+ 查证纪律**
-   - Pi CLI 的 `docs/extensions.md` 单篇超过 3,400 行（约 160KB），模型直接整篇读既吃上下文又容易抓不住“现代写法 vs 遗留兼容写法”（例如 `typebox` 导入、`systemPromptOptions.sections` 增量注入、`session_start` + `session_tree` 同扫 `getBranch()`、`agent_settled` 替代 `agent_end`）。把这套“避坑与决策路由”收成一份 4KB 左右的按需 Skill，回报最高。
-2. **中长期值得补的：轻量只读自省与契约防漂移（对应 DSH L3 `cordis_inspect` 的精简版）**
-   - Pi CLI 只有一个集中式的 `ExtensionAPI` 接口，体量远小于 DSH 的 139 个 Host Service + 152 个 UI Slot，不需要 1.64 MB 的重型目录；但在扩展仓或重度个人配置里，做一个小型只读工具或脚本导出当前已加载扩展、已注册工具/命令/快捷键与 `ExtensionAPI` 真实 `.d.ts` 摘要，能显著降低模型凭旧版本记忆编造 API 的概率。
-3. **不该盲搬进 Pi CLI 核心的：独立 Creator 模式与工具级单次提权弹窗**
-   - Pi CLI 本身没有消费级推荐卡片噪音，另切模式只是增加状态切换心智；而工具级审批弹窗与 Pi “YOLO + 容器/微虚拟机隔离”的安全观正交（[`packages/coding-agent/docs/security.md`](../../packages/coding-agent/docs/security.md) 明确指出盯着 transcript 或人工确认不能构成安全边界）。
+| AX 原则 | Pi 仓库里的真实机制 |
+|---|---|
+| **显式否定提示（防幻觉）** | `CODEMODE_DESCRIPTION` 明示沙箱无 Node/浏览器 API（无 `process`、`require`、`fs`、`fetch`、timers），防止模型反复写错脚本（[E229](../_evidence/render.md#e229)） |
+| **可执行的错误指引（防盲重试）** | `AgentLoopConfig.missingToolError`、`ToolDefinition.directCallError` 与 Durable 的 `scriptOnlyHint()`：当模型直接调了仅限 code mode 的工具时，不再只回 `Tool not found`，而是提示改写为 `await tools.X(args)`（[E229](../_evidence/render.md#e229)） |
+| **上下文预算硬护栏** | `DOCS_INSTRUCTIONS` 明文标注 *"Under code mode's 400 characters, past which it drops them"*（[E225](../_evidence/render.md#e225)）；`apps/roam/docs/README.md` 用 Token 预算和 Skip 清单挡住无关长文档；`pi:target-api` 等强制分节读 |
+| **消除诱导模型犯错的输入噪音** | `@` 文件补全改为插入纯路径（不带 `@`），因为模型会把 `@` 原样抄进工具路径；`read` 在图片结果里带回文件名，让多图读取后模型分得清哪张图来自哪个文件 |
+| **缓存稳定性优先** | `identity` 提示段仅在权限集合变化时改字，避免每次请求打碎 KV-Cache（[E224](../_evidence/render.md#e224)）；`pi__docs__tools` 每次直读磁盘但不塞常驻系统提示 |
+| **用对照评测验证文档增益** | `packages/evals` 用 `without_docs` vs `with_docs` Docker 对照组实测文档对真实 Agent 完成率的增益，而不是凭感觉写散文 |
 
 ---
 
-### 五、社区里的近似 Practice（如何把“让 Pi 造插件”做准）
+### 五、社区里的近似 Practice（如何把“让 Pi CLI 造插件”做准）
 
-Pi 社区没有等官方出 Creator 模式，而是演化出了三条相互补位的实战路线（部分一手来源见 [`07_pi_usage_scenarios/06_field_usage.md`](../07_pi_usage_scenarios/06_field_usage.md)）：
+Pi CLI 社区没有等官方出 Creator 模式，而是演化出了三条相互补位的实战路线（部分一手来源见 [`07_pi_usage_scenarios/06_field_usage.md`](../07_pi_usage_scenarios/06_field_usage.md)）：
 
 1. **“自扩展优先于装包”的第一原则（Armin Ronacher / `mitsuhiko`）**
    - 遇到缺失工作流时，不先去装重型社区包，而是直接让 Pi 针对当前项目现写一个轻量单文件扩展或用完即弃的 skill（典型案例如 `/answer`、`/todos`、利用会话树分叉做独立上下文评审的 `/review`、`/control`、自造 CDP 浏览器 skill），把常驻工具预算压到极低。
@@ -98,14 +111,14 @@ Pi 社区没有等官方出 Creator 模式，而是演化出了三条相互补�
 
 ### 六、给 Pi CLI 补齐「类 Creator 体验」的最简 DIY 三件套
 
-如果你想在日常 Pi CLI 里获得接近 DSH Creator 的高命中率与半自动闭环，不需要改 Pi 源码，组合下面三件即可：
+如果你想在日常 Pi CLI 里获得接近 DSH Creator 与 Pi Roam 的高命中率与半自动闭环，不需要改 Pi 源码，组合下面三件即可：
 
-1. **知识层（补 DSH L2）**：在 `~/.pi/agent/skills/` 放一份短小（< 5KB）的 `pi-extension-creator/SKILL.md`，只写四件事：
+1. **知识层（补 L2）**：在 `~/.pi/agent/skills/` 放一份短小（< 5KB）的 `pi-extension-creator/SKILL.md`，只写四件事：
    - 查证顺序：先按诉求性质对照 [`10_getting_started_first_extension/answer.md`](../10_getting_started_first_extension/answer.md) 选型 → 用 `read` 查本机 `<docs>` 指向的 `examples/extensions/` 对应活例 → 再查 `docs/extensions.md` 对应小节；
    - 硬红线：用 `typebox` 导入 `Type`；动态 prompt 走 `event.systemPromptOptions.sections` 不整段覆写；跨分支状态在 `session_start` 与 `session_tree` 同扫 `getBranch()`；长资源放 `session_start`/`session_shutdown`；TUI 下禁 `console.log`；
    - 落盘位置：草稿先测 `pi --no-extensions -e ./my-ext.ts`，定型再进 `.pi/extensions/` 或 `~/.pi/agent/extensions/`；
    - 验收定义：必须跑通 `tsc` / `--mode json -p` 或 faux harness 单测，不得只吐代码。
-2. **闭环层（补 DSH L4 热重载）**：在需要频繁自迭代的开发环境里按需挂载官方示例 [`packages/coding-agent/examples/extensions/reload-runtime.ts`](../../packages/coding-agent/examples/extensions/reload-runtime.ts)（`pi -e ...`），让 Agent 改完扩展能通过 `reload_runtime` 工具安全触发空闲态重载。
+2. **闭环层（补 L4 热重载）**：在需要频繁自迭代的开发环境里按需挂载官方示例 [`packages/coding-agent/examples/extensions/reload-runtime.ts`](../../packages/coding-agent/examples/extensions/reload-runtime.ts)（`pi -e ...`），让 Agent 改完扩展能通过 `reload_runtime` 工具安全触发空闲态重载。
 3. **隔离层（补安全边界）**：涉及让 Agent 大幅自写扩展或自动执行命令时，按 [`packages/coding-agent/docs/containerization.md`](../../packages/coding-agent/docs/containerization.md) 放进容器、VM 或 Gondolin 微虚拟机里跑，不把“盯着 Agent 改代码”误当安全边界。
 
 ---

@@ -107,5 +107,5 @@
 
   <rect x="578" y="492" width="508" height="68" rx="10" fill="#f1f5f9" stroke="#475569" stroke-width="1.5"/>
   <text x="598" y="519" font-size="12.5" font-weight="700" fill="#1e293b">8 目标预编译 + 原生壳 SHA-256 锁定</text>
-  <text x="598" y="542" font-size="11.5" fill="#475569">Linux musl / Android / macOS / Win MSVC · p4-mac 逐一锁哈希</text>
+  <text x="598" y="542" font-size="11.5" fill="#475569">Linux musl / Android / macOS / Win MSVC · 从发布提交构建</text>
 </svg>

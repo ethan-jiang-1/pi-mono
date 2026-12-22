@@ -1,6 +1,6 @@
 # Agent 入口规则：AGENTS.md 与 CONTRIBUTING.md
 
-pi-mono 对没来过的 coding agent 的全部入口合同由两个文件承担：根目录 `AGENTS.md`（开发规则，人与 agent 共用）与 `CONTRIBUTING.md`（贡献哲学与门槛）。本页逐条检视现行内容；证据坐标见 `../_evidence/render.md`。**以下除标注外均为主仓要求**——它们只在 pi-mono 内有效；独立扩展仓需要自定等价物，本页在每组末尾给出建议（扩展仓建议，本语料归纳）。
+pi-mono 对没来过的 coding agent 的全部入口合同由两个文件承担：根目录 `AGENTS.md`（170 行、2,935 词、15 节，开发规则，人与 agent 共用）与 `CONTRIBUTING.md`（贡献哲学与门槛）。本页逐条检视现行内容；证据坐标见 `../_evidence/render.md`。**以下除标注外均为主仓要求**——它们只在 pi-mono 内有效；独立扩展仓需要自定等价物，本页在每组末尾给出建议（扩展仓建议，本语料归纳）。
 
 ## 规则的入口约定
 
@@ -12,7 +12,7 @@ pi-mono 对没来过的 coding agent 的全部入口合同由两个文件承担�
 
 主仓对 agent 能跑什么命令划了硬边界：
 
-> After code changes (not docs): `npm run check` (full output, no tail). Fix all errors, warnings, and infos before committing. Does not run tests.
+> After code changes (not docs), and before every commit: `npm run check` at the repository root (full output, no tail). It covers `packages/*` and `apps/roam` (not `apps/p2`), its checks side by side: Biome over the files changed against `origin/main` (`npm run check:all` lints every file, as CI does), TypeScript incremental (its build info in `node_modules/.cache/check`), the repository's own checks.
 >
 > — AGENTS.md（[E003](../_evidence/render.md#e003)）
 >
@@ -28,7 +28,7 @@ pi-mono 对没来过的 coding agent 的全部入口合同由两个文件承担�
 >
 > — AGENTS.md（v1.9.1 新增；源码 checkout 没有 pi-env daemon，p2 与文件补全测试前要先用 Cargo 构建）
 
-要点：`check` 是 lint/格式/类型检查且**不跑测试**；全量 vitest 套件含 e2e（存在 endpoint/auth 环境变量时激活），非 e2e 测试用根目录 `./test.sh`（明确只跑 `packages/*`），或从包根跑单个测试文件（[E005](../_evidence/render.md#e005)）。测试本身的边界：
+要点：`check` 是 14 步并行 lint/格式/类型与约束检查（覆盖 `packages/*` 与 `apps/roam`，本地 Biome 仅查相对 `origin/main` 的改动文件；`npm run check:all` 查全量）且**不跑测试**；全量 vitest 套件含 e2e（存在 endpoint/auth 环境变量时激活），非 e2e 测试用根目录 `./test.sh`（显式要求 `PATH` 上有 `rg` 和 `fd`，仅跑 `packages/*`），或从包根跑单个测试文件（[E005](../_evidence/render.md#e005)）。`Commands` 一节还新增了四条实操约束：共享 worker（`isolate: false`）测试不得污染模块状态、需隔离的测试标 `// vitest: isolated (<why>)`；禁止用 `sleep N` 轮询等待后台进程；Pi Roam 测试必须走 `cd apps/roam && npm test -- <files>`（禁止直跑 `node --test` 或自设 `TMPDIR`）；Git hooks 由 `scripts/git-hooks.mjs`（在 `prepare` / `build` 中）自动把主 checkout 的 `core.hooksPath` 设为 `.husky`。测试本身的边界：
 
 > For `packages/coding-agent/test/suite/`, use `test/suite/harness.ts` + the faux provider. No real provider APIs, keys, or paid tokens.
 >
@@ -116,6 +116,6 @@ The One Rule 把理解义务放在提交者身上：
 - **Code Quality**：不加运行时检查已有类型保证的值；联合类型用 `kind` 标签而不是 `in`；不用序列化比较值；单处使用的一行辅助函数内联；不写内联 import；只用可擦除的 TypeScript 语法；先看同类实现再提修法；删除看似有意的代码前先问；不保留向后兼容，除非用户要求。
 - **Chord v2 Code Style**：一文件一个概念、导出函数写一行文档注释、缓存只用 `WeakMap` 并配 GC 测试、每个切片加可运行示例、延后的工作登记到 `slices.md` 的 Carry-over 一节。
 - **Reviews**：多个评审者汇报时，等全部到齐再给一份汇总。
-- **分区规则**：写 p2 插件、做 p2 界面（路由到 `p2-ui` skill）、做 p4，都要求先通读指定文档再动手；p4 一节现在要求「按 `apps/p4/docs/README.md` 给出的 reading path 读」，原来的「Working on p3」一节已随 p3 删除。
+- **分区规则**：写 p2 插件、做 p2 界面（路由到 `p2-ui` skill）、做 Pi Roam（标题已由 `Working on p4` 改为 `Working on Pi Roam`），都要求先通读指定文档再动手；Pi Roam 一节要求「按 `apps/roam/docs/README.md` 给出的 reading path 读」，原来的「Working on p3」一节已随 p3 删除。
 
 这些规则大多没有对应的脚本：`biome.json` 里 `noExplicitAny` 是关闭的，而规则文本写「No `any`」。它们靠评审执行。这种取舍的含义、证据与限度，见 [规则的读者变了](../01-agent-era-engineering/01-who-the-rules-are-for.md) 与 [质量靠能失败的东西](../01-agent-era-engineering/02-quality-by-things-that-can-fail.md)。

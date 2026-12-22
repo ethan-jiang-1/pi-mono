@@ -23,7 +23,7 @@ Pi-mono 给出的工业级解法是：**全真宿主骨架 + 确定性虚拟模�
 ## 二、解密 packages/ai/src/providers/faux.ts：736 行的虚拟模型引擎
 
 `packages/ai/src/providers/faux.ts` 不是静态桩，而是一个在数据结构、流式事件协议与使用量估算上完整遵循 `Provider` 接口的微内核。它同时提供两种接入形态：
-- **`fauxProvider(options)`**：返回显式 `FauxProviderHandle`（含 `provider`、`getModel()`、`setResponses()`、`appendResponses()`、`state`），用于基于显式 `Models` 集合的测试（如 `packages/durable` 与 `apps/p4`）；
+- **`fauxProvider(options)`**：返回显式 `FauxProviderHandle`（含 `provider`、`getModel()`、`setResponses()`、`appendResponses()`、`state`），用于基于显式 `Models` 集合的测试（如 `packages/durable` 与 `apps/roam`）；
 - **`registerFauxProvider(options)`**（通过 `@earendil-works/pi-ai/compat` 导出）：基于同一个 `createFauxCore` 内核，向兼容层全局注册表注册并返回带 `unregister()` 的句柄，用于 `packages/coding-agent/test/suite/harness.ts`。
 
 ### 1. 结构化构建块辅助函数（Atomic Builders）
@@ -183,4 +183,4 @@ test("harness runs multi-turn tool calling deterministically", async () => {
 2. **毫秒级确定性执行**：
    包含多轮工具调用、扩展拦截门与会话分支持久化的完整用例在 Harness 下十几毫秒即可跑完，且流式 partial 参数、AbortSignal 中止、deferred 轮询等边缘路径全部可确定性复现。
 3. **跨层复用**：
-   同一套 `fauxProvider()` 内核同时驱动 `packages/coding-agent`、`packages/durable`（配合 Durable Harness 的持久化与恢复状态机，详见 [07 · durable tasks](../orchestration/07-durable-tasks.md) 与 [05-durable-state-and-recovery.md](05-durable-state-and-recovery.md)）以及 `apps/p4` 的 `/v1/testing`（`testHarness` + `testModelProvider`）。
+   同一套 `fauxProvider()` 内核同时驱动 `packages/coding-agent`、`packages/durable`（配合 Durable Harness 的持久化与恢复状态机，详见 [07 · durable tasks](../orchestration/07-durable-tasks.md) 与 [05-durable-state-and-recovery.md](05-durable-state-and-recovery.md)）以及 `apps/roam` 的 `/v1/testing`（`testHarness` + `testModelProvider`）。

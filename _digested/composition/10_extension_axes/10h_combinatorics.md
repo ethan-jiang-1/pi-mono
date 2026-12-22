@@ -3,7 +3,7 @@
 单独看每一条轴都像零散 API，容易误以为要实现一个完整工作流（如 plan mode）就必须改核心。四个仓库真实案例展示的是同一套判断：**单进程内用最少几条正交轴拼出能力；只有跨进程边界出现时，才切到 Chord v2 按 host 拆 facet**。
 
 - **轴数越少越稳**：`import-repro.ts` 只用 3 轴，`prompt-url-widget.ts` 只用 2 轴补充现成 prompt template，`plan-mode` 则用 6 轴通用 API 完整替代内置计划模式。
-- **轴 8 不是把前七轴推翻**：`apps/p4/plugins/notes/` 只是把同一 feature 拆成 `contract.ts`/`server.ts`/`worker.ts`/`web.tsx`，各 host 内依然按各自职责接线。
+- **轴 8 不是把前七轴推翻**：`apps/roam/plugins/markdown-documents/`（原 `notes`）只是把同一 feature 拆成 `contract.ts`/`server.ts`/`worker.ts`/`web.tsx`，各 host 内依然按各自职责接线。
 - **组合自检三问**：每条轴有独立理由吗？互相会覆盖（如反复 `setActiveTools`）吗？删掉某条轴体验真会退化吗？
 
 ## 用户问题
@@ -66,9 +66,9 @@
 
 审查工作流本身已经由 `.pi/prompts/pr.md`、`.pi/prompts/is.md`、`.pi/prompts/sa.md` 覆盖。扩展只负责在提示提交前补上“异步查元数据并贴卡片”的运行时增强，与 prompt template 互补而不重复造命令。
 
-## 案例 4：轴 8 的跨宿主拆分——`apps/p4/plugins/notes/`
+## 案例 4：轴 8 的跨宿主拆分——`apps/roam/plugins/markdown-documents/`
 
-**位置**：`apps/p4/plugins/notes/`（`contract.ts`、`store.ts`、`server.ts`、`worker.ts`、`web.tsx`）
+**位置**：`apps/roam/plugins/markdown-documents/`（原 `notes`）
 
 前三个案例把多条轴合在**一个文件、一个进程**里；Chord v2 的 folder plugin 则把同一 feature 按 **host 进程边界**拆成多个 facet：
 
@@ -95,7 +95,7 @@
 - `.pi/extensions/import-repro.ts`（三轴组合实例）
 - `.pi/extensions/prompt-url-widget.ts`（两轴增强 prompt template 实例）
 - `packages/coding-agent/examples/extensions/plan-mode/index.ts`（六轴完整工作流实例）
-- `apps/p4/plugins/notes/`（Chord v2 三宿主插件实例）
+- `apps/roam/plugins/markdown-documents/`（Chord v2 三宿主插件实例）
 - `harness/01-Architecture/1.2_single_injection.md`：统一注入点分析
 
 ## 最小例证

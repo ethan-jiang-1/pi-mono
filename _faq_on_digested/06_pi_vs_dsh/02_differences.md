@@ -42,7 +42,7 @@
 
 **v1.2.0 更新（sync-0009）：这条注记整体作废——"圈起来的实验品"被直接删除了。** `packages/protocol`、`packages/client`、`packages/server` 三包在 v1.2.0 已不存在（提交 `7472cda0d`，161 文件、+32/−21,561 行），连同 `coding-agent/src/experimental/` 的服务栈与 `chord` 对 coding-agent 的依赖。上面关于 `devDependencies` 降级、`./client` source-only 子路径、`!dist/client` 的 `files` 排除等细节**全部失去对象**。
 
-因此"接入形态"这条轴后续的准确表述是：**pi 的稳定面是进程内 SDK + JSONL RPC；`chord` 演进为 Chord v2（link protocol `v5`）独立组合运行时，由 `packages/durable`、`packages/env` 与应用层 `apps/p2`、`apps/p4` 消费；coding-agent 本身仍无官方跨进程/远程连接层**（完整演进见 [answer.md](answer.md)）。DSH 侧的 ACP/JSON-RPC/Web 仍是其独有维度——这一对比结论比原来**更强**，因为 pi 侧不再是"暂时圈起来"，而是"没有"。
+因此"接入形态"这条轴后续的准确表述是：**pi 的稳定面是进程内 SDK + JSONL RPC；`chord` 演进为 Chord v2（27 个代码子路径导出、store schema `v4`、link protocol `v5`）独立组合运行时，由 `packages/durable`、`packages/env` 与应用层 `apps/p2`、`apps/roam` 消费；coding-agent 本身仍无官方跨进程/远程连接层**（完整演进见 [answer.md](answer.md)）。DSH 侧的 ACP/JSON-RPC/Web 仍是其独有维度——这一对比结论比原来**更强**，因为 pi 侧不再是"暂时圈起来"，而是"没有"。
 
 ## 一张表收束
 

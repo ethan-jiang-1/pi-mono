@@ -1,6 +1,6 @@
 # harness/ — pi 作为 harness 平台的评价层
 
-> **当前对齐基线**：pi-mono **`v1.10.0`**（tag `23b38e60d`）。评价对象涵盖 12 个 workspace 包 + 5 个应用（`apps/{p2,p4,p2-mac,p4-mac,p4-windows}`）、**41 个 `ExtensionAPI.on()` 事件重载**、**8 个内置工具**（默认激活 4 个）+ **4 个内置扩展**、**9 步 `npm run check`**、**15 节 162 行 `AGENTS.md`**、8-job `ci.yml` 测试矩阵、MCP 客户端（含 `2026-07-28` 无状态修订版）与独立持久运行时 `@earendil-works/pi-durable`（`apps/p4`、`apps/p2`、`packages/env` 真实消费，`coding-agent` 零依赖）。历轮变更见页尾 [`## 版本史`](#版本史)。
+> **当前对齐基线**：pi-mono **`v1.11.0`**（tag `968e93846`）。评价对象涵盖 12 个 workspace 包 + 5 个应用（`apps/{p2,roam,p2-mac,roam-mac,roam-windows}`）、**41 个 `ExtensionAPI.on()` 事件重载**、**8 个内置工具**（默认激活 4 个）+ **4 个内置扩展**、**14 步并行 `npm run check`**（`scripts/check.mjs`）、**15 节 170 行 `AGENTS.md`**、8-job `ci.yml` 测试矩阵（另含 `pi-roam-checks` / `pi-roam-register-floor`）、MCP 客户端（含 `2026-07-28` 无状态修订版）与独立持久运行时 `@earendil-works/pi-durable`（`apps/roam`、`apps/p2`、`packages/env` 真实消费，`coding-agent` 零依赖）。历轮变更见页尾 [`## 版本史`](#版本史)。
 
 ## 这是什么
 
@@ -63,7 +63,7 @@
 ## 版本史
 
 - **v1.9.0–v1.10.0（sync-0018–0020）**：`apps/p3` 与 `AGENTS.md` 的 `Working on p3` 删除，`AGENTS.md` 收束为 15 节 162 行（新增 `npm --prefix packages/env run build:daemon`、重写 `Working on p4` 阅读路径）；`ci.yml` 测试矩阵扩为 `os × name` 8 档并新增 `scripts/test-suite.sh`；`scripts/check-entry-graphs.mjs` 覆盖 5 包 12 个声明入口（含 `./utils/validation: 42` 覆盖与 `./images/fit: 102`）；MCP 补充 `isMcpInputSchemaDeclarable`、Windows 进程树关停、`pendingNamespaces` 与 `THIRD_PARTY_NOTICES/`；`packages/durable` 已由 `apps/p4`、`apps/p2` 与 `packages/env` 真实消费（`src/harness/` 26 文件、`docs/spec.md` 7,397 行、5 存储后端含 `./storage/store`）；`05-Design-Causality/` 7 处锚点对齐现役文档标题，保留全部 `[E001]`–`[E012]` 证据引用。
-- **v1.7.0–v1.8.0（sync-0016–0017）**：`AGENTS.md` 新增第一条"性能成本"型 Code Quality 规则（禁序列化比较值），键位常量改名为 `TUI_KEYBINDINGS` / `APP_KEYBINDINGS`，新增 `Working on p4`；MCP 接入 `2026-07-28` 无状态修订版并新增 `./config-schema` 导出。
+- **v1.11.0（sync-0021）**：`apps/p4*` 更名发布为 `apps/roam*`（`@earendil-works/pi-roam@1.11.0`）；`AGENTS.md` 扩至 15 节 170 行（`Working on Pi Roam`）；`npm run check` 改为 **14 步并行 `scripts/check.mjs`**（纳入 `apps/roam`、`check-model-type-comparison.mjs` 替代 Grit 插件、`typescript 7.1.1-rc`），`durable` `./images/fit` 预算 102 → **103**；`scripts/git-hooks.mjs` 取代 `husky`；`agent-loop` 新增 `missingToolError`、`ToolDefinition.directCallError`；详见 [`_change_log/0021`](../_change_log/0021-v1.10.0-to-v1.11.0.md)。
 - **v1.5.1–v1.6.1（sync-0012–0015）**：`AGENTS.md` 补三条 Code Quality 规则（禁冗余运行时检查 / 修法先看 sibling / tagged union 禁 `in`）与 `Reviews` 节；`Chord v2 Code Style` 覆盖全包；`check` 链定型 9 步，增链外 `check:released-changelogs`。
 - **v1.0.0–v1.5.0（sync-0007–0011）**：v1.0.0 采纳 MCP 客户端（[2.2](02-Boundaries/2.2_no_interop_protocol.md) 重写）并将内层 harness 整体迁出 `pi-agent-core` 至 `packages/durable`（[2.3](02-Boundaries/2.3_agent_lane_contract_first.md) 改写）；`ExtensionAPI.on()` 增至 41 个重载；v1.2.0 删除 `coding-agent/src/experimental/` 服务栈与 `packages/{client,protocol,server}`；v1.5.0 校验底座切至 `@earendil-works/pi-schema`。
 - **v0.84.3–v0.86.1**：内置工具 7→8（增 `powershell`）；新增 `user_bash` fail-closed、`cache_warming_decision`、transcript-first `SystemMessage` sections；`05-Design-Causality/` 局部复核并建立 `[E001]`–`[E012]` 证据锚点。

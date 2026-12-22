@@ -1,26 +1,26 @@
 # apps/p2（原型）与 apps/p2-mac（Spike）
 
-在仓里看到 `apps/p2`（114.6k 行、48 插件）和 `apps/p2-mac`，很容易误以为它是和 `apps/p4` 并列维护的另一条产品线。实际上它的 README 顶部直接写着 **"p2 is a prototype. It will be gone soon."**——数据格式与 API 随时破坏性变更，真正的继任主力已经收敛到 `apps/p4` 家族，而中间代的 `apps/p3` 三件套已经删除或更名迁移。
+在仓里看到 `apps/p2`（1,153 文件、48 插件）和 `apps/p2-mac`，很容易误以为它是和 `apps/roam` 并列维护的另一条产品线。实际上它的 README 顶部直接写着 **"p2 is a prototype. It will be gone soon."**——数据格式与 API 随时破坏性变更，真正的继任主力已经收敛到 `apps/roam` 家族，而中间代的 `apps/p3` 三件套已经删除或更名迁移。
 
-![应用层演进：p2 原型 → p3 退役 → p4 旗舰家族](figures/p2-vs-p4-evolution.svg)
+![应用层演进：p2 原型 → p3 退役 → Pi Roam 旗舰家族](figures/p2-vs-p4-evolution.svg)
 
 先记住三条判断：
 
-- **禁止在 `apps/p2` 上建立新依赖**：研究新架构、插件范本与原生桌面壳直接读 [`./apps-p4.md`](./apps-p4.md)；`p2` 仍在仓内只是过渡期尚未彻底清退。
+- **禁止在 `apps/p2` 上建立新依赖**：研究新架构、插件范本与原生桌面壳直接读 [`./apps-roam.md`](./apps-roam.md)；`p2` 仍在仓内只是过渡期尚未彻底清退。
 - **`p2` 仍有三项值得参考的历史资产**：`--permission` 沙箱 TUI（强依赖 Node `>=26.5.1`）、独立 Python 语音代理模式，以及总结自审查经验的 `apps/p2/docs/plugin-practices.md`。
-- **`apps/p2` 与 `apps/p4` 都在根 check / test 之外**：修改相关包时，`.husky/pre-commit` 会自动触发 `npm --prefix apps/p2 run check`；`p2-mac-nightly.yml` 的签名环境当前也被 `apps/p4-mac` 临时复用。
+- **`apps/p2` 在根 check / test 之外（且 `.husky/pre-commit` 已移除 `apps/p2` 自动触发块）**：改动 `apps/p2` 时需手动执行 `cd apps/p2 && npm run check`；`p2-mac-nightly.yml` 仍保留作为独立 nightly 流水线。
 
 ---
 
 ## 深水区：`apps/p2` 原型结构、`apps/p2-mac` 与历史退役记录
 
-`apps/p2` 与 `apps/p2-mac` 是面向替换的实验原型线。`apps/p2/README.md` 顶部警告明确声明：**"p2 is a prototype. It will be gone soon."**——不受支持、数据格式与 API 随时破坏性变更、禁止在其上构建依赖。新架构目标与主力实现已完全转入 [`./apps-p4.md`](./apps-p4.md)，但在研究 Chord v2 多宿主 Web + 沙箱 TUI 插件组合、语音代理与早期工程实践时，`apps/p2` 仍具参考价值。
+`apps/p2` 与 `apps/p2-mac` 是面向替换的实验原型线。`apps/p2/README.md` 顶部警告明确声明：**"p2 is a prototype. It will be gone soon."**——不受支持、数据格式与 API 随时破坏性变更、禁止在其上构建依赖。新架构目标与主力实现已完全转入 [`./apps-roam.md`](./apps-roam.md)，但在研究 Chord v2 多宿主 Web + 沙箱 TUI 插件组合、语音代理与早期工程实践时，`apps/p2` 仍具参考价值。
 
 ## 1. `apps/p2`：自托管 Pi Durable UI 原型
 
 ### 定位与规模
 
-- **体量**：1,148 个跟踪文件，913 个 `.ts/.tsx`（非测试 TS/TSX 约 114.6k 行），**48** 个插件目录（`apps/p2/plugins/`；其 `apps/p2/plugins/package.json` 通过 `"chord": { "plugins": ["*", "!quiet-tools"] }` 声明为单一 Chord 仓库，其中 `quiet-tools` 仅含 terminal facet 由 p2 自行打包）。
+- **体量**：**1,153** 个跟踪文件，**918** 个 `.ts/.tsx`，**48** 个插件目录（`apps/p2/plugins/`；其 `apps/p2/plugins/package.json` 通过 `"chord": { "plugins": ["*", "!quiet-tools"] }` 声明为单一 Chord 仓库，其中 `quiet-tools` 仅含 terminal facet 由 p2 自行打包）。
 - **端口与目录**：默认监听 loopback `127.0.0.1:8788`（`PORT` 覆盖），数据目录默认 `~/.pi/p2`（`P2_DATA_DIR` 覆盖）；`P2_FAKE=1` 启用假模型但工具仍操作真实文件。
 - **权限与鉴权模型**：
   - Server 与 session worker 上 owner 拥有完整 Agent + Shell 权限（**无服务端文件系统隔离**）。
@@ -37,7 +37,7 @@
 
 ### 独立工程门禁与文档资产
 
-- **独立于根检查与根测试**：`apps/p2` 拥有自己的 `apps/p2/biome.json`、`apps/p2/tsconfig.json`（TypeScript 5.9、自定义 `@p2/app/v1*` 与全量 workspace 源码 paths 映射）及 `apps/p2/package.json` 脚本。根 `.husky/pre-commit` 钩子专门监听暂存区中的 `apps/p2/*`、`packages/*`、`package.json`、`tsconfig*.json` 变动，一旦命中自动追加执行 `npm --prefix apps/p2 run check`。测试入口为 `cd apps/p2 && npm test`（TUI 测试需 Node 26，浏览器测试需 `CHROMIUM_BIN`）。
+- **独立于根检查与根测试**：`apps/p2` 拥有自己的 `apps/p2/biome.json`、`apps/p2/tsconfig.json`（TypeScript 5.9、自定义 `@p2/app/v1*` 与全量 workspace 源码 paths 映射）及 `apps/p2/package.json` 脚本。根 `.husky/pre-commit` 钩子已移除原先的 `apps/p2` 自动触发块（仅运行 `check-lockfile-commit.mjs` 与 `npm run check`，后者覆盖 `packages/*` + `apps/roam`）；修改 `apps/p2` 需按 `AGENTS.md` 手动运行 `cd apps/p2 && npm run check` 与 `cd apps/p2 && npm test`（TUI 测试需 Node 26，浏览器测试需 `CHROMIUM_BIN`）。
 - **文档资产（`apps/p2/docs/`）**：共 **70** 个跟踪文件（含 **66** 篇 `.md` + 4 个 HTML/TS 辅助原型文件），其中两类具有持续架构参考价值：
   - `apps/p2/docs/plugin-practices.md`（根 `AGENTS.md` `Writing p2 plugin code` 节指定必读）：总结自 p2 审查的 Chord 插件铁律——事实归属单一权威（Server 管约束、Worker 管内容、Person 管个人视图）、Worker 上报仅限自有字段、单库单写者（离线变更走 Server 端 `PendingEdits` 由 Worker 跟随应用）、禁止在写路径里分支判断“Worker 是否在线”、移交 Chord 的值不可变。
   - `apps/p2/docs/p3-reviews/`（28 项文件/目录）、`apps/p2/docs/workflows.md`（`tools.agent` 编排模式：fan-out 对抗校验、draft+judge、修到检查通过）、`apps/p2/docs/p2-notes.md` 与 `.pi/skills/p2-ui.md`（根 `AGENTS.md` `Building p2's web UI` 节指定技能）。
@@ -50,7 +50,7 @@
 
 - **双组件形态**：菜单栏项发现、接管或拉起本地 p2 server（通过 `/health` 探测，dev 模式下经 `<data>/dev.sock` 重启），并在独立 `WKWebsiteDataStore` 窗口内自动读取 `owner-key` 完成 `/owner/local/challenge` -> `/owner/local/claim` 免粘贴登录。
 - **标题栏融合与多脑标签**：透明标题栏下嵌入 p2 的 52 px 顶栏（通过注入脚本探测可交互元素以实现空白区拖拽），登录 Radius 时以共享的 `<P2_DATA_DIR>/radius.json` 轮询 `/v1/pi/servers` 在原生标题栏渲染多 Pi 标签（Brain Tabs），并通过 `window.webkit.messageHandlers.piHost` 接管浅色/深色主题切换。
-- **活跃 Nightly CI**：`.github/workflows/p2-mac-nightly.yml` 每日定时（UTC 03:00）及支持 `workflow_dispatch`，挑选 `main` 上最新通过 `ci.yml` 的提交，打包内置 Node + `apps/p2` 源码树与依赖的签名公证 DMG（升级前自动保留最多 3 份数据目录快照），通过 GitHub OIDC 发布至 `pkg.earendil.com` 的 `pi-mac` `nightly` 频道供 Sparkle 自动更新；其 `p2-mac-release` 签名环境目前亦被 `apps/p4-mac` 临时复用。
+- **活跃 Nightly CI**：`.github/workflows/p2-mac-nightly.yml` 每日定时（UTC 03:00）及支持 `workflow_dispatch`，挑选 `main` 上最新通过 `ci.yml` 的提交，打包内置 Node + `apps/p2` 源码树与依赖的签名公证 DMG（升级前自动保留最多 3 份数据目录快照），通过 GitHub OIDC 发布至 `pkg.earendil.com` 的 `pi-mac` `nightly` 频道供 Sparkle 自动更新；正式 `apps/roam-mac` 发布已迁移到独立的 `pi-roam-mac-release.yml`。
 
 ## 锚点
 
@@ -69,5 +69,5 @@
   - `apps/p3` 本体在 `14a5a08fe`（*feat: remove apps/p3 (Pi Roam)*）整体删除（原端口 `8789`、568 个 `.ts` 文件、`@earendil-works/p3/v1*` 出口及根 `AGENTS.md` 中的 `Working on p3` 节一并消失）。
   - `apps/p3-mac` 在 `6fbf28e5a` 迁移并更名为 `apps/p4-mac`；`apps/p3-windows` 在 `d9e6d5421` 迁移并更名为 `apps/p4-windows`。
   - `.github/workflows/p2-cloud-bundle.yml` 在 `700b8a2f8`（*chore(p2): remove the p2 cloud bundle workflow*）删除，同阶段新增 `.github/workflows/p4-mac.yml`。
-- **v1.9.1 – v1.10.0**：`apps/p2` 适配 Chord v2 仓库式插件布局（`apps/p2/plugins/package.json` 的 `chord.plugins`），保持原型定位并由 `.husky/pre-commit` 与 `p2-mac-nightly.yml` 持续校验；新功能重心全面集中在 [`./apps-p4.md`](./apps-p4.md)。详见 [`../_change_log/0012-v1.5.0-to-v1.5.1.md`](../_change_log/0012-v1.5.0-to-v1.5.1.md) 至 [`0020`](../_change_log/0020-v1.9.1-to-v1.10.0.md)。
+- **v1.9.1 – v1.11.0**：`apps/p2` 保持过渡原型定位（1,153 文件 / 48 插件），`.husky/pre-commit` 在 v1.11.0 删除了 `apps/p2` 自动触发块（保留手动 `cd apps/p2 && npm run check` 与 `p2-mac-nightly.yml`）；主力产品全面演进并更名发布为 [`./apps-roam.md`](./apps-roam.md)。详见 [`../_change_log/0012-v1.5.0-to-v1.5.1.md`](../_change_log/0012-v1.5.0-to-v1.5.1.md) 至 [`0021`](../_change_log/0021-v1.10.0-to-v1.11.0.md)。
 <!-- /archive -->

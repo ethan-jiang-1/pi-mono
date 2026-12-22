@@ -13,7 +13,7 @@
 | issue/PR 默认自动关闭、`lgtmi`/`lgtm` 解锁、`.github/APPROVED_CONTRIBUTORS` | 这是维护者带宽下的流量策略；扩展仓的贡献者规模与风险面不同 | [01](01-contribution-gates.md) |
 | `@issuron analyze` 的 CI 诊断链（org 成员 + 仓库写权限双重授权、专用 auth.json、secret gist） | 依赖 pi-mono 自己的组织成员、environment secret 与专用登录 | [02](02-issue-diagnosis-and-session-import.md) |
 | `npm run check` 的具体条目（pinned-deps、entry-graphs 预算、browser-smoke、install-lock 等） | 每条都针对 pi-mono 的包结构、浏览器目标与发布形态 | [03](03-check-pipeline.md) |
-| 主 CI 的 `build-check`、`test`（8-job os × name 矩阵）与 `mcp-conformance` 三个 job、env 工作流的六平台 daemon 矩阵、Nix/audit/模型目录/macOS 桌面应用工作流 | 触发器与检查范围由主仓的事件与路径设计决定 | [04](04-ci-matrix.md) |
+| 主 CI 的 `build-check`、`pi-roam-checks`、`pi-roam-register-floor`、`test`（8-job os × name 矩阵）与 `mcp-conformance`，env 工作流的六平台 daemon 矩阵，Nix/audit/模型目录/桌面应用与 Pi Roam 发布工作流 | 触发器与检查范围由主仓的事件与路径设计决定 | [04](04-ci-matrix.md) |
 | `test/suite/` 的 CI-safe 规则、bash 隔离环境、evals 的 Docker 配对 | 规则本身写给主仓测试；扩展仓要用需自建同等约束 | [05](05-testing-layers.md) |
 | The One Rule 的具体措辞与「两次违规即封禁」 | 门槛值与处罚由各仓自己定 | [06](06-review-and-human-role.md) |
 | lockstep 版本、`release.mjs` 十步、六平台二进制、npm trusted publishing、R2 公告、`stable` 分支 | 依赖主仓的包清单、平台承诺、npm 组织、R2 凭据与 Nix flake | [07](07-release-and-recovery.md) |
@@ -52,7 +52,7 @@
 前七页中真正可迁移的是**判据与形状**，不是门槛值或完整工作流：
 
 - **每类事实有权威维护位置**（[00 页](00-index.md)）：每条规则只有一个权威位置，其它地方引用。扩展仓可从「兼容面写在哪」「版本从哪读」开始。
-- **每个行为变化配一条能在其回归时失败的最小检查**（[03 页](03-check-pipeline.md)）：不必复制九步 check，先做到「这条新行为若被改坏，有一条命令会红」。
+- **每个行为变化配一条能在其回归时失败的最小检查**（[03 页](03-check-pipeline.md)）：不必复制 14 步并行 check，先做到「这条新行为若被改坏，有一条命令会红」。
 - **按变更路径分流重检查**（[04 页](04-ci-matrix.md)）：普通提交跑快检查，涉及发布面/平台面的路径才触发重检查。
 - **分层测试按观察对象分工**（[05 页](05-testing-layers.md)）：用 `@earendil-works/pi-ai/compat` 的 faux provider 测扩展逻辑，把真实模型留给交互 smoke——这是本卷里最直接可移用的一层。
 - **审阅用缓冲、体积用预算**（[06 页](06-review-and-human-role.md)）：默认关闭低质量输入、允许无回复、把封禁/关闭条件写清楚而不是靠提醒。

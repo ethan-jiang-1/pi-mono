@@ -193,7 +193,7 @@ TPS 12.3 tok/s. out 1,234, in 5,678, cache r/w 2,100/900, total 7,778, 15.2s
 
 **作用**：当 prompt 以 GitHub PR/Issue/Advisory URL 开头时，在 TUI 顶部显示结构化信息卡。
 
-**接线**：实际生效的钩子是 `on("before_agent_start")` 与 `on("session_start")`（`SessionStartEvent` 已涵盖 `startup`、`reload`、`new`、`resume`、`fork`，因此在启动和切换会话时都会通过 `rebuildFromSession` 重建 widget）。源码里还保留了一处 `pi.on("session_switch", ...)` 注册，但在 `v1.10.0` 基线的 `ExtensionAPI` 中并无 `"session_switch"` 事件（当前仅提供 `session_before_switch` 与 `session_start`），属于历史遗留的死监听器。当 prompt 匹配已知模式（`You are given one or more GitHub PR URLs: ...`、issue 或 advisory 提示前缀）时：
+**接线**：实际生效的钩子是 `on("before_agent_start")` 与 `on("session_start")`（`SessionStartEvent` 已涵盖 `startup`、`reload`、`new`、`resume`、`fork`，因此在启动和切换会话时都会通过 `rebuildFromSession` 重建 widget）。源码里还保留了一处 `pi.on("session_switch", ...)` 注册，但在 `v1.11.0` 基线的 `ExtensionAPI` 中并无 `"session_switch"` 事件（当前仅提供 `session_before_switch` 与 `session_start`），属于历史遗留的死监听器。当 prompt 匹配已知模式（`You are given one or more GitHub PR URLs: ...`、issue 或 advisory 提示前缀）时：
 1. 立即显示原始 URL
 2. 异步抓取 GitHub metadata（title、author）
 3. 更新 widget 显示 title + author + URL
@@ -237,7 +237,7 @@ TPS 12.3 tok/s. out 1,234, in 5,678, cache r/w 2,100/900, total 7,778, 15.2s
 
 **用途**：准备、发布、验证和恢复 pi 全仓 lockstep release 的操作规程。
 
-**设计焦点**：串联 `/cl` changelog 审计 → `npm run release:local` 仓外 Node/Bun 双二进制冒烟（复用 `interactive-testing.md`）→ `release:patch`/`release:minor` 脚本（含 Nix 模型目录锁定与 npm 年龄门禁覆盖）→ CI OIDC 发布与 `pi.dev/api/latest-version` R2 标记验证 → `apps/p4-mac` pi-env daemon 版本更新与 Nix `stable` 分支发布恢复。
+**设计焦点**：串联 `/cl` changelog 审计 → `npm run release:local` 仓外 Node/Bun 双二进制冒烟（复用 `interactive-testing.md`）→ `release:patch`/`release:minor` 脚本（含 Nix 模型目录锁定与 npm 年龄门禁覆盖）→ CI OIDC 发布、`pi.dev/api/latest-version` R2 标记验证、`pi-roam-release`/`publish-pi-roam` 发布 → Mac 应用与 Pi Roam CLI 由 workflow（`env-daemons.yml` 带 `stamp`）直接从发布 commit 构建 `pi-env` daemon（不再从 npm 搬运 pin）与 Nix `stable` 分支发布恢复。
 
 ---
 

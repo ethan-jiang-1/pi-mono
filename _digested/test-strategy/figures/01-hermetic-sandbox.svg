@@ -140,7 +140,7 @@
       <text x="10" y="20" class="text-body" font-weight="600" fill="#92400e">诚实边界：非 OS 内核沙箱</text>
       <text x="10" y="39" class="text-small" fill="#78350f">仅隔离环境变量与临时配置目录，</text>
       <text x="10" y="56" class="text-small" fill="#78350f">无容器/seccomp/文件系统写权限限制</text>
-      <text x="10" y="75" class="text-small" fill="#92400e">apps/p2 与 apps/p4 走根外独立车道</text>
+      <text x="10" y="75" class="text-small" fill="#92400e">apps/p2 与 apps/roam 测试走独立车道</text>
     </g>
 
     <g transform="translate(14, 230)">
@@ -158,5 +158,5 @@
   </g>
 
   <!-- Footer -->
-  <text x="36" y="546" class="footer">来源（tag v1.10.0）：test.sh；scripts/test-suite.sh；pi-test.sh；AGENTS.md。</text>
+  <text x="36" y="546" class="footer">来源（tag v1.11.0）：test.sh；scripts/test-suite.sh；pi-test.sh；AGENTS.md。</text>
 </svg>

@@ -41,6 +41,6 @@
 
 ## 证据口径与看图入口
 
-- `01`–`08` 页的一手来源全部来自 [`earendil-works/pi` tag `v1.10.0`](https://github.com/earendil-works/pi/tree/v1.10.0)，包括 `AGENTS.md`、`CONTRIBUTING.md`、`scripts/`、`biome.json`、`apps/p4/docs/`、`packages/chord/docs/slices.md`。其中 `apps/p4/docs/process.md`、`testing.md`、`things-decisions.md`、`names.md` 与 `packages/chord/docs/slices.md` 是 pi-mono 团队用 agent 干活的真实流程，其它三卷较少引用，本卷作为主要证据。
+- `01`–`08` 页的一手来源全部来自 [`earendil-works/pi` tag `v1.11.0`](https://github.com/earendil-works/pi/tree/v1.11.0)，包括 `AGENTS.md`、`CONTRIBUTING.md`、`scripts/`、`biome.json`、`apps/roam/docs/`、`packages/chord/docs/slices.md`。其中 `apps/roam/docs/process.md`、`testing.md`、`things-decisions.md`、`names.md` 与 `packages/chord/docs/slices.md` 是 pi-mono 团队用 agent 干活的真实流程，其它三卷较少引用，本卷作为主要证据。
 - `09` 页（[外部对照](./09-community-and-industry-perspective.md)）显式隔离为外部视角层，综合公开社区讨论、KOL 实践、安全通告与学术实证研究，不写入 `_evidence/claims.json`，用于交叉校验本卷判断的优点与盲区。
 - 所有判断均属本语料综合，不是官方方法论；每页末尾写明限度。想跳过长文先看全貌，直接进入[卷一图示速读](./figures/README.md)。

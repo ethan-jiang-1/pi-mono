@@ -51,7 +51,7 @@
   <text x="134" y="367" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">支柱 4 · 可执行质量门禁</text>
   <text x="528" y="367" text-anchor="end" font-size="10.8" font-weight="600" fill="#5b21b6">structure_quality_evidence.md</text>
   <text x="58" y="397" font-size="14" font-weight="700" fill="#0f172a">窄入口、宿主隔离与依赖边界均由机器验证</text>
-  <text x="58" y="420" font-size="12" fill="#334155">· 9 步 npm run check + exact pin 依赖与 runtime-deps AST 检查</text>
+  <text x="58" y="420" font-size="12" fill="#334155">· 14 步并行 npm run check + exact pin 依赖与 TS 7.1 API 检查</text>
   <text x="58" y="440" font-size="12" fill="#334155">· entry-graph 成本合同（防 barrel 污染）+ browser smoke 实际打包</text>
   <text x="58" y="459" font-size="11.5" fill="#5b21b6">· 消费端 check-package-install 逐包 pack 隔离验证 + 独立 docs eval</text>
 

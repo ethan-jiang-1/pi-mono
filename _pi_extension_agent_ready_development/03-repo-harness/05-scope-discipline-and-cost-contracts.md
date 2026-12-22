@@ -49,7 +49,7 @@ pi-mono 用三层机制控制「仓库变大、变慢、变得没人能维护」
 | `packages/durable` → `./tools` | 27 | `packages/durable/src/images/`、`packages/schema/src/formats/` |
 | `packages/durable` → `./images/pi-images` | 6 | `packages/durable/src/images/index.ts`、`packages/durable/src/images/node.ts`（隔离 1.9 MB Photon wasm） |
 | `packages/durable` → `./images/pi-images/cloudflare` | 7 | `packages/durable/src/images/index.ts`、`packages/durable/src/images/node.ts`（Workers 入口隔离 Photon wasm） |
-| `packages/durable` → `./images/fit` | **102** | `packages/durable/src/images/index.ts`、`packages/durable/src/images/node.ts`、`packages/durable/src/images/pi-images/`（从 100 调至 **102**：工具任务解析 pending namespace 时新增触达 2 个文件——`packages/durable/src/harness/namespaces.ts` 与 `packages/codemode/src/names.ts`） |
+| `packages/durable` → `./images/fit` | **103** | `packages/durable/src/images/index.ts`、`packages/durable/src/images/node.ts`、`packages/durable/src/images/pi-images/`（预算随实现演进从 100 → 102 → **103**） |
 
 预算的边界同样是显式的（主仓实践）：
 

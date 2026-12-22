@@ -23,7 +23,7 @@
 - 绝不强推；不要在没被要求时提交。
 - 评审 PR 时不得 `gh pr checkout` 或切换分支，只用 `gh pr diff`、`git show` 等只读方式。
 
-`process.md` 的 Land 一节把它扩到团队规模：小步直推 main（`git pull --rebase && git push origin HEAD:main`），提交按显式路径、一次一笔改动，提交信息末尾带 issue key 且**不得**使用 `fixes`/`closes` 之类关闭词；根 `AGENTS.md` 的 git 禁令照旧；只有不能分步落地的工作（例如跨 Chord 与 p4、等 Mario 同意的改动）才用独立 worktree，rebase 频繁、落地后删除（[E139](../_evidence/render.md#e139)）。
+`apps/roam/docs/process.md` 的 Land 一节把它扩到团队规模：小步直推 main（`git pull --rebase && git push origin HEAD:main`），提交按显式路径、一次一笔改动，提交信息末尾带 issue key 且**不得**使用 `fixes`/`closes` 之类关闭词；根 `AGENTS.md` 的 git 禁令照旧；只有不能分步落地的工作（例如跨 Chord 与 Pi Roam、等 Mario 同意的改动）才用独立 worktree，rebase 频繁、落地后删除（[E139](../_evidence/render.md#e139)）。
 
 这套规则的共性：**让破坏性操作在机制上不可能或需要显式确认**，而不是寄希望于 agent 小心。注意规则文本具体到可以逐条核对，没有「请谨慎使用 git」这类模糊句子。
 
@@ -76,4 +76,4 @@
 
 - 并发规则假设「同一台机器的多个会话」。跨机器的并发靠分支与 PR，不在这些规则的覆盖内。
 - `APPROVED_CONTRIBUTORS`、Linear 的主题与 backlog 等是 pi-mono 团队自己的基础设施，独立仓可用其它等价物代替。
-- 本页的 p4 规则引自本基线的 `process.md`；基线之前（`v1.8.0`）的版本是「每个包在独立 worktree 里构建」与「The agent never decides」，措辞与默认做法都不同。
+- 本页的 Pi Roam 规则引自本基线的 `apps/roam/docs/process.md`；较早基线（`v1.8.0`）的版本是「每个包在独立 worktree 里构建」与「The agent never decides」，措辞与默认做法都不同。

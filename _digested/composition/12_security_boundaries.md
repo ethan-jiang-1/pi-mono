@@ -7,7 +7,7 @@ Pi 默认按当前 OS 用户权限运行，没有逐次审批弹窗，普通扩�
 ### 先记住四个核心判断
 
 - **分清三个内部组件各自挡什么**：`project trust` 只拦 `.pi/` 受保护资产，不拦 `AGENTS.md` 注入；普通扩展（轴 1–7）与 Pi 同进程无隔离；QuickJS `codemode` 只隔离脚本求值（256 MB），工具调用仍以宿主权限执行。
-- **Chord v2 多宿主仍受宿主环境兜底**：`apps/p4` 把会话 worker 和 TUI 放到独立/受控子进程并加了 principal/ticks 准入，但 shell 工具最终能碰什么仍取决于运行环境。
+- **Chord v2 多宿主仍受宿主环境兜底**：`apps/roam` 把会话 worker 和 TUI 放到独立/受控子进程并加了 principal/ticks 准入，但 shell 工具最终能碰什么仍取决于运行环境。
 - **白名单与 `--no-mcp` 是收窄面，不是沙箱**：`--no-mcp` 可直接压掉 `builtin:mcp`；`output-files.ts` 统一用 `0o600` + `wx` 防符号链接抢占；`mcp.json` 的 `auth` 只允许写在全局层。
 - **按阶段降权比常驻弹窗更靠谱**：探索和计划阶段用 `--tools read,grep,find,ls --no-mcp`（计划加 `write`），实现阶段再进入可信仓库或容器/VM 放开全工具。
 
@@ -27,7 +27,7 @@ Pi coding-agent 不内置 OS 沙箱。内置控制面只有 **project trust**（
 
 - **`coding-agent` 普通扩展（轴 1–7）**：与 Pi 同进程运行，**没有进程或文件系统隔离**；扩展代码可访问宿主全部用户权限与环境变量。
 - **Codemode QuickJS 沙箱（`packages/codemode`）**：只隔离脚本求值本身（无 Node API / 文件系统 / 网络 / 定时器，256 MB 内存上限）；脚本调用的任何工具仍经由宿主 `ctx.executeTool()` 与 `tool_call` 管线以宿主权限执行。
-- **Chord v2 多宿主边界（轴 8，见 [`10_extension_axes/10i_process_axis.md`](10_extension_axes/10i_process_axis.md)）**：在 `apps/p4` 中，每个会话拥有独立 worker 进程（`@earendil-works/chord/workers`），终端客户端运行在受控子进程沙箱（`@earendil-works/chord/tui` + `@earendil-works/chord/tui/launcher`），对象调用受 principal 与 ticks 准入控制。但执行 shell 工具的宿主机权限边界依然由运行环境决定。
+- **Chord v2 多宿主边界（轴 8，见 [`10_extension_axes/10i_process_axis.md`](10_extension_axes/10i_process_axis.md)）**：在 `apps/roam` 中，每个会话拥有独立 worker 进程（`@earendil-works/chord/workers`），终端客户端运行在受控子进程沙箱（`@earendil-works/chord/tui` + `@earendil-works/chord/tui/launcher`），对象调用受 principal 与 ticks 准入控制。但执行 shell 工具的宿主机权限边界依然由运行环境决定。
 
 从最松到最严的四档隔离：
 

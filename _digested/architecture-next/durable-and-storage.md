@@ -9,7 +9,7 @@
 - **“只可见已提交态”有一个显式例外**：逻辑状态与 document 更新只在存储提交成功后发布；流式回答与工具输出默认走 `progress.persistWithinMs`（1,000 ms）延迟落盘——watch 立即看到更新，代价是崩溃最多丢失约 1 秒流式文本（设 `0` 可恢复逐条落盘）。
 - **连续崩溃不会无限重试挂起**：`settings.restartLimit` 默认 5，达到上限直接终止为可观测的 `restart_limit` 终态；在飞模型请求崩溃后计入重试次数而非静默重发。
 - **SQLite schema v3 改存纯文本索引**：`tasks.kind`、`submissions.request_id`、`documents.kind/key_value` 不再存 JSON 字面量（手写 SQL 写 `'pi.tool'` 而非 `'"pi.tool"'`），且新库拒绝被旧代码打开。
-- **`packages/durable` 仍标注 Experimental 且独立于 CLI**：`packages/coding-agent` 不依赖 `pi-durable`，`pi-durable` 也不依赖 `typebox`（校验统一走 `pi-schema`）；workspace 消费者精确 3 个（`env`、`apps/p2`、`apps/p4`）。
+- **`packages/durable` 仍标注 Experimental 且独立于 CLI**：`packages/coding-agent` 不依赖 `pi-durable`，`pi-durable` 也不依赖 `typebox`（校验统一走 `pi-schema`）；workspace 消费者精确 3 个（`env`、`apps/p2`、`apps/roam`）。
 
 ---
 
@@ -17,11 +17,11 @@
 
 > `@earendil-works/pi-durable`（`packages/durable/`）是 Pi 的持久会话事实层与任务运行时（`packages/durable/README.md` 仍保留 Experimental 横幅）。
 >
-> **依赖与消费边界（硬事实）**：workspace 内部依赖全部锁步 pin 当前版本——`@earendil-works/chord`、`@earendil-works/pi-ai`、`@earendil-works/pi-codemode`、`@earendil-works/pi-schema`、`@earendil-works/pi-telemetry`；外部依赖为 `@earendil-works/pi-images`（`0.1.1`）、`@silvia-odwyer/photon`（`0.3.3`）与 `diff`（`8.0.4`），**无 `typebox` 依赖**（参数与结构化输出校验统一走 `pi-schema`）。Workspace 消费者精确 **3 个**：`packages/env`、`apps/p2`、`apps/p4`（均 pin 当前锁步版本）；**`packages/coding-agent` 不依赖 `@earendil-works/pi-durable`**。
+> **依赖与消费边界（硬事实）**：workspace 内部依赖全部锁步 pin 当前版本——`@earendil-works/chord`、`@earendil-works/pi-ai`、`@earendil-works/pi-codemode`、`@earendil-works/pi-schema`、`@earendil-works/pi-telemetry`；外部依赖为 `@earendil-works/pi-images`（`0.1.1`）、`@silvia-odwyer/photon`（`0.3.3`）与 `diff`（`8.0.4`），**无 `typebox` 依赖**（参数与结构化输出校验统一走 `pi-schema`）。Workspace 消费者精确 **3 个**：`packages/env`、`apps/p2`、`apps/roam`（均 pin 当前锁步版本）；**`packages/coding-agent` 不依赖 `@earendil-works/pi-durable`**。
 
 ## 它解决什么问题
 
-「一次会话里究竟发生了什么」必须有不依赖进程存活的**事实定义**：什么构成一次原子提交、哪些状态对外可见、进程崩溃或 fork/abort 后哪些记录有效。`@earendil-works/pi-durable` 将这套规则沉淀为 normative 规范（`packages/durable/docs/spec.md`，7,397 行）与完整运行时（`packages/durable/src/` 共 113 个 `.ts`，其中 `src/harness/` 26 个文件），覆盖持久会话状态机、5 个存储后端、执行环境契约（`ExecutionEnv`）、确定性重放代码执行（`codemode`）与跨宿主 WASM 图像处理（`images`）。
+「一次会话里究竟发生了什么」必须有不依赖进程存活的**事实定义**：什么构成一次原子提交、哪些状态对外可见、进程崩溃或 fork/abort 后哪些记录有效。`@earendil-works/pi-durable` 将这套规则沉淀为 normative 规范（`packages/durable/docs/spec.md`，**7,743** 行）与完整运行时（`packages/durable/src/` 共 **116** 个 `.ts`，其中 `src/harness/` **27** 个文件；测试 **118** 个文件），覆盖持久会话状态机、5 个存储后端、执行环境契约（`ExecutionEnv`）、确定性重放代码执行（`codemode`）与跨宿主 WASM 图像处理（`images`）。
 
 ## 事实契约与核心模型（`packages/durable/docs/spec.md`）
 
@@ -89,7 +89,13 @@ Schema 演进与硬约束（迁移 runner 带版本上界守卫，新库拒绝�
 
 - **`ToolPark`**：工具 `execute()` 返回 `Promise<ToolExecutionResult | ToolPark>`。`ToolPark` 为平铺 tagged union：`{ kind: "sleep", checkpoint?, until?, signals? }` 或 `{ kind: "wait", checkpoint?, on, policy }`（`JoinPolicy` 含 `"failFast" | "allSettled" | "any"`；`result` 无 `kind`）。停泊期间不占 invocation、不记 `wake().active`；唤醒后携带 `api.wake`（`WakeReason`: `time | expired | signal | tasks`）与 `api.checkpoint` 重跑 `execute()`；若停泊期间被 abort，调用 `cancel(args, api, context)` 清理外部资源。`durationMs` 跨停泊计入从任务首次 run 到结果的总时长。
 - **Signals**：`defineSignal({ name, version, schema, migrate? })`（`packages/durable/src/signals.ts`）用 `pi-schema` 定义强类型 JSON 信号；外部通过 `harness.signal(taskId, token, key, value, context)` 或 `tx.signal()` 投递（返回 `delivered | duplicate | invalid | closed | not_found`）。信号持久化在任务 memo 的 `pi.signal.<name>/<key>` 下，早于睡眠到达也会保留并令随后睡眠立即唤醒；`readSignal()` 返回 tagged `SignalState`（`{ kind: "value", value } | { kind: "expired" }`）。`SubmissionDraft.notify: { taskId, key }` 在提交结算的同一 commit 内投递内建 `SubmissionSettled` 信号，是 subagent 工具停泊等待的基础件。
-- **Gates 与 `hookTask()`**：`beforeTool` hook 可返回 `{ kind: "sleep", until?, signals? }` 在执行前停泊调用（审批 gate 位置），每次唤醒、registry 变更或重新打开都会完整重跑 `call` 阶段以反映最新策略。`afterRun`、`afterTools` 与 `onYield` hooks 可通过 `hookTask()`（类型 `HookTask`）返回 `{ tasks }` 派生子任务；`Wrap`、`onYield`、`beforeCompact` 结果均为 tagged union。并行嵌套调用与重入复用通过 `executeTool(name, args, context, { wait: false })`（返回 `{ taskId, result(context) }`）及带 `key` 的 `api.createTask()` 完成。
+- **Gates、`hookTask()` 与生命周期扩展**：
+  - `beforeTool` hook 可返回 `{ kind: "sleep", until?, signals? }` 在执行前停泊调用（审批 gate 位置），每次唤醒、registry 变更或重新打开都会完整重跑 `call` 阶段以反映最新策略。
+  - `afterRun`、`afterTools` 与 `onYield` hooks 可通过 `hookTask()`（类型 `HookTask`）返回 `{ tasks }` 派生子任务。
+  - **`Conversation.abort()` / `ConversationHandle.abort()`（Breaking）**：改为返回 `ConversationAbortResult`（`{ withdrawn }`），原子返回本次 abort 撤回的排队输入（`onAbort: "keep"` 不在其中），便于宿主把消息归还发送方。
+  - **`onRunEnd(end, api, context)` 只读钩子**：在每次 run 结束提交发布后一个 microtask 调用（不 await、不持久化、throw 仅上报），用于观测 `answered` / `unanswered` 终态；`HookApi.agent(context)` 允许 hook 读取当前任务阶段的 agent 视图（offered/callable tools 与 extensions）。
+  - **`recordUsage(tx, conversationId, bucket, key, usage)`**：导出给宿主补记无独立 entry 的开销（如 prompt cache 刷新）。
+  - **`ToolRegistration.subject(args, outcome?)`**：纯函数返回调用作用对象摘要（上限 1,024 字符严格 JSON，超限/抛错则丢弃并记 `subject_dropped`）；嵌套成功调用额外接收 `outcome`；`write`/`edit` 默认声明 `{ path }` 以便脚本结束后仍保留变更文件列表。
 
 ### `pi.tool` v5、Pending Namespaces 与增量提示下发
 
@@ -102,9 +108,9 @@ Schema 演进与硬约束（迁移 runner 带版本上界守卫，新库拒绝�
 
 ## Images 图像处理子系统（Photon + `@earendil-works/pi-images`）
 
-Durable 的 `read` 工具与宿主应用（如 `apps/p2`、`apps/p4`）需要在与工具执行相同的跨宿主沙箱语义（Node / Cloudflare Workers / 浏览器）下对图片缩放与转码，因此图像处理子系统归属 durable（`packages/coding-agent` 不依赖 durable，而是直接依赖 `@silvia-odwyer/photon-node`）。
+Durable 的 `read` 工具与宿主应用（如 `apps/p2`、`apps/roam`）需要在与工具执行相同的跨宿主沙箱语义（Node / Cloudflare Workers / 浏览器）下对图片缩放与转码，因此图像处理子系统归属 durable（`packages/coding-agent` 不依赖 durable，而是直接依赖 `@silvia-odwyer/photon-node`）。
 
-两套 WASM 处理器共享编码策略（`packages/durable/src/images/encode.ts`）与 Node worker 线程宿主（默认 `idleMs` 30 秒空闲回收，失败回退至调用线程），默认限额 `DEFAULT_IMAGE_LIMITS = { maxWidth: 2000, maxHeight: 2000, maxBytes: 4.5 MiB }`（`packages/durable/src/tools/image-processor.ts`）；入会话适配通过 `./images/fit`（`createFitImagesExtension`、`fitImage`、`fitImages`）与 `./tools` 的 `imageLimits(model)` 提供。
+两套 WASM 处理器共享编码策略（`packages/durable/src/images/encode.ts`）与 Node worker 线程宿主（默认 `idleMs` 30 秒空闲回收，失败回退至调用线程），默认限额 `DEFAULT_IMAGE_LIMITS = { maxWidth: 2000, maxHeight: 2000, maxBytes: 4.5 MiB }`（`packages/durable/src/tools/image-processor.ts`）；入会话适配通过 `./images/fit`（入口图预算 **103**，原 102）与 `./tools` 的 `imageLimits(model)` 提供。
 
 | 处理器 | 导出子路径 | 核心特性与性能特征 |
 |---|---|---|
@@ -122,13 +128,13 @@ Durable 的 `read` 工具与宿主应用（如 `apps/p2`、`apps/p4`）需要在
   - `FileSystem.watch()`（变化类型为 `FileChange`：`{ paths } | { overflow } | { error }`）：`NodeFileWatcher`（`packages/durable/src/env/node-watch.ts`）以原生事件触发防抖快照差分，规避 Windows 目录锁（默认 polling）与 macOS FSEvents 启动竞态（500 ms settle），目录预算 10,000（Durable 自身不调用 watch，供宿主加载配置/技能）。
 - **Shell 执行**：`exec` 接受 `string | readonly string[]`（数组形式直接 argv spawn、不经 shell 解析；Windows 字符串命令通过 `git var GIT_SHELL_PATH` 定位 Git Bash 并经环境变量传递长命令）；`ShellExecOptions.window` 与 `ShellOutputInfo.skipped` 允许慢链路远端按调用方尾部窗口精确省略中间输出。
 
-**与 `packages/env` 的关系**：依赖方向单向为 `packages/env → packages/durable`（`packages/env/package.json` 锁步 pin 当前版本的 `@earendil-works/pi-durable` 与 `@earendil-works/chord`），通过 `registerEnvConformance` 与差分测试保证 `RemoteExecutionEnv`（SSH + Rust daemon，另含 Unix PTY 终端）与 `NodeExecutionEnv` 语义等价。`pi-env` 的本地状态与远端 SSH 部署目录遵循 `packages/env/docs/paths.md`（由共享夹具 `packages/env/docs/platform-paths.json` 锁定）：
+**与 `packages/env` 的关系**：依赖方向单向为 `packages/env → packages/durable`（`packages/env/package.json` 锁步 pin 当前版本的 `@earendil-works/pi-durable` 与 `@earendil-works/chord`），通过 `registerEnvConformance` 与差分测试保证 `RemoteExecutionEnv`（SSH + Rust daemon，含 Unix/Windows PTY 终端）与 `NodeExecutionEnv` 语义等价。`pi-env` 的本地状态与远端 SSH 部署目录遵循 `packages/env/docs/paths.md`（子目录在全平台统一小写，Windows 配置目录统一 `<home>\.config\pi`；由共享夹具 `packages/env/docs/platform-paths.json` 锁定）：
 
 | 用途 | macOS | Linux / Android | Windows |
 |---|---|---|---|
-| SSH 远端部署二进制（`pi-env-<content hash>`） | `~/Library/Application Support/Pi/Tools` | `~/.local/share/pi/tools` | `%LOCALAPPDATA%\Pi\Tools` |
-| `pi-env` 数据（注册、凭据、已装二进制） | `~/Library/Application Support/Pi/Env` | `~/.local/share/pi/env` | `%LOCALAPPDATA%\Pi\Env` |
-| `pi-env` 状态与日志（`agent.log`、`status.json`） | `~/Library/Logs/Pi/Env` | `~/.local/state/pi/env` | `%LOCALAPPDATA%\Pi\Logs\Env` |
+| SSH 远端部署二进制（`pi-env-<content hash>`） | `~/Library/Application Support/Pi/tools` | `~/.local/share/pi/tools` | `%LOCALAPPDATA%\Pi\tools` |
+| `pi-env` 数据（注册、凭据、已装二进制） | `~/Library/Application Support/Pi/env` | `~/.local/share/pi/env` | `%LOCALAPPDATA%\Pi\env` |
+| `pi-env` 状态与日志（`agent.log`、`status.json`） | `~/Library/Logs/Pi/env` | `~/.local/state/pi/env` | `%LOCALAPPDATA%\Pi\logs\env` |
 
 Linux 下 `pi-env` 刻意不读取 `XDG_*` 环境变量，确保登录 shell、纯 `ssh host cmd` 与服务管理器访问同一套注册信息。完整的 `pi-env` 守护进程、协议与部署架构见 [`env-daemon.md`](./env-daemon.md)。
 
@@ -136,19 +142,20 @@ Linux 下 `pi-env` 刻意不读取 `XDG_*` 环境变量，确保登录 shell、�
 
 `packages/durable/src/codemode/`（5 文件：`codemode.ts`、`describe.ts`、`index.ts`、`models.ts`、`output.ts`）是 Durable 独立的 journal 确定性代码执行层（与 `packages/coding-agent` 的 codemode 扩展相互独立）：
 
-- **确定性重放**：脚本崩溃重启后从头重跑，宿主按 `pi.codemode.journal` 记录的交付顺序、VM call ID、时钟值与确认调用计数重放历史结果（嵌套工具结果来自 `NestedCallDoc`），重放结束后切回实时执行。
+- **确定性重放与 Parking（`#12026`）**：脚本崩溃重启后从头重跑，宿主按 `pi.codemode.journal` 记录的交付顺序、VM call ID、时钟值与确认调用计数重放历史结果（嵌套工具结果来自 `NestedCallDoc`）。**codemode parking**：当脚本仅等待处于 `sleeping`/`waiting` 的 parked 嵌套调用时，VM 自动停机释放资源（`wake()` 非活跃、进程可退出），唤醒后回放 journal 并按 `endedAt`/call ID 续接；带 `timeout_ms` 的脚本配合 `createCodemodeExtension()` 注册的 `pi.codemode.deadline` 任务在原截止时间收尾。
+- **直调诊断与路径修复**：当模型误将仅限脚本调用的工具当作直接工具调用时，`tool_unavailable` 报错指引其通过 `await tools.X(args)` 在 codemode 脚本内调用；`read`/`write`/`edit` 等文件工具保留前导 `@` 与 Unicode 空格路径（`#12758`），`read` 图片结果带文件名，`powershell` 默认注入 `POWERSHELL_TELEMETRY_OPTOUT=1`。
 - **按需 API 发现**：脚本可调用 `api(...)` 查询命名空间签名、任意拼写的工具名或搜索（底层直接由 `@earendil-works/pi-codemode` 的 `discover()` 回答，`inlineBudget` 默认 0，不再把全部声明塞进提示词）；`discoveryCatalog(agent)` 允许子 agent 直接从父 agent 的 API 目录起步；支持 `ToolNamespace.pending` 并在命名空间连接期间允许脚本先发起 `<namespace>__<tool>` 调用。
 
 ## 锚点
 
 - 规范与设计文档（`packages/durable/docs/` 共 4 篇 `.md`）：
-  - `packages/durable/docs/spec.md`（7,397 行，normative 契约）
+  - `packages/durable/docs/spec.md`（**7,743** 行，normative 契约）
   - `packages/durable/docs/group-commit.md`（group commit、多批次 `Storage.commit` 与键级栅栏设计）
   - `packages/durable/docs/suspendable/spec.md` 与 `packages/durable/docs/suspendable/book.md`（`ToolPark`、Signals、Gates 设计与读本）
-- `packages/durable/README.md`（1,159 行，Experimental usage guide，含 Cloudflare DO `onWake` 完整模式与 telemetry 说明）
-- `packages/durable/package.json`：**22 条内容 exports**（`.`、`./env`、`./env/node`、`./codemode`、`./tool-search`、`./tools`、`./images`、`./images/fit`、`./images/node`、`./images/cloudflare`、`./images/pi-images`、`./images/pi-images/node`、`./images/pi-images/cloudflare`、`./storage/memory`、`./storage/indexeddb`、`./storage/jsonl`、`./storage/jsonl/node`、`./storage/store`、`./storage/sqlite`、`./storage/sqlite/cloudflare`、`./storage/sqlite/node`、`./testing`）+ `./package.json` 指针；npm 发布包不含 `docs/`
-- `packages/durable/src/`（113 个 `.ts`）：`harness/`（26）、`storage/`（23，含 `sqlite/` 10 与 `store/` 7）、`images/`（16）、`tools/`（11）、`testing/`（8）、`session/`（7）、`codemode/`（5）、`env/`（5）、`tool-search/`（2）
-- `packages/durable/CHANGELOG.md`：19 段（自 `1.0.0` 起逐版本记录）
+- `packages/durable/README.md`（Experimental usage guide，含 Cloudflare DO `onWake` 完整模式与 telemetry 说明）
+- `packages/durable/package.json`：**22 条内容 exports**（`./images/fit` 入口图预算 **103**）+ `./package.json` 指针；npm 发布包不含 `docs/`
+- `packages/durable/src/`：**116** 个 `.ts`（含 `harness/` **27** 个），测试 **118** 个文件
+- `packages/durable/CHANGELOG.md`：逐版本记录至 `1.11.0`
 - 关联文档：[`chord.md`](./chord.md)（Chord store 与 SQLite 底层驱动）、[`env-daemon.md`](./env-daemon.md)（`pi-env` 远端守护进程与路径布局）、[`schema.md`](./schema.md)（`pi-schema`）、[07-durable-tasks.md](../orchestration/07-durable-tasks.md)、[5.3_Telemetry_Layer.md](../agent/05-Infra/5.3_Telemetry_Layer.md)、[09-supply-chain-and-protocol-conformance.md](../test-strategy/09-supply-chain-and-protocol-conformance.md)
 
 ## 版本史
@@ -162,5 +169,6 @@ Linux 下 `pi-env` 刻意不读取 `XDG_*` 环境变量，确保登录 shell、�
 - **v1.6.0 → v1.6.1**（[_change_log/0014](../_change_log/0014-v1.5.2-to-v1.6.0.md)、[0015](../_change_log/0015-v1.6.0-to-v1.6.1.md)）：落地可挂起工具（`ToolPark`、Signals、Gates、`hookTask`、`./images/fit`、`pi.tool` v4 / `pi.generation` v3）；v1.6.1 完成全 API tagged-union 扫荡（`CommitResult`、`ToolPark`、`Wrap`、`SignalState` 等）与 `admit(tx, draft)` 改名。
 - **v1.7.0 → v1.8.0**（[_change_log/0016](../_change_log/0016-v1.6.1-to-v1.7.0.md)、[0017](../_change_log/0017-v1.7.0-to-v1.8.0.md)）：`FileSystem.flushDir` 成为必需成员；索引字符串改存纯文本（SQLite schema 3、`StoreStorage` `tasks`/`submissions` v2）；新增 `@earendil-works/pi-images` 流式 WASM 图像处理器。
 - **v1.9.0 → v1.10.0**（[_change_log/0018](../_change_log/0018-v1.8.0-to-v1.9.0.md)、[0019](../_change_log/0019-v1.9.0-to-v1.9.1.md)、[0020](../_change_log/0020-v1.9.1-to-v1.10.0.md)）：codemode `api()` 与 `discoveryCatalog(agent)`、增量 `pi.system`（只发变更 section/工具）、`pi.live` v4（`retry.from`）、`FileSystem.openFileSearch`、`ToolRegistration.namespace`、未打标签 section 任意非空 key；v1.10.0 落地 pending namespaces（`ToolNamespace.pending`、`Extension.namespaces`、`executeTool` `namespace` 选项、`NestedToolExecutionResult.structured`、`pi.tool` 升至 **v5**）；`pi-env` 远端工具目录从旧 `~/.pi/mobile/tools/` 迁移至 `packages/env/docs/paths.md` OS 标准平台路径。
+- **v1.11.0**（[_change_log/0021](../_change_log/0021-v1.10.0-to-v1.11.0.md)）：`Conversation.abort()` / `ConversationHandle.abort()` 返回 `ConversationAbortResult` `{ withdrawn }`（Breaking）；新增 codemode parking（`#12026` + `pi.codemode.deadline`）、`ToolRegistration.subject(args, outcome?)`、`recordUsage()`、`onRunEnd()` 只读钩子、`HookApi.agent(context)`、`POWERSHELL_TELEMETRY_OPTOUT=1`、codemode 直调报错指引、`@`/Unicode 空格路径修复（`#12758`）；`./images/fit` 预算 102 → **103**；`harness/` 27 文件、`spec.md` 7,743 行、118 测试。
 
 <!-- /archive -->

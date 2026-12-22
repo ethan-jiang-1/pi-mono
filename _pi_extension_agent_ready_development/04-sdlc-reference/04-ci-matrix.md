@@ -6,14 +6,18 @@ pi-mono 的质量检查不是单一「全仓检查」按钮，而是按事件与
 
 ## 主 CI：ci.yml
 
-触发：push 到 `main`、push `v*.*.*` release tag（因发布脚本把 release commit 与下周期 changelog commit 一并推送，`push: branches: [main]` 不会单独构建 release commit，由 tag run 负责构建并交给 `preview-packages.yml` 发布）、以及面向 `main` 的 PR。`ci.yml` 包含三个 job：
+触发：push 到 `main`、push `v*.*.*` release tag（因发布脚本把 release commit 与下周期 changelog commit 一并推送，`push: branches: [main]` 不会单独构建 release commit，由 tag run 负责构建并交给 `preview-packages.yml` 发布）、以及面向 `main` 的 PR。`concurrency` 对 `pull_request` 按 `github.ref` 取消旧 run，对 `push` 按 `github.sha` 隔离且不取消（确保每个 release commit 都有独立 verdict 供 Mac 签名）。`ci.yml` 包含五个 job：
 
 [E034](../_evidence/render.md#e034)
 
-- **build-check**（Linux runner）：Node 22、`npm ci --ignore-scripts`、`npm run build`、**打包 preview 包并上传 artifact**（保留 3 天，仅在 `push` 或本仓分支 PR 上执行）、`npm run check`（[03 页](03-check-pipeline.md)）、再通过 `Fetch the newest release tag` 拉取最新 `v*.*.*` tag 并运行 `npm run check:released-changelogs`（核对已发布 changelog 段落未被篡改）。
+- **build-check**（Linux runner）：Node 22、`npm ci --ignore-scripts`、`npm run build`、**打包 preview 包并上传 artifact**（保留 3 天，仅在 `push` 或本仓分支 PR 上执行）、`npm run check`（14 步并行，见 [03 页](03-check-pipeline.md)）、再通过 `Fetch the newest release tag` 拉取最新 `v*.*.*` tag 并运行 `npm run check:released-changelogs`（核对已发布 changelog 段落未被篡改）。
   > 本基线拆出两件事：① `npm test` 移进下面的矩阵 job；② 新增 `Pack preview packages` + `Upload preview packages` 两步，把构建产物作为 artifact 交给 `preview-packages.yml` 发布到 `pkg.earendil.com`。这个 workflow **只读 artifact 作为数据，从不 checkout 或运行 PR 代码**（其头部注释明说），覆盖三条发布线：`main` 推送更新 `main` ref；本仓分支 PR 更新 `pr-<number>` ref（合并删分支时由 `delete` 事件删除对应 PR ref，不再用公开仓默认禁止的 `pull_request_target`）；**通过 CI 的 `v*.*.*` release tag 推送**则在该 tag 下永久保留产物并移动 `latest` ref（预发布 tag 如 `v1.2.3-rc.1` 不移动 `latest`，不在 `main` 上的 tag 不发布），使内部用户在 CI 绿后即可安装而不必等待 npm 发布。只有 `pkg.earendil.com` 允许该仓库、该 workflow（在 `main` 上）与其中每个包时上传才被接受。
 
-- **test**（矩阵 job，`fail-fast: false`）：**`os: [ubuntu-latest, macos-latest] × name: [coding-agent, durable, chord, other]` 共 8 个 job**。Linux 上跑 `scripts/test-suite.sh <suite>`（该脚本对 `other` 跑 scripts 的单测与其余所有 workspace，其余三档跑对应包的 `npm run test`）；macOS 上跑 `./test.sh scripts/test-suite.sh <suite>`，即在隔离 home 与深层 TMPDIR 里跑同一套件——工作流注释写明 FSEvents、socket 路径长度与时序在 macOS 上不同，Linux CI 从来看不到那些失败。系统依赖按 OS 分开安装（Linux `apt` 装 `fd-find`/`ripgrep`，macOS `brew install fd ripgrep`），`durable` 与 `chord` 两档仍然跳过。**按包分片是为了让最慢与最快的测试互不阻塞**——`fail-fast: false` 保证一档失败不取消其余。
+- **pi-roam-checks**（Linux runner，Node 26 `check-latest: true`）：`npm ci --ignore-scripts`、`npm run build`，在 `apps/roam` 跑仓库级快检（`api-surface`、`mutation-paths`、`assert-operands`、`catalogs`、`entry-points`、`testing-register`、`plugin-api-boundary`、`plugin-kit`、`plugin-scaffold`、`plugin-check`、`plugin-commands`、`new-plugin`），再跑 `npm run check`、`npm run test:recipes`、`npm run test:examples`，并将 `npm run examples:write` 输出与 `examples/hello` 逐文件 `diff -r`。
+
+- **pi-roam-register-floor**（Linux runner，`node: [26.15.1]`）：在 Pi Roam 的最低 Node 版本（`engines.node >= 26.15.1`）上单独验证 `test/testing-register.test.ts`。
+
+- **test**（矩阵 job，`fail-fast: false`）：**`os: [ubuntu-latest, macos-latest] × name: [coding-agent, durable, chord, other]` 共 8 个 job**。Linux 上跑 `scripts/test-suite.sh <suite>`（已纳入 `pi-coding-agent-isolated`、`durable-*`、`chord-isolated` 等隔离 vitest project；`other` 跑 `test:scripts`、`packages/tui` `node:test` 与其余所有 vitest project）；macOS 上跑 `./test.sh scripts/test-suite.sh <suite>`（`test.sh` 在无参全量跑时显式检查 `rg`/`fd`、透传 `PI_ENV_DAEMON_CACHE`，并默认开启按运行隔离的 `NODE_COMPILE_CACHE`）——工作流注释写明 FSEvents、socket 路径长度与时序在 macOS 上不同，Linux CI 从来看不到那些失败。系统依赖按 OS 分开安装（Linux `apt` 装 `fd-find`/`ripgrep`，macOS `brew install fd ripgrep`），`durable` 与 `chord` 两档仍然跳过。**按包分片是为了让最慢与最快的测试互不阻塞**——`fail-fast: false` 保证一档失败不取消其余。
 
   其中 `pi-env` 的 Rust daemon 构建步骤在 `test` 矩阵中仅对 `other` 档执行（`if: matrix.name == 'other'`，`npm run build:daemon --workspace packages/env`），确保 `packages/env` 的测试不会跑到一个未构建的 daemon 上。
 
@@ -26,7 +30,7 @@ pi-mono 的质量检查不是单一「全仓检查」按钮，而是按事件与
 
 [E035](../_evidence/render.md#e035)
 
-根 `npm test` 的构成：先 `node --test scripts/*.test.mjs scripts/*.test.ts`（脚本自身的单测），再 `npm run test --workspace packages --if-present`（当前基线现文；旧写法 `--workspaces`）。因此每个 workspace 包自己的 `test` 脚本都随主 CI 执行——包括 `packages/evals` 的基础单测（它的 `test` 是 `vitest run --config vitest.test.config.ts`，与需要真实模型的 `eval`/`eval:host`/`eval:docs` 脚本是两回事，见 `packages/evals/package.json`）。本基线起 CI 不再直接调根 `npm test`，而是按档调 `scripts/test-suite.sh`，它对 `other` 档展开成「scripts 单测 + 其余所有 workspace」。
+根 `npm test` 现已改为 **`node scripts/test-all.mjs`**：并行启动根 vitest（按根配置覆盖 **18** 份 vitest 配置文件，其中 `packages/coding-agent` 的 `test` 脚本串行跑主配置与 `vitest.isolated.config.ts`）以及 `scripts` 与 `pi-tui` 的 `node:test` 套件（包括 `packages/evals` 的基础单测，其 `test` 与需要真实模型的 `eval`/`eval:host`/`eval:docs` 是两回事）。CI 按档调 `scripts/test-suite.sh`，对 `other` 档展开为 `test:scripts` + `packages/tui` + 其余 vitest project。
 
 [E036](../_evidence/render.md#e036)
 
@@ -73,26 +77,31 @@ pi-mono 的质量检查不是单一「全仓检查」按钮，而是按事件与
 
 [E040](../_evidence/render.md#e040)
 
-### p2-mac-nightly.yml 与 p4-mac.yml（macOS 桌面应用线）
+### 桌面应用与 Pi Roam 发布线
 
 - **p2-mac-nightly.yml**（仍然活跃）：每日 UTC `0 3 * * *` 及手动 `workflow_dispatch` 触发，在 `macos-latest` 与 `p2-mac-release` environment 上挑选 `main` 最新通过 CI 的 commit，对 `apps/p2-mac` 执行 Developer ID 签名、公证、打包 DMG，并通过 OIDC 发布到 `pkg.earendil.com` 的 `pi-mac`/`nightly` Sparkle 频道（无新提交时跳过构建，绝不在 PR 上跑）。
-- **p4-mac.yml**（自动触发已暂停）：`apps/p4-mac` 原生应用的隔离多阶段流水线（`pick` → `test`/`build` → 非签名路径 `smoke` 或签名路径 `release` → `verify` → `publish`），签名公证后通过 OIDC 与 Sparkle 密钥发布到 `dl.earendil.com` 的 `pi-mac-dev` 频道（`nightly`/`test`）。但当前其 `pull_request`、`push` 与 `schedule`（`30 3 * * *`）自动触发器均被注释暂停，仅响应手动 `workflow_dispatch`（在 `main` 走签名发布，在其它分支走未签名自签冒烟）。
-- 原 `p2-cloud-bundle.yml` 已在同期删除。两条桌面应用线均不在普通 PR 的主 CI 内。
+- **Pi Roam 六条专用工作流**（原 `p4-mac.yml` 已删除）：`pi-roam-release.yml`（可复用，打包并在 release commit 上运行 Pi Roam 发布测试，被 `build-binaries.yml` 调用）、`pi-roam-mac-release.yml`（`apps/roam-mac` 签名公证与 Sparkle 发布，校验 commit 已获 `ci.yml` 独立 verdict）、以及 Windows 线的 `pi-roam-windows-build.yml`、`pi-roam-windows-ci.yml`、`pi-roam-windows-release.yml`、`pi-roam-windows-verify.yml`（`apps/roam-windows` `dotnet publish` 与 x64/ARM64 验证签名）。
+- 原 `p2-cloud-bundle.yml` 已在同期删除。上述桌面应用与平台发布线均不在普通 PR 的主 CI 内。
 
-### 全仓 16 个工作流总览
+### 全仓 21 个工作流总览
 
 | 类别 | 工作流 | 触发器 | 职责与详页 |
 |---|---|---|---|
-| 主 CI 与预览包 | `ci.yml` | `push`（`main`、`v*.*.*`）、`pull_request`（`main`） | `build-check` + 8-job `test` + `mcp-conformance`（本页） |
+| 主 CI 与预览包 | `ci.yml` | `push`（`main`、`v*.*.*`）、`pull_request`（`main`） | `build-check` + `pi-roam-checks` + `pi-roam-register-floor` + 8-job `test` + `mcp-conformance`（本页） |
 | 主 CI 与预览包 | `preview-packages.yml` | `workflow_run`（`CI`）、`delete`（分支） | 发布 `main` / `pr-<N>` / `v*.*.*` + `latest` 到 `pkg.earendil.com`（本页） |
 | 平台与环境 | `env.yml` | 路径门控 `push`/`pull_request`、`workflow_dispatch` | `daemons` + `check` + `release-daemons`（6 平台）+ `tests`（5 OS）（本页） |
-| 平台与环境 | `env-daemons.yml` | `workflow_call`、`workflow_dispatch` | 原生编译 8 个目标架构 `pi-env` Rust daemon（被 `env.yml` 与 `build-binaries.yml` 复用） |
+| 平台与环境 | `env-daemons.yml` | `workflow_call`、`workflow_dispatch` | 原生编译 8 个目标架构 `pi-env` Rust daemon（支持 `stamp` 参数，被 `env.yml`、`build-binaries.yml` 及 Mac/CLI 工作流复用） |
 | 打包与供给链 | `nix.yml` | `v*.*.*` tag、路径 PR、`workflow_run`（模型目录）、每日 `43 5 * * *`、手动 | 刷新 stale pin、三系统 Nix build + smoke、tag 后 fast-forward `stable`（本页、[07 页](07-release-and-recovery.md)） |
 | 打包与供给链 | `npm-audit.yml` | 每日 `37 7 * * *`、`workflow_dispatch` | production-only audit（moderate）+ registry 签名校验（本页） |
 | 打包与供给链 | `publish-model-catalog.yml` | `workflow_run`（`CI`）、路径 PR、工作日 `17 8-13 * * 1-5`、手动 | 生成并校验模型目录（含 compat 检查）并发布到 R2（本页） |
 | 桌面应用 | `p2-mac-nightly.yml` | 每日 `0 3 * * *`、`workflow_dispatch` | `apps/p2-mac` 签名公证 DMG → `pkg.earendil.com` Sparkle `nightly`（本页） |
-| 桌面应用 | `p4-mac.yml` | 仅 `workflow_dispatch`（自动触发已注释暂停） | `apps/p4-mac` 多阶段构建/签名/验证 → `dl.earendil.com` Sparkle `nightly`/`test`（本页） |
-| 正式发布 | `build-binaries.yml` | `push: tags: ['v*']`、`workflow_dispatch` | 源码归档编 6 平台二进制、smoke、draft Release、8 目标 daemon、npm OIDC 发布、R2 公告、公开 Release（[07 页](07-release-and-recovery.md)） |
+| Pi Roam 发布线 | `pi-roam-release.yml` | `workflow_call`、`workflow_dispatch` | 打包并验证 `@earendil-works/pi-roam` tarball（供 `build-binaries.yml` 调用） |
+| Pi Roam 发布线 | `pi-roam-mac-release.yml` | `workflow_dispatch`（及发布触发） | `apps/roam-mac` 签名公证与 Sparkle 发布（校验 commit CI verdict） |
+| Pi Roam 发布线 | `pi-roam-windows-build.yml` | `workflow_call` | `apps/roam-windows` `dotnet publish`（`win-x64` / `win-arm64`） |
+| Pi Roam 发布线 | `pi-roam-windows-ci.yml` | 路径门控 `push`/`pull_request` | 调用 build + 临时证书签名 + verify（x64/ARM64） |
+| Pi Roam 发布线 | `pi-roam-windows-release.yml` | `workflow_dispatch` | 签名并发布通过 `pi-roam-windows-ci.yml` 的 Windows 构建 |
+| Pi Roam 发布线 | `pi-roam-windows-verify.yml` | `workflow_call` | 在 x64/ARM64 runner 上安装、校验并启动签名产物 |
+| 正式发布 | `build-binaries.yml` | `push: tags: ['v*']`、`workflow_dispatch` | 源码归档编 6 平台二进制、smoke、draft Release、8 目标 daemon、npm OIDC 发布、`pi-roam-release`/`publish-pi-roam`、R2 公告、公开 Release（[07 页](07-release-and-recovery.md)） |
 | 贡献准入 | `issue-gate.yml` | `issues: opened`、`workflow_dispatch` | 新贡献者 issue 打 `untriaged` 并默认以 `not_planned` 关闭（[01 页](01-contribution-gates.md)） |
 | 贡献准入 | `pr-gate.yml` | `pull_request_target: opened` | 未获 `pr` 权限的贡献者 PR 默认关闭（[01 页](01-contribution-gates.md)） |
 | 贡献准入 | `approve-contributor.yml` | `issue_comment: created` | 维护者 `lgtmi`/`lgtm` 评论自动写回 `.github/APPROVED_CONTRIBUTORS`（[01 页](01-contribution-gates.md)） |
@@ -107,7 +116,7 @@ pi-mono 的质量检查不是单一「全仓检查」按钮，而是按事件与
 1. pi-env daemon 的**六平台发布形态**测试（`env.yml` 的 `release-daemons`；注意该工作流自 v1.2.0 起是**路径门控**的，改到 `packages/env/**` 等路径时会在 PR 上跑，其它 PR 不跑——所以它不在主 CI 内，但也不再是"只在工作分支上跑"）；
 2. Nix build、flake check、`stable` fast-forward（路径触发的 PR + tag + schedule + workflow_run）；
 3. npm production audit 与 registry 签名校验（每日 schedule/手动）；
-4. macOS 原生应用构建、签名公证与 Sparkle 发布（`p2-mac-nightly.yml` 每日 schedule/手动，`p4-mac.yml` 当前仅手动 `workflow_dispatch`）；
+4. 桌面应用构建、签名公证与发布（`p2-mac-nightly.yml` 每日 schedule/手动，`pi-roam-mac-release.yml` 与 `pi-roam-windows-*.yml` 专用线）；
 5. 发布二进制的多平台 smoke、npm 发布、packed consumer 安装验证（tag 管线，见 [07 页](07-release-and-recovery.md)）；
 6. 真实模型行为评估（`npm run eval`/`eval:host`/`eval:docs`，需要 `PI_PROVIDER`/`PI_MODEL`，主 CI 命令清单里没有它们，见 `packages/evals/README.md`）；
 
@@ -116,7 +125,7 @@ pi-mono 的质量检查不是单一「全仓检查」按钮，而是按事件与
 
 ## 反例
 
-- 「CI 绿」只证明 `build-check`、`test` 的 8 个 job（4 档 × Linux/macOS）与 `mcp-conformance` 通过，不证明上表专门工作流全部通过，更不证明真实模型行为、Nix 产物或发布二进制可用。
+- 「CI 绿」只证明 `build-check`、`pi-roam-checks`、`pi-roam-register-floor`、`test` 的 8 个 job（4 档 × Linux/macOS）与 `mcp-conformance` 通过，不证明上表专门工作流全部通过，更不证明真实模型行为、Nix 产物或发布二进制可用。
 - **路径门控 ≠ 每次必跑**：`env.yml` 只有改动 `packages/env/**`、`packages/durable/src/env/**`、`packages/durable/src/tools/**`、`packages/durable/test/env-*` 或它自身时才会触发。"CI 绿"在一次只改文档的 PR 上并不包含 env 检查。
 - workspace `test` 脚本随主 CI 运行 ≠ evals 的真实模型评估随主 CI 运行；`packages/evals` 的普通单测跑，`eval:*` 不跑。
 - schedule 类检查（audit、Nix pin）只在触发时刻对当时状态成立，不随每个 commit 更新。

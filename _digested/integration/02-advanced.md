@@ -26,7 +26,7 @@
 pi-mono 的 `packages/` 共 **12** 个包（**11** 个公开 npm 包 + 私有 `packages/evals`）。从外部集成视角看，它们分成两条彼此解耦的架构栈：
 
 - **Track 1（单会话 / 轻量嵌入）**：三层核心包 + 配套包（`pi-tui`、`pi-mcp`、`pi-codemode`、`pi-schema`、`pi-telemetry`）。注意 **`packages/coding-agent` 不依赖 `pi-durable` 或 `chord`**。
-- **Track 2（持久化 / 远程执行 / 多进程应用）**：`chord` v2（仅依赖 `pi-schema` + `pi-telemetry`）+ `pi-durable`（持久会话 harness 与 5 种存储后端，接管原已删除的 `session-backends` 与早期 `pi-agent-core` experimental harness）+ `pi-env`（跨平台 Rust 远程执行守护进程与 `RemoteExecutionEnv`），驱动 `apps/p2` 与 `apps/p4`。
+- **Track 2（持久化 / 远程执行 / 多进程应用）**：`chord` v2（仅依赖 `pi-schema` + `pi-telemetry`）+ `pi-durable`（持久会话 harness 与 5 种存储后端，接管原已删除的 `session-backends` 与早期 `pi-agent-core` experimental harness）+ `pi-env`（跨平台 Rust 远程执行守护进程与 `RemoteExecutionEnv`），驱动 `apps/p2` 与 `apps/roam`。
 
 Track 1 的三层核心包结构：
 
@@ -183,7 +183,7 @@ stdout 上共有四类顶层 JSONL 记录（注意：**会话事件直接作为�
    - 由服务端管理多个 `pi --mode rpc` 子进程（适合隔离与多语言后端）。
 2. **Track 2（官方远程执行与多进程应用栈）**：
    - **远程工作区执行**：[`@earendil-works/pi-env`](../../packages/env/README.md) 提供轻量 Rust 守护进程 `pi-env` 与 TypeScript 端 `RemoteExecutionEnv`，通过 SSH 或自定义字节流 relay 在远端 Linux/macOS/Android/Windows 上执行文件操作、命令、`listFiles`、持久 PTY 终端与子进程管道（`openProcess`），而 Durable worker、存储与凭证留在本地。
-   - **多进程服务端与插件化前端**：[`@earendil-works/pi-durable`](../../packages/durable/README.md)（`Harness.open`）叠加 [`@earendil-works/chord`](../../packages/chord/README.md) v2（`/http`、`/workers`、`/plugins`、`/app`、`/surfaces`、`/web`、`/react`），构成 `apps/p4`（"one Pi per person"）的完整后端、按 session 隔离的 worker 进程与热重载 Web/TUI 客户端栈。
+   - **多进程服务端与插件化前端**：[`@earendil-works/pi-durable`](../../packages/durable/README.md)（`Harness.open`）叠加 [`@earendil-works/chord`](../../packages/chord/README.md) v2（`/http`、`/workers`、`/plugins`、`/app`、`/surfaces`、`/web`、`/react`），构成 `apps/roam`（"one Pi per person"）的完整后端、按 session 隔离的 worker 进程与热重载 Web/TUI 客户端栈。
 
 ## 权限模型：hook-based 而非交互弹窗
 

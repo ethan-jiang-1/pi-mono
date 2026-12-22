@@ -33,7 +33,7 @@
   - **OpenAI Codex 团队**（*Harness engineering: leveraging Codex in an agent-first world*，2026.02）在零人工手写代码的百万行实验中，核心杠杆同样是结构化 linter、模块边界约束与**把修复指引直接写进报错信息**。
   - **Birgitta Böckeler 与 Martin Fowler**（*Harness engineering for coding agent users*，2026）将 harness 控件划分为二维矩阵：**前馈指引（Guides）** vs **反馈传感器（Sensors）**，以及**确定性计算（Computational）** vs **推理式模型判断（Inferential）**。
   - **Anthropic**（*Effective harnesses for long-running agents*）强调 **test ratchet（测试棘轮）**——禁止 agent 为追求绿灯而删改失败测试。
-- **Pi 样本的独到强项**：对照这套分类，pi-mono 真正高含金量的部分不是散文规则，而是它的**确定性传感器**——`check-entry-graphs.mjs`（防功能全绿但模块图膨胀 37 MB 的隐性退化）、`model-type-comparison.grit`（单次 bug 沉淀为永久 AST 规则）、`faux provider` 零费用确定性测试，以及 `apps/p4` 的变异检查（验证测试本身有牙）。详见[质量靠能失败的东西](./02-quality-by-things-that-can-fail.md)。
+- **Pi 样本的独到强项**：对照这套分类，pi-mono 真正高含金量的部分不是散文规则，而是它的**确定性传感器**——`check-entry-graphs.mjs`（防功能全绿但模块图膨胀 37 MB 的隐性退化）、`check-model-type-comparison.mjs`（单次 bug 沉淀为永久文本检查，替代了原 Grit 插件）、`faux provider` 零费用确定性测试，以及 `apps/roam` 的变异检查（验证测试本身有牙）。详见[质量靠能失败的东西](./02-quality-by-things-that-can-fail.md)。
 - **值得吸纳的内核**：**能写成确定性红灯的，绝不只留在散文里**；报错信息直接告诉 agent 怎么改；用反向撤销（变异检查）防止测试空转。
 
 ### 3. 原生 CLI + 可检视状态账本，压低「上下文税」
@@ -53,7 +53,7 @@
 
 ### 5. 务实的增量演进，而不是一次性预设计大而全 Harness
 
-- **KOL 共识**：Birgitta Böckeler、Mitchell Hashimoto 与社区资深实践者普遍强调，好用的 harness 不是开工前画出来的完美框架，而是**踩到一个真实失败 → 加一个最小 guide 或 sensor → 定期清理失效脚手架**的渐进产物。Pi 自身在多轮演进中反复删整包、改 p4 流程（删掉坑表与旧阶段标签），正好印证了「规则与流程也是有生命周期的」。
+- **KOL 共识**：Birgitta Böckeler、Mitchell Hashimoto 与社区资深实践者普遍强调，好用的 harness 不是开工前画出来的完美框架，而是**踩到一个真实失败 → 加一个最小 guide 或 sensor → 定期清理失效脚手架**的渐进产物。Pi 自身在多轮演进中反复删整包、改 Pi Roam 流程（删掉坑表与旧阶段标签），正好印证了「规则与流程也是有生命周期的」。
 
 ## 二、实证反例、社区批评与真实事故（必须避开的坑）
 
@@ -66,7 +66,7 @@
   - **人工编写的 context 文件**也仅带来**约 4% 的边际提升**；
   - 无论人工还是自动生成，context 文件都会使推理 token 成本**普遍上升 20% 以上**（部分模型达 20%–34%）。
   - **根因是「agent 过于听话」**：目录地图和宽泛概览会诱导模型执行大量不必要的全仓遍历、额外 grep 与冗余测试，拉长推理链并抬高费用，却不提升解决核心问题的精度。
-- **对照 pi-mono 的警示**：pi-mono 根 `AGENTS.md` 已增长至约 15 KB，`apps/p4` 核心阅读路径估算约 19k tokens。外部团队照搬时最容易犯的错，就是把架构文档、目录树和泛泛规范全塞进常驻入口文件。
+- **对照 pi-mono 的警示**：pi-mono 根 `AGENTS.md` 已增长至约 20 KB（170 行 / 2,935 词），`apps/roam` 核心阅读路径估算约 37k tokens。外部团队照搬时最容易犯的错，就是把架构文档、目录树和泛泛规范全塞进常驻入口文件。
 - **避坑动作**：
   - 严禁把 `/init` 自动生成的仓库大纲直接提交为常驻 `AGENTS.md`；
   - 常驻 `AGENTS.md` 只保留**无法从代码直接推导的非标准命令、具体失败禁令与决策红线**；
@@ -78,7 +78,7 @@
   - **Martin Fowler 站点后续实验**（*Are Harnesses Worth the Cost?*）实测发现，叠加复杂多阶段编排与重型校验环的 harness，可能把 token 费用与耗时推高 **7–10 倍**，在前沿模型处理常规任务时未必产出显著更好的最终应用。
   - **Birgitta Böckeler** 指出行业 harness 的普遍短板：团队堆了很多**代码级传感器**（lint、单测、结构检查），却严重缺少**端到端业务行为传感器**——代码风格完美、测试全绿，但根本没满足真实用户意图。
   - **Hacker News 对「后台垃圾回收（GC）agent」的批评**：OpenAI 提出的周期性后台文档/架构清理 agent 若缺乏严格收敛条件，反而可能制造新的上下文污染与代码库熵增。
-- **避坑动作**：不要在项目初期就套用 `apps/p4` 全套双模型评审 + 变异检查 + 数百条决策账本；先配一条能测真实用户路径的端到端验收（或人机实操验收），再只针对高频失败点补确定性传感器。
+- **避坑动作**：不要在项目初期就套用 `apps/roam` 全套双模型评审 + 变异检查 + 数百条决策账本；先配一条能测真实用户路径的端到端验收（或人机实操验收），再只针对高频失败点补确定性传感器。
 
 ### 坑 3：「默认 YOLO + 安全全推给 OS」撞上真实世界的供应链与注入事故
 

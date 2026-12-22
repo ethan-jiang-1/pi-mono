@@ -15,7 +15,7 @@
 
 1. **单一基线声明与外部层隔离**：基线 tag 只在根 `README.md`、各卷 `README.md`、`_evidence/corpus.json` 与 `_coverage/` 声明；各编号正文页不放当前基线 banner，不放 `#L<number>` 源码行号锚点，也不在正文中裸写外部 GitHub tag URL（通过 `../_evidence/render.md#e###` 或说明性文字指向台账，使 `check-prose.mjs` 保持 0 违规）。卷一 `09` 页作为显式隔离的外部视角层，以结构化纯文本来源索引表记录公开外部出处，不写入 `_evidence/claims.json`，也不引入未钉版外链。
 2. **四类陈述区分**：必要时明确区分**运行时事实**、**主仓要求**、**扩展仓建议**与**仓库自定**。
-3. **事实唯一归属**：同一张机制清单（例如 12 个包、7 个 prompt、5 个 skill、check 9 步、entry-graph 预算表）只在一个权威页维护，其它卷只写结论摘要与相对链接。
+3. **事实唯一归属**：同一张机制清单（例如 12 个包、7 个 prompt、5 个 skill、check 14 步、entry-graph 预算表）只在一个权威页维护，其它卷只写结论摘要与相对链接。
 4. **SVG 图示纪律**：每张 SVG 必须具备 `width`、`height`、`viewBox`、`role="img"`、`<title>` 与 `<desc>`，必须放进所属卷的 `figures/` 目录并在对应正文被引用；任何新增或修改过的 SVG 必须用 `rsvg-convert` 渲染为 PNG 并经视觉检查确认无文字溢出、重叠或截断。
 
 ## 每次修改后的必跑验证

@@ -4,7 +4,7 @@
       "id": "E001",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "round-trip 测试断言持久化的 JSON 重放出相同的工具声明",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/test/system-prompt-updates.test.ts",
@@ -21,7 +21,7 @@
       "id": "E002",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "pre-2xx 抛：工厂函数抛出在 queueMicrotask 中被捕获并转为 stopReason: \"error\" 结算",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/ai/src/providers/faux.ts",
@@ -38,7 +38,7 @@
       "id": "E003",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "post-2xx 抛 / 中止结算：stopReason 为 \"error\" 或 \"aborted\" 时先推送部分流再推 error 事件并结束流",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/ai/src/providers/faux.ts",
@@ -55,7 +55,7 @@
       "id": "E004",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "取消信号检查：流式输出前逐块检查 signal?.aborted，中止时生成 createAbortedMessage 并推 error 事件终止",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/ai/src/providers/faux.ts",
@@ -72,7 +72,7 @@
       "id": "E005",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "挂起 / 轮询：streamOptions.deferred 注册 DeferredHandle、pollAfterMs 与 pendingFetches 计数",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/ai/src/providers/faux.ts",
@@ -89,7 +89,7 @@
       "id": "E006",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "注入重试替代件：FauxProviderState 维护 state.callCount，每次 stream 调用自增，响应工厂可按调用次数编排失败与成功",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/ai/src/providers/faux.ts",
@@ -106,7 +106,7 @@
       "id": "E007",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "FauxResponseFactory / resolveResponse 把宿主刚传来的真实 TranscriptContext、streamOptions、state、requestModel 传入响应工厂",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/ai/src/providers/faux.ts",
@@ -123,7 +123,7 @@
       "id": "E008",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "SessionManager.open(path, sessionDir?, cwdOverride?) 打开既有会话",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/session-manager.ts",
@@ -140,7 +140,7 @@
       "id": "E009",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "导出会话未给路径时生成带时间戳的 JSONL 文件名",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/session-export.ts",
@@ -158,7 +158,7 @@
       "id": "E010",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "bug-report 诊断包把 session.jsonl 以 application/x-ndjson 打包上传",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/bug-report.ts",
@@ -175,7 +175,7 @@
       "id": "E011",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "migrateV1ToV2 就地补出 id/parentId 树结构",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/session-manager.ts",
@@ -193,7 +193,7 @@
       "id": "E012",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "测试 harness 的 sessionManager 选项用于续接会话或测试 resume",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/test/suite/harness.ts",
@@ -211,7 +211,7 @@
       "id": "E013",
       "page": "13_recorded_session_snapshots/answer.md",
       "claim": "BeforeProviderRequestEvent：provider 请求发出前触发，可检查或替换最终 payload",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/extensions/types.ts",
@@ -228,7 +228,7 @@
       "id": "E014",
       "page": "13_recorded_session_snapshots/research.md",
       "claim": "round-trip 测试断言工具声明在 JSON 往返后不变",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/test/system-prompt-updates.test.ts",
@@ -245,7 +245,7 @@
       "id": "E015",
       "page": "13_recorded_session_snapshots/research.md",
       "claim": "compaction entry 携带被压缩 system message 的重放状态",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/compaction/compaction.ts",
@@ -263,7 +263,7 @@
       "id": "E016",
       "page": "13_recorded_session_snapshots/research.md",
       "claim": "测试 harness 的选项覆盖 provider、模型与 settings",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/test/suite/harness.ts",
@@ -281,7 +281,7 @@
       "id": "E017",
       "page": "13_recorded_session_snapshots/research.md",
       "claim": "SessionManager.open 用路径打开会话，可覆盖 sessionDir 与 cwd",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/session-manager.ts",
@@ -298,7 +298,7 @@
       "id": "E018",
       "page": "13_recorded_session_snapshots/research.md",
       "claim": "BeforeProviderRequestEvent：provider 请求发出前触发，可检查或替换最终 payload",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/extensions/types.ts",
@@ -315,7 +315,7 @@
       "id": "E019",
       "page": "13_recorded_session_snapshots/research.md",
       "claim": "emitBeforeProviderRequest 允许扩展替换或保留请求 payload",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/extensions/runner.ts",
@@ -333,7 +333,7 @@
       "id": "E020",
       "page": "13_recorded_session_snapshots/research.md",
       "claim": "SessionHeader 的 version 可缺省，缺省即 v1 旧会话",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/session-manager.ts",
@@ -351,7 +351,7 @@
       "id": "E021",
       "page": "13_recorded_session_snapshots/research.md",
       "claim": "导出未指定路径时用时间戳生成 session JSONL 文件名",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/session-export.ts",
@@ -369,7 +369,7 @@
       "id": "E022",
       "page": "13_recorded_session_snapshots/research.md",
       "claim": "/import 斜杠命令处理器 handleImportCommand 校验路径并触发会话导入",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/src/modes/interactive/interactive-mode.ts",
@@ -386,7 +386,7 @@
       "id": "E023",
       "page": "13_recorded_session_snapshots/research.md",
       "claim": "会话分享（session-share）将临时目录里的 session.jsonl 写入分享载荷",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/src/modes/interactive/session-share.ts",
@@ -403,7 +403,7 @@
       "id": "E024",
       "page": "13_recorded_session_snapshots/research.md",
       "claim": "bug-report 把 session.jsonl 作为 application/x-ndjson 打进诊断包",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/bug-report.ts",
@@ -420,7 +420,7 @@
       "id": "E025",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`CONTRIBUTING.md#L5-L11`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -438,7 +438,7 @@
       "id": "E026",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`CONTRIBUTING.md#L13-L19`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -456,7 +456,7 @@
       "id": "E027",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`CONTRIBUTING.md#L21-L34`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -474,7 +474,7 @@
       "id": "E028",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`CONTRIBUTING.md#L36-L48`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -492,7 +492,7 @@
       "id": "E029",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`CONTRIBUTING.md#L56-L71`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -510,7 +510,7 @@
       "id": "E030",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`issue-gate.yml#L3-L5`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/issue-gate.yml",
@@ -528,7 +528,7 @@
       "id": "E031",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`issue-gate.yml#L25-L33`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/issue-gate.yml",
@@ -546,7 +546,7 @@
       "id": "E032",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`issue-gate.yml#L102-L116`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/issue-gate.yml",
@@ -564,7 +564,7 @@
       "id": "E033",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": ".github/workflows/issue-gate.yml 对未批准新贡献者 issue 评论说明 auto-close 与 lgtmi/lgtm 规则，并以 state_reason: 'not_planned' 关闭",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/issue-gate.yml",
@@ -582,7 +582,7 @@
       "id": "E034",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`pr-gate.yml#L3-L5`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/pr-gate.yml",
@@ -600,7 +600,7 @@
       "id": "E035",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": ".github/workflows/pr-gate.yml 跳过受信 bot 并读取 .github/APPROVED_CONTRIBUTORS 与协作者权限",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/pr-gate.yml",
@@ -618,7 +618,7 @@
       "id": "E036",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`pr-gate.yml#L101-L128`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/pr-gate.yml",
@@ -636,7 +636,7 @@
       "id": "E037",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`approve-contributor.yml#L3-L5`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/approve-contributor.yml",
@@ -654,7 +654,7 @@
       "id": "E038",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`approve-contributor.yml#L27-L60`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/approve-contributor.yml",
@@ -672,7 +672,7 @@
       "id": "E039",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`approve-contributor.yml#L133-L183`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/approve-contributor.yml",
@@ -690,7 +690,7 @@
       "id": "E040",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": ".github/workflows/issue-gate.yml 的 getTextFile(path) 仅从默认分支读取批准名单等文本文件（不读取 issue 模板，也不运行 npm run check）",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/issue-gate.yml",
@@ -708,7 +708,7 @@
       "id": "E041",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`pr-gate.yml#L44-L56`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/pr-gate.yml",
@@ -726,7 +726,7 @@
       "id": "E042",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "AGENTS.md 的 Code Quality 节规定读全文件再改动、参照 sibling 实现、tagged union 禁 in、无冗余运行时检查、禁序列化比较与仅用可擦除 TypeScript 语法",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "AGENTS.md",
@@ -743,17 +743,16 @@
     {
       "id": "E043",
       "page": "12_pi_philosophy/sdlc_evidence.md",
-      "claim": "AGENTS.md Commands：改代码后跑 npm run check，需要 dist 时跑 npm run build，未获请求不跑 npm test",
-      "checkedAt": "v1.10.0",
+      "claim": "AGENTS.md Commands：改代码后和每次提交前在仓库根跑 npm run check（覆盖 packages/* 与 apps/roam，不覆盖 apps/p2），需要 dist 时跑 npm run build，未获请求不跑 npm test",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "AGENTS.md",
           "locator": {
             "kind": "text",
-            "value": "## Commands\n\n- After code changes (not docs): `npm run check` (full output, no tail). Fix all errors, warnings, and infos before committing. Does not run tests.\n- `apps/p2` is outside the root check and the root tests. After p2 changes also run `cd apps/p2 && npm run check`; p2's suite is `cd apps/p2 && npm test` (TUI tests need Node 26, browser tests need `CHROMIUM_BIN`).\n- A source checkout has no pi-env daemon binary: build it with `npm --prefix packages/env run build:daemon` (Cargo) before running p2 or its file completion tests, and again after changes to `packages/env/daemon`. Without it local sessions have no `@` file completion.\n- Run `npm run build` whenever something needs built output (`dist/`): tests or benchmarks that import built packages, Durable's workerd suite. The full suites of Chord and Durable need it: Chord's tests that start Node processes or bundle with esbuild load workspace packages from `dist/` (the rest run from source by its vitest config), and Durable imports pi-ai's `utils/*`, which have no source export. Never use it to type check or lint: that is `npm run check`, the preferred check.\n- Never run `npm test` unless requested by the user.\n- Never run the full vitest suite directly: it includes e2e tests that activate when endpoint/auth env vars are present. For all non-e2e tests, run `./test.sh` from the repo root. It runs `packages/*` only. Otherwise run specific tests from the package root:"
+            "value": "## Commands"
           },
-          "quote": "## Commands\n\n- After code changes (not docs): `npm run check` (full output, no tail). Fix all errors, warnings, and infos before committing. Does not run tests.\n- `apps/p2` is outside the root check and the root tests. After p2 changes also run `cd apps/p2 && npm run check`; p2's suite is `cd apps/p2 && npm test` (TUI tests need Node 26, browser tests need `CHROMIUM_BIN`).\n- A source checkout has no pi-env daemon binary: build it with `npm --prefix packages/env run build:daemon` (Cargo) before running p2 or its file completion tests, and again after changes to `packages/env/daemon`. Without it local sessions have no `@` file completion.\n- Run `npm run build` whenever something needs built output (`dist/`): tests or benchmarks that import built packages, Durable's workerd suite. The full suites of Chord and Durable need it: Chord's tests that start Node processes or bundle with esbuild load workspace packages from `dist/` (the rest run from source by its vitest config), and Durable imports pi-ai's `utils/*`, which have no source export. Never use it to type check or lint: that is `npm run check`, the preferred check.\n- Never run `npm test` unless requested by the user.\n- Never run the full vitest suite directly: it includes e2e tests that activate when endpoint/auth env vars are present. For all non-e2e tests, run `./test.sh` from the repo root. It runs `packages/*` only. Otherwise run specific tests from the package root:",
-          "hintLine": 52
+          "quote": "- After code changes (not docs), and before every commit: `npm run check` at the repository root (full output, no tail). It covers `packages/*` and `apps/roam` (not `apps/p2`), its checks side by side: Biome over the files changed against `origin/main` (`npm run check:all` lints every file, as CI does), TypeScript incremental (its build info in `node_modules/.cache/check`), the repository's own checks. Warm it takes a few seconds; the first run in a fresh worktree about 6 s. The pre-commit hook runs it too. Fix all errors, warnings, and infos before committing. Does not run tests."
         }
       ]
     },
@@ -761,35 +760,31 @@
       "id": "E044",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "AGENTS.md 的 Dependency and Install Security 节要求直接 registry 依赖（含内部 workspace 依赖）精确锁定、--ignore-scripts 安装、审查 lockfile 变更与 install-lock 允许列表",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "AGENTS.md",
           "locator": {
-            "kind": "text",
-            "value": "## Dependency and Install Security - Treat npm dep and lockfile changes as reviewed code. Direct registry deps, includin"
+            "kind": "heading",
+            "value": "Dependency and Install Security"
           },
-          "quote": "## Dependency and Install Security - Treat npm dep and lockfile changes as reviewed code. Direct registry deps, including internal workspace deps, stay pinned to exact versions. - When updating `undici`, you MUST read its changelog/release notes for the target version and evaluate whether any changes may affect functionality before applying the update. - Hydrate/update locally with `npm install --ignore-scripts`; clean/CI-style with `npm ci --ignore-scripts`. Don't run lifecycle scripts unless the user asks. - If dep metadata changes, refresh `package-lock.json` with `npm install --package-lock-only --ignore-scripts`. - If `packages/coding-agent/install-lock/` needs regen, run `node scripts/generate-coding-agent-install-lock.mjs` (verify with `--check` or `npm run check`). New deps with lifecycle scripts require review and an explicit allowlist entry in that script; never add one silently. - Pre-commit blocks lockfile commits unless `PI_ALLOW_LOCKFILE_CHANGE=1`. Don't bypass unless the user wants the lockfile change committed.",
-          "hintLine": 68,
-          "volatility": "high"
+          "quote": "- Treat npm dep and lockfile changes as reviewed code. Direct registry deps, including internal workspace deps, stay pinned to exact versions."
         }
       ]
     },
     {
       "id": "E045",
       "page": "12_pi_philosophy/sdlc_evidence.md",
-      "claim": "根 package.json 的 check 脚本串联 9 步门禁（Biome、check:pinned-deps、check:runtime-deps、check:ts-imports、check:entry-graphs、check:install-lock:coding-agent、双 tsc --noEmit 与 check:browser-smoke）",
-      "checkedAt": "v1.10.0",
+      "claim": "根 package.json 的 check 脚本委派给 scripts/check.mjs，并行执行 14 步门禁（10 步根检查 + 4 步 apps/roam 检查）",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "package.json",
           "locator": {
             "kind": "text",
-            "value": "\"check\": \"node scripts/biome-check.mjs --write && npm run check:pinned-deps && npm run check:runtime-deps && n"
+            "value": "\"check\": \"node scripts/check.mjs\","
           },
-          "quote": "\"check\": \"node scripts/biome-check.mjs --write && npm run check:pinned-deps && npm run check:runtime-deps && npm run check:ts-imports && npm run check:entry-graphs && npm run check:install-lock:coding-agent && tsc --noEmit && tsc --noEmit -p packages/coding-agent/examples/tsconfig.json && npm run check:browser-smoke\"",
-          "hintLine": 20,
-          "volatility": "high"
+          "quote": "\"check\": \"node scripts/check.mjs\",\n\t\t\"check:all\": \"node scripts/check.mjs --all\","
         }
       ]
     },
@@ -797,7 +792,7 @@
       "id": "E046",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/check-pinned-deps.mjs#L4-L7`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-pinned-deps.mjs",
@@ -815,7 +810,7 @@
       "id": "E047",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/check-pinned-deps.mjs#L24-L34`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-pinned-deps.mjs",
@@ -833,7 +828,7 @@
       "id": "E048",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/check-pinned-deps.mjs#L40-L59`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-pinned-deps.mjs",
@@ -851,7 +846,7 @@
       "id": "E049",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/check-runtime-deps.mjs#L26-L43`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-runtime-deps.mjs",
@@ -869,7 +864,7 @@
       "id": "E050",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/check-runtime-deps.mjs#L45-L80`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-runtime-deps.mjs",
@@ -886,18 +881,16 @@
     {
       "id": "E051",
       "page": "12_pi_philosophy/sdlc_evidence.md",
-      "claim": "证据：`scripts/check-runtime-deps.mjs#L83-L123`",
-      "checkedAt": "v1.10.0",
+      "claim": "scripts/check-runtime-deps.mjs 通过 TypeScript 7.1 API（typescript/ast、typescript/fs、typescript/sync）扫描公开包运行时依赖",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-runtime-deps.mjs",
           "locator": {
             "kind": "text",
-            "value": ") { checkSpecifier(node.arguments[0]); } node.forEachChild(visit); } visit(source); } const packages = getPublicWorkspac"
+            "value": "const snapshot = api.createSnapshot({ openProjects: packages.map(({ configPath }) => configPath) });"
           },
-          "quote": ") { checkSpecifier(node.arguments[0]); } node.forEachChild(visit); } visit(source); } const packages = getPublicWorkspacePackages() .map(({ directory }) => ({ directory, sourceDirectory: resolve(directory, \"src\") })) .filter(({ sourceDirectory }) => existsSync(sourceDirectory)) .map(({ directory, sourceDirectory }) => { const configPath = resolve(directory, \"tsconfig.build.json\"); return { sourceDirectory, manifest: JSON.parse(readFileSync(join(directory, \"package.json\"), \"utf8\")), configPath: existsSync(configPath) ? configPath : resolve(directory, fallbackConfigName), }; }); const fallbackConfigs = new Set( packages.map(({ configPath }) => configPath).filter((path) => path.endsWith(fallbackConfigName)), ); const api = new API({ cwd: process.cwd(), fs: { fileExists: (fileName) => (fallbackConfigs.has(resolve(fileName)) ? true : undefined), readFile: (fileName) => (fallbackConfigs.has(resolve(fileName)) ? fallbackConfig : undefined), }, }); try { const snapshot = api.updateSnapshot({ openProjects: packages.map(({ configPath }) => configPath) }); for (const { sourceDirectory, manifest, configPath } of packages) { const project = snapshot.getProject(configPath); const diagnostics = project.program.getConfigFileParsingDiagnostics(); if (diagnostics.length > 0) throw new Error(diagnostics.map((diagnostic) => diagnostic.text).join(\"\\n\")); const roots = new Set(project.rootFiles.map((file) => resolve(file))); for (const fileName of project.program.getSourceFileNames()) { if (fileName.endsWith(\".d.ts\") || fileName.endsWith(\".json\")) continue; const path = relative(sourceDirectory, resolve(fileName)); if (path.startsWith(\"..\") || isAbsolute(path)) continue;",
-          "hintLine": 83,
-          "volatility": "high"
+          "quote": "import { serverFS } from \"typescript/fs\";\nimport { API } from \"typescript/sync\";"
         }
       ]
     },
@@ -905,7 +898,7 @@
       "id": "E052",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "scripts/generate-coding-agent-install-lock.mjs 校验 install-lock 为 lockfileVersion 3、内部包版本一致、无 dev/extraneous 条目且仅允许白名单 install scripts",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/generate-coding-agent-install-lock.mjs",
@@ -923,7 +916,7 @@
       "id": "E053",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "scripts/generate-coding-agent-install-lock.mjs --check 校验 packages/coding-agent/install-lock 生成文件存在且与重算结果逐字一致",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/generate-coding-agent-install-lock.mjs",
@@ -940,36 +933,32 @@
     {
       "id": "E054",
       "page": "12_pi_philosophy/sdlc_evidence.md",
-      "claim": "证据：`.husky/pre-commit#L3-L17`",
-      "checkedAt": "v1.10.0",
+      "claim": ".husky/pre-commit：先执行 check-lockfile-commit.mjs，再执行 npm run check，最后重新 git add 此前 staged 文件",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".husky/pre-commit",
           "locator": {
             "kind": "text",
-            "value": "# Get list of staged files before running check STAGED_FILES=$(git diff --cached --name-only) node scripts/check-lockfil"
+            "value": "node scripts/check-lockfile-commit.mjs"
           },
-          "quote": "# Get list of staged files before running check STAGED_FILES=$(git diff --cached --name-only) node scripts/check-lockfile-commit.mjs if [ $? -ne 0 ]; then exit 1 fi # Run the check script (formatting, linting, and type checking) echo \"Running formatting, linting, and type checking...\" npm run check if [ $? -ne 0 ]; then echo \"❌ Checks failed. Please fix the errors before committing.\" exit 1 fi",
-          "hintLine": 3,
-          "volatility": "high"
+          "quote": "# Run the check script (formatting, linting and type checking of packages/* and apps/roam, the browser smoke check)"
         }
       ]
     },
     {
       "id": "E055",
       "page": "12_pi_philosophy/sdlc_evidence.md",
-      "claim": "证据：`.husky/pre-commit#L19-L35`",
-      "checkedAt": "v1.10.0",
+      "claim": "scripts/git-hooks.mjs 管理 .husky/ 钩子路径；apps/p2 与重复的 browser-smoke 块已从 .husky/pre-commit 移除（browser smoke 并入根 npm run check）",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".husky/pre-commit",
           "locator": {
             "kind": "text",
-            "value": "# p2 has its own check (own biome.json, TypeScript 5.9; apps/ is outside the root Biome and tsc configs). # apps/ exists"
+            "value": "npm run check"
           },
-          "quote": "# p2 has its own check (own biome.json, TypeScript 5.9; apps/ is outside the root Biome and tsc configs). # apps/ exists only in pi-private. if [ -d apps/p2 ]; then for file in $STAGED_FILES; do case \"$file\" in apps/p2/*|packages/*|package.json|package-lock.json|tsconfig.json|tsconfig.base.json) echo \"Checking apps/p2...\" npm --prefix apps/p2 run check if [ $? -ne 0 ]; then echo \"❌ apps/p2 checks failed.\" exit 1 fi break ;; esac done fi",
-          "hintLine": 19,
-          "volatility": "high"
+          "quote": "# Restage files that were previously staged and may have been modified by formatting"
         }
       ]
     },
@@ -977,7 +966,7 @@
       "id": "E056",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/check-lockfile-commit.mjs#L5-L6`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-lockfile-commit.mjs",
@@ -995,7 +984,7 @@
       "id": "E057",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/check-lockfile-commit.mjs#L77-L103`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-lockfile-commit.mjs",
@@ -1013,7 +1002,7 @@
       "id": "E058",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/check-lockfile-commit.mjs#L117-L120`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-lockfile-commit.mjs",
@@ -1031,7 +1020,7 @@
       "id": "E059",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "ci.yml build-check 步执行 npm ci --ignore-scripts、npm run build、npm run check 与 check:released-changelogs",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/ci.yml",
@@ -1048,7 +1037,7 @@
       "id": "E060",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`ci.yml#L4-L9`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/ci.yml",
@@ -1066,7 +1055,7 @@
       "id": "E061",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "ci.yml 拆分 build-check（ubuntu-latest）与 8-job os × name test 矩阵（ubuntu-latest/macos-latest × coding-agent/durable/chord/other；Linux 跑 scripts/test-suite.sh，macOS 经 ./test.sh 跑）",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/ci.yml",
@@ -1082,18 +1071,16 @@
     {
       "id": "E062",
       "page": "12_pi_philosophy/sdlc_evidence.md",
-      "claim": "证据：`package.json#L38-L42`",
-      "checkedAt": "v1.10.0",
+      "claim": "根 package.json 定义 profile:tui、profile:rpc，并把 test 指向并行运行器 node scripts/test-all.mjs",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "package.json",
           "locator": {
             "kind": "text",
-            "value": "\"profile:tui\": \"node scripts/profile-coding-agent-node.mjs --mode tui\", \"profile:rpc\": \"node scripts/profile-coding-agent-node.mjs --mode rpc\", \"test\""
+            "value": "\"test\": \"node scripts/test-all.mjs\","
           },
-          "quote": "\"profile:tui\": \"node scripts/profile-coding-agent-node.mjs --mode tui\", \"profile:rpc\": \"node scripts/profile-coding-agent-node.mjs --mode rpc\", \"test\": \"npm run test:scripts && npm run test --workspace packages --if-present\", \"test:scripts\": \"node --test scripts/*.test.mjs scripts/*.test.ts\", \"test:mcp-conformance\": \"node packages/coding-agent/test/mcp-conformance/run.ts\",",
-          "hintLine": 38,
-          "volatility": "high"
+          "quote": "\"profile:tui\": \"node scripts/profile-coding-agent-node.mjs --mode tui\",\n\t\t\"profile:rpc\": \"node scripts/profile-coding-agent-node.mjs --mode rpc\",\n\t\t\"test\": \"node scripts/test-all.mjs\","
         }
       ]
     },
@@ -1101,7 +1088,7 @@
       "id": "E063",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`packages/agent/package.json#L19-L23`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/agent/package.json",
@@ -1118,17 +1105,16 @@
     {
       "id": "E064",
       "page": "12_pi_philosophy/sdlc_evidence.md",
-      "claim": "packages/coding-agent 的 test 脚本为 vitest --run",
-      "checkedAt": "v1.10.0",
+      "claim": "packages/coding-agent 的 test 脚本先后执行 vitest --run 与 vitest --run --config vitest.isolated.config.ts",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/package.json",
           "locator": {
             "kind": "text",
-            "value": "\"test\": \"vitest --run\","
+            "value": "\"test\": \"vitest --run && vitest --run --config vitest.isolated.config.ts\","
           },
-          "quote": "\"clean\": \"node ../../scripts/package-files.mjs clean dist\",\n\t\t\"build\": \"npm run build:unbundled && node ../../scripts/build-coding-agent-bundle.mjs\",\n\t\t\"build:unbundled\": \"tsc -p tsconfig.build.json && node ../../scripts/package-files.mjs executable dist/cli.js dist/rpc-entry.js && npm run copy-assets\",\n\t\t\"build:binary\": \"npm --prefix ../tui run build && npm --prefix ../telemetry run build && npm --prefix ../ai run build && npm --prefix ../agent run build && npm run build && bun build --compile --no-compile-autoload-bunfig --no-compile-autoload-dotenv --compile-autoload-package-json ./dist/bun/cli.js ./src/utils/image-resize-worker.ts ./src/extensions/codemode/worker.ts --outfile dist/pi && npm run copy-binary-assets\",\n\t\t\"copy-assets\": \"node ../../scripts/package-files.mjs copy \\\"src/modes/interactive/theme/*.json\\\" dist/modes/interactive/theme && node ../../scripts/package-files.mjs copy \\\"src/modes/interactive/assets/*.png\\\" dist/modes/interactive/assets && node ../../scripts/package-files.mjs copy src/core/export-html/template.html src/core/export-html/template.css src/core/export-html/template.js dist/core/export-html && node ../../scripts/package-files.mjs copy \\\"src/core/export-html/vendor/*.js\\\" dist/core/export-html/vendor\",\n\t\t\"copy-binary-assets\": \"node ../../scripts/package-files.mjs copy package.json README.md CHANGELOG.md docs examples ../../node_modules/@silvia-odwyer/photon-node/photon_rs_bg.wasm dist && node ../../scripts/package-files.mjs copy \\\"src/modes/interactive/theme/*.json\\\" dist/theme && node ../../scripts/package-files.mjs copy \\\"src/modes/interactive/assets/*.png\\\" dist/assets && node ../../scripts/package-files.mjs copy src/core/export-html/template.html dist/export-html && node ../../scripts/package-files.mjs copy \\\"src/core/export-html/vendor/*.js\\\" dist/export-html/vendor\",\n\t\t\"test\": \"vitest --run\",\n\t\t\"generate:schemas\": \"node --import ./src/experimental/source-resolver.ts scripts/generate-schemas.ts\",\n\t\t\"generate:references\": \"node --import ./src/experimental/source-resolver.ts scripts/generate-references.ts\",\n\t\t\"prepublishOnly\": \"npm run clean && npm run build\"",
-          "hintLine": 38
+          "quote": "\"test\": \"vitest --run && vitest --run --config vitest.isolated.config.ts\","
         }
       ]
     },
@@ -1136,7 +1122,7 @@
       "id": "E065",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "packages/tui 的 test 脚本使用 node --test 限定 test/*.test.ts",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/tui/package.json",
@@ -1153,7 +1139,7 @@
       "id": "E066",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": ".github/workflows/ci.yml 的 mcp-conformance job 独立运行 npm run test:mcp-conformance，对照官方套件与 baseline.json 检查回归",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/ci.yml",
@@ -1171,7 +1157,7 @@
       "id": "E067",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`test.sh#L4-L37`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "test.sh",
@@ -1189,7 +1175,7 @@
       "id": "E068",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`test.sh#L39-L64`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "test.sh",
@@ -1207,7 +1193,7 @@
       "id": "E069",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`env.yml#L6-L13`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/env.yml",
@@ -1225,7 +1211,7 @@
       "id": "E070",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`env.yml#L25-L72`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/env.yml",
@@ -1243,7 +1229,7 @@
       "id": "E071",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": ".github/workflows/env.yml 的 release-daemons 矩阵在多平台测试每个发布的 pi-env daemon 产物",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/env.yml",
@@ -1261,7 +1247,7 @@
       "id": "E072",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`env.yml#L128-L200`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/env.yml",
@@ -1279,7 +1265,7 @@
       "id": "E073",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": ".github/workflows/nix.yml 在 v*.*.* tag 与 Nix/lock/package/install-lock 相关路径的 PR 上触发",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/nix.yml",
@@ -1297,7 +1283,7 @@
       "id": "E074",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": ".github/workflows/nix.yml 在 x86_64-linux 运行 nix flake check --all-systems --no-build、执行 nix build 与 pi --version/--help smoke，并在 tag 成功后 fast-forward stable",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/nix.yml",
@@ -1315,7 +1301,7 @@
       "id": "E075",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`npm-audit.yml#L3-L6`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/npm-audit.yml",
@@ -1333,7 +1319,7 @@
       "id": "E076",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`npm-audit.yml#L24-L31`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/npm-audit.yml",
@@ -1351,7 +1337,7 @@
       "id": "E077",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "scripts/npm-audit.mjs 将 auditLevel 设为 moderate 并维护 acceptedAdvisories 显式豁免表",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/npm-audit.mjs",
@@ -1369,7 +1355,7 @@
       "id": "E078",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "scripts/npm-audit.mjs 对达到 moderate 及以上的未豁免 advisory 失败，并校验已接受豁免的包名匹配",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/npm-audit.mjs",
@@ -1387,7 +1373,7 @@
       "id": "E079",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "packages/evals/README.md 的 Run evals 节说明 host smoke、按需文档审计与 documentation-lift eval 需配置 PI_PROVIDER 与 PI_MODEL",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/evals/README.md",
@@ -1405,7 +1391,7 @@
       "id": "E080",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "packages/evals/package.json 定义 eval / eval:host / eval:docs 脚本（不在普通 PR 主 CI 中调用）",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/evals/package.json",
@@ -1423,7 +1409,7 @@
       "id": "E081",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`build-binaries.yml#L131-L208`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/build-binaries.yml",
@@ -1441,7 +1427,7 @@
       "id": "E082",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "scripts/check-pinned-deps.mjs 仅跳过非 registry specifier（workspace:/file:/link:/portal:/git+/https: 等），并提取 npm: 别名目标校验精确 semver",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-pinned-deps.mjs",
@@ -1459,7 +1445,7 @@
       "id": "E083",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/check-pinned-deps.mjs#L48-L56`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-pinned-deps.mjs",
@@ -1477,16 +1463,15 @@
       "id": "E084",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "packages/coding-agent 的直接 registry 依赖（含内部 @earendil-works/pi-* 与外部依赖）均使用精确版本，无 ^ 范围",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/package.json",
           "locator": {
-            "kind": "regex",
-            "value": "\"@earendil-works/pi-ai\":\\s*\"\\d+\\.\\d+\\.\\d+\""
+            "kind": "pin",
+            "value": "@earendil-works/pi-ai"
           },
-          "quote": "\"dependencies\": {\n\t\t\"@earendil-works/pi-agent-core\": \"1.10.0\",\n\t\t\"@earendil-works/pi-ai\": \"1.10.0\",\n\t\t\"@earendil-works/pi-codemode\": \"1.10.0\",\n\t\t\"@earendil-works/pi-mcp\": \"1.10.0\",\n\t\t\"@earendil-works/pi-schema\": \"1.10.0\",\n\t\t\"@earendil-works/pi-tui\": \"1.10.0\",\n\t\t\"@silvia-odwyer/photon-node\": \"0.3.4\",\n\t\t\"brace-expansion\": \"5.0.12\",\n\t\t\"chalk\": \"6.0.0\",",
-          "hintLine": 45
+          "quote": "\"@earendil-works/pi-ai\":"
         }
       ]
     },
@@ -1494,7 +1479,7 @@
       "id": "E085",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`package-lock.json#L1-L6`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "package-lock.json",
@@ -1512,7 +1497,7 @@
       "id": "E086",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "package-lock.json 的 registry 条目携带 resolved URL 与 sha512 integrity 校验和",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "package-lock.json",
@@ -1529,7 +1514,7 @@
       "id": "E087",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": ".github/workflows/ci.yml 各 job 使用 npm ci --ignore-scripts 安装依赖",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/ci.yml",
@@ -1547,7 +1532,7 @@
       "id": "E088",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "scripts/generate-coding-agent-install-lock.mjs 清理 dev/devOptional/extraneous/link 字段生成纯净生产 install-lock 条目",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/generate-coding-agent-install-lock.mjs",
@@ -1565,7 +1550,7 @@
       "id": "E089",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "install-lock 允许的 lifecycle script 白名单当前仅保留 protobufjs@7.6.6 一项",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/generate-coding-agent-install-lock.mjs",
@@ -1582,7 +1567,7 @@
       "id": "E090",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "scripts/generate-coding-agent-install-lock.mjs 对未列入 allowedInstallScriptPackages 的带 install script 依赖直接报错失败",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/generate-coding-agent-install-lock.mjs",
@@ -1600,7 +1585,7 @@
       "id": "E091",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "scripts/release.mjs 在提交打 tag 前执行 npm run check:package-install 消费端安装校验",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/release.mjs",
@@ -1617,7 +1602,7 @@
       "id": "E092",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`build-binaries.yml#L363-L376`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/build-binaries.yml",
@@ -1635,7 +1620,7 @@
       "id": "E093",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "ci.yml 的 build-check 步仅执行 check 与 released-changelogs，不包含 check:package-install",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/ci.yml",
@@ -1652,7 +1637,7 @@
       "id": "E094",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`.pi/skills/release.md#L8-L16`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".pi/skills/release.md",
@@ -1670,7 +1655,7 @@
       "id": "E095",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`.pi/skills/release.md#L14-L35`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".pi/skills/release.md",
@@ -1688,7 +1673,7 @@
       "id": "E096",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "scripts/release.mjs 主流程：校验 npm >= 11 与干净工作树、npm 注册检查、pin Nix 模型目录、bump 版本、更新 changelog、生成产物、跑 check/build:offline/test.sh（支持 PI_RELEASE_SKIP_TESTS=1）/check:package-install",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/release.mjs",
@@ -1705,7 +1690,7 @@
       "id": "E097",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "scripts/release.mjs 提交 Release commit 与 vX.Y.Z tag，补充下一周期 [Unreleased] 并 push main 与 tag",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/release.mjs",
@@ -1722,7 +1707,7 @@
       "id": "E098",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`nix.yml#L3-L13`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/nix.yml",
@@ -1740,7 +1725,7 @@
       "id": "E099",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": ".github/workflows/nix.yml 注释明确 release tag 必须使用其已提交的 model catalog pin，非 tag 运行才刷新过时 pin",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/nix.yml",
@@ -1758,7 +1743,7 @@
       "id": "E100",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`build-binaries.yml#L3-L16`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/build-binaries.yml",
@@ -1776,7 +1761,7 @@
       "id": "E101",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`build-binaries.yml#L52-L121`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/build-binaries.yml",
@@ -1794,7 +1779,7 @@
       "id": "E102",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`build-binaries.yml#L210-L301`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/build-binaries.yml",
@@ -1812,7 +1797,7 @@
       "id": "E103",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`build-binaries.yml#L312-L384`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/build-binaries.yml",
@@ -1830,7 +1815,7 @@
       "id": "E104",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/publish.mjs#L13-L28`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/publish.mjs",
@@ -1848,7 +1833,7 @@
       "id": "E105",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/publish-release-announcement.mjs#L70-L126`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/publish-release-announcement.mjs",
@@ -1866,7 +1851,7 @@
       "id": "E106",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/publish-release-announcement.mjs#L224-L240`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/publish-release-announcement.mjs",
@@ -1884,7 +1869,7 @@
       "id": "E107",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "scripts/publish-release-announcement.mjs 的 advanceLatestRelease() 通过读-比-写条件更新 latest 指针，防止旧版本覆盖新版本",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/publish-release-announcement.mjs",
@@ -1902,7 +1887,7 @@
       "id": "E108",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`build-binaries.yml#L427-L455`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/build-binaries.yml",
@@ -1920,7 +1905,7 @@
       "id": "E109",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": ".github/workflows/build-binaries.yml 公开 GitHub Release 后配置 cleanup-draft-github-release（always()），任一前置发布步骤失败则清理残留 draft",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/build-binaries.yml",
@@ -1938,7 +1923,7 @@
       "id": "E110",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": ".pi/skills/release.md 第 6 步：CI publish 或 announcement 失败时重跑失败 job/workflow（publish 幂等跳过已发布版本），不得对同一版本重跑 release:patch/minor",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".pi/skills/release.md",
@@ -1955,7 +1940,7 @@
       "id": "E111",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/publish.mjs#L44-L53`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/publish.mjs",
@@ -1973,7 +1958,7 @@
       "id": "E112",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/publish-release-announcement.mjs#L291-L329`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/publish-release-announcement.mjs",
@@ -1991,7 +1976,7 @@
       "id": "E113",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": ".github/workflows/nix.yml 的 update-stable job 依赖 build 成功并在 tag 事件上无 --force fast-forward 推送 stable 分支",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/nix.yml",
@@ -2009,7 +1994,7 @@
       "id": "E114",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": ".pi/skills/release.md 第 5 步：Nix 构建失败时 stable 停留在上一版本，tag 不可改写，应修 main 并在下一版本发布",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".pi/skills/release.md",
@@ -2026,7 +2011,7 @@
       "id": "E115",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`build-binaries.yml#L279-L293`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/build-binaries.yml",
@@ -2044,7 +2029,7 @@
       "id": "E116",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`publish-model-catalog.yml#L1-L33`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/publish-model-catalog.yml",
@@ -2062,7 +2047,7 @@
       "id": "E117",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "publish-model-catalog.yml 的 publish job 依赖 generate，手动发布须显式 inputs.publish 为真",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/publish-model-catalog.yml",
@@ -2079,7 +2064,7 @@
       "id": "E118",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": ".github/workflows/publish-model-catalog.yml 的 generate job 校验 workflow_run 成功与 main 分支，运行模型目录生成、校验与兼容性检查",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/publish-model-catalog.yml",
@@ -2097,7 +2082,7 @@
       "id": "E119",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "scripts/publish-model-catalog.mjs 强制校验 REQUIRED_PROVIDERS（anthropic/openai/openrouter）、provider shard 一致性、重复身份、chat 投影与 MINIMUM_MODEL_COUNT >= 500，并以 full catalog SHA-256 为 revision",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/publish-model-catalog.mjs",
@@ -2123,7 +2108,7 @@
       "id": "E120",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "scripts/publish-model-catalog.mjs 先下载并校验现有 index，按不可变 revision 上传对象后再条件更新 index，相同 revision 跳过重复上传",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/publish-model-catalog.mjs",
@@ -2141,7 +2126,7 @@
       "id": "E121",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`check-lockfile-commit.mjs#L77-L120`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-lockfile-commit.mjs",
@@ -2159,7 +2144,7 @@
       "id": "E122",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "ci.yml 包含 build-check、8-job os × name test 矩阵与独立的 mcp-conformance 三个 job",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/ci.yml",
@@ -2176,7 +2161,7 @@
       "id": "E123",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/check-pinned-deps.mjs#L25-L56`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-pinned-deps.mjs",
@@ -2194,7 +2179,7 @@
       "id": "E124",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`build-binaries.yml#L427-L481`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/build-binaries.yml",
@@ -2212,7 +2197,7 @@
       "id": "E125",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": "证据：`scripts/publish-release-announcement.mjs#L105-L126`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/publish-release-announcement.mjs",
@@ -2230,7 +2215,7 @@
       "id": "E126",
       "page": "12_pi_philosophy/sdlc_evidence.md",
       "claim": ".github/workflows/publish-model-catalog.yml 将生成的模型目录上传为 artifact（model-catalog-json），再由独立 publish job 按条件发布",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/publish-model-catalog.yml",
@@ -2248,7 +2233,7 @@
       "id": "E127",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/check-entry-graphs.mjs#L4-L12`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-entry-graphs.mjs",
@@ -2266,7 +2251,7 @@
       "id": "E128",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/check-entry-graphs.mjs#L11-L12`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-entry-graphs.mjs",
@@ -2284,7 +2269,7 @@
       "id": "E129",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "check-entry-graphs.mjs 将 9 个 workspace 包名映射到各自 src 根，追踪跨包 value import",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-entry-graphs.mjs",
@@ -2301,7 +2286,7 @@
       "id": "E130",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "check-entry-graphs.mjs 用正则扫描静态 import/export（排除 type），外部依赖在图边界停止",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-entry-graphs.mjs",
@@ -2317,17 +2302,16 @@
     {
       "id": "E131",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
-      "claim": "check-entry-graphs.mjs 的 BUDGETS 覆盖 5 个包共 12 个声明入口（含 ./utils/validation: 42 override，./images/fit: 102）",
-      "checkedAt": "v1.10.0",
+      "claim": "check-entry-graphs.mjs 的 BUDGETS 覆盖 5 个包共 12 个声明入口（含 ./utils/validation: 42 override，./images/fit: 103）",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-entry-graphs.mjs",
           "locator": {
             "kind": "text",
-            "value": "* Budgets are deliberate. Entries with no budget remain unbounded; each listed entry states the\n * graph it is allowed to reach.\n */\nconst BUDGETS = {\n\t\"packages/schema\": {\n\t\t// The format checks (vendored from TypeBox, about 40 KB) load only through ./formats.\n\t\t\".\": { maxFiles: 10, forbid: [\"schema/src/formats/\"] },\n\t},"
+            "value": "\"./images/fit\": {\n\t\t\tmaxFiles: 103,"
           },
-          "quote": "* Budgets are deliberate. Entries with no budget remain unbounded; each listed entry states the\n * graph it is allowed to reach.\n */\nconst BUDGETS = {\n\t\"packages/schema\": {\n\t\t// The format checks (vendored from TypeBox, about 40 KB) load only through ./formats.\n\t\t\".\": { maxFiles: 10, forbid: [\"schema/src/formats/\"] },\n\t},\n\t\"packages/ai\": {\n\t\t\"./models\": {\n\t\t\t// Request telemetry reaches pi-ai's telemetry.ts and pi-telemetry's root (index, noop, metrics, memory).\n\t\t\t// Request identity reaches utils/identity.ts and its version constant.\n\t\t\tmaxFiles: 20,\n\t\t\tforbid: [\"providers/\", \"models.generated.ts\", \"index.ts\", \"utils/validation.ts\", \"utils/string-enum.ts\"],\n\t\t\tallow: [\"packages/telemetry/src/index.ts\"],\n\t\t},\n\t\t\"./utils/*\": {\n\t\t\tmaxFiles: 3,\n\t\t\tforbid: [\"providers/\", \"api/\", \"index.ts\"],\n\t\t\toverrides: {\n\t\t\t\t// Tool argument validation runs on pi-schema: its validator, coercion and format checks (the checks TypeBox's\n\t\t\t\t// validator ran by default). TypeBox, an external package, was not counted before.\n\t\t\t\t\"./utils/validation\": { maxFiles: 42, forbid: [\"providers/\", \"api/\", \"packages/ai/src/index.ts\"] },\n\t\t\t},\n\t\t},\n\t},\n\t\"packages/mcp\": {\n\t\t// The config schema's builders load only through ./config-schema: the root imports its types, never its values.\n\t\t// The root's 18 files: the client, its transports and protocol, the config validator, and the tool helpers.\n\t\t\".\": { maxFiles: 18, forbid: [\"packages/schema/src/\", \"mcp/src/config-schema.ts\"] },\n\t},\n\t\"packages/codemode\": {\n\t\t// Node and Bun users never load the Cloudflare entry, which imports the `cloudflare:workers` built-in.\n\t\t\".\": { maxFiles: 12, forbid: [\"codemode/src/cloudflare.ts\"] },\n\t\t// Runtimes without Node built-ins (Workers, browsers) import these; neither may reach the worker-thread host\n\t\t// or the file-based wasm loader.\n\t\t\"./portable\": {\n\t\t\tmaxFiles: 8,\n\t\t\tforbid: [\"codemode/src/index.ts\", \"runtime/host.ts\", \"runtime/worker.ts\", \"codemode/src/wasm.ts\"],\n\t\t},\n\t\t\"./cloudflare\": {\n\t\t\tmaxFiles: 9,\n\t\t\tforbid: [\"codemode/src/index.ts\", \"runtime/host.ts\", \"runtime/worker.ts\", \"codemode/src/wasm.ts\"],\n\t\t},\n\t},\n\t\"packages/durable\": {\n\t\t\".\": {\n\t\t\t// Tool argument validation reaches pi-schema (validator, coercion and format checks; 39 files that replace\n\t\t\t// TypeBox, which this walk did not count); provider-session creation reaches pi-ai's lean UUID utility; the\n\t\t\t// memory and SQLite storages share scan order and cursor handling. Values from Chord's root (copyJson,\n\t\t\t// replicatedState) reach its host runtime through the root barrel. Chord's context reaches pi-telemetry's root\n\t\t\t// (index, noop, metrics, memory) for its NOOP telemetry default; harness/telemetry.ts is Durable's schema.\n\t\t\t// The Harness's request identity reaches pi-ai's utils/identity.ts and its version constant. Partial commits\n\t\t\t// parse streamed tool-call arguments with pi-ai's utils/streaming-json.ts (and its json-parse.ts) to append what\n\t\t\t// argument strings grew by (harness/partial-changes.ts). Chord's watches fold pending ops with Delta's\n\t\t\t// pending queue (delta/pending.ts). `registryReader` (harness/registry-reader.ts) reads a Chord v2 registry\n\t\t\t// value through type-only imports. The Session caches hot Storage reads (session/cached-storage.ts) and keeps\n\t\t\t// each conversation's newest entry and head marker (session/conversation-tails.ts). Group commit sends batches\n\t\t\t// through `commit()`, or one `commit()` each (storage/commit-batch.ts), from a writer off the Session line\n\t\t\t// (session/writer.ts) that gates reads by the keys of unpublished writes (session/keys.ts).\n\t\t\tmaxFiles: 123,\n\t\t\tforbid: [\n\t\t\t\t\"packages/ai/src/index.ts\",\n\t\t\t\t\"packages/ai/src/utils/string-enum.ts\",\n\t\t\t\t// The image processors (WebAssembly) load only through `./images` and `./images/pi-images`.\n\t\t\t\t\"packages/durable/src/images/\",\n\t\t\t],\n\t\t},\n\t\t// The file tools reach their environment helpers and the Harness definitions they need, not the Harness itself,\n\t\t// and pi-schema's root for their schema builders (10 files; its format checks stay out).\n\t\t\"./tools\": { maxFiles: 27, forbid: [\"packages/durable/src/images/\", \"packages/schema/src/formats/\"] },\n\t\t// pi-images' processor (6 files, 7 for the Workers entry): the shared policy and the header readers, never\n\t\t// Photon's processor, whose 1.9 MB wasm a Workers bundle of `/images/pi-images/cloudflare` would otherwise carry.\n\t\t\"./images/pi-images\": {\n\t\t\tmaxFiles: 6,\n\t\t\tforbid: [\"packages/durable/src/images/index.ts\", \"packages/durable/src/images/node.ts\"],\n\t\t},\n\t\t\"./images/pi-images/cloudflare\": {\n\t\t\tmaxFiles: 7,\n\t\t\tforbid: [\"packages/durable/src/images/index.ts\", \"packages/durable/src/images/node.ts\"],\n\t\t},\n\t\t// The fit-images extension hooks the Harness's tool task, so it reaches most of the root's graph (what a Harness\n\t\t// user loads anyway); the processors stay behind `./images` and `./images/pi-images`. The tool task resolves a\n\t\t// pending namespace's tools (harness/namespaces.ts) by pi-codemode's name matching (`/names`, one file).\n\t\t\"./images/fit\": {\n\t\t\tmaxFiles: 102,\n\t\t\tforbid: [\n\t\t\t\t\"packages/durable/src/images/index.ts\",\n\t\t\t\t\"packages/durable/src/images/node.ts\",\n\t\t\t\t\"packages/durable/src/images/pi-images/\",\n\t\t\t],\n\t\t},\n\t},\n};",
-          "hintLine": 34
+          "quote": "maxFiles: 103,"
         }
       ]
     },
@@ -2335,7 +2319,7 @@
       "id": "E132",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "check-entry-graphs.mjs 核对 export 与目标源码存在，并对超 maxFiles 或命中 forbid（除 allow）报错退出",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-entry-graphs.mjs",
@@ -2352,7 +2336,7 @@
       "id": "E133",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "packages/durable/package.json 的 exports 显式拆分可移植入口（根、./env、./storage/sqlite 等）与 Node 专属子路径（./env/node、./storage/sqlite/node 等）",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/durable/package.json",
@@ -2369,8 +2353,8 @@
     {
       "id": "E134",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
-      "claim": "packages/chord/package.json 的 26 个代码子路径导出（+ ./package.json）按运行宿主显式隔离：可移植（Node and browsers / Any SQLite adapter：根、./context、./delta、./json、./watch、./output、./sync、./telemetry-ingest、./sqlite、./telemetry-sqlite）、浏览器专属（./web、./react）、沙箱 Node（./tui）、Node 专属（./sqlite/node、./telemetry-sqlite/node、./http、./workers、./workers/child、./compression、./plugins、./plugins/runtime、./app、./app/files、./surfaces、./tui/launcher）与 Cloudflare Durable Objects（./sqlite/cloudflare）",
-      "checkedAt": "v1.10.0",
+      "claim": "packages/chord/package.json 的 27 个代码子路径导出（+ ./package.json）按运行宿主显式隔离：可移植（Node and browsers / Any SQLite adapter：根、./context、./delta、./json、./watch、./output、./sync、./telemetry-ingest、./sqlite、./telemetry-sqlite）、浏览器专属（./web、./react）、沙箱 Node（./tui）、Node 专属（./sqlite/node、./telemetry-sqlite/node、./http、./workers、./workers/child、./compression、./files、./plugins、./plugins/runtime、./app、./app/files、./surfaces、./tui/launcher）与 Cloudflare Durable Objects（./sqlite/cloudflare）",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/chord/package.json",
@@ -2396,7 +2380,7 @@
       "id": "E135",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/durable/test/storage-runtime-boundary.test.ts#L25-L47`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/durable/test/storage-runtime-boundary.test.ts",
@@ -2414,7 +2398,7 @@
       "id": "E136",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：browser smoke：durable 与选择性 provider",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-browser-smoke.mjs",
@@ -2432,7 +2416,7 @@
       "id": "E137",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/durable-browser-smoke-entry.ts#L1-L8`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/durable-browser-smoke-entry.ts",
@@ -2450,7 +2434,7 @@
       "id": "E138",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/agent-treeshake-smoke-entry.ts#L1-L13`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/agent-treeshake-smoke-entry.ts",
@@ -2468,7 +2452,7 @@
       "id": "E139",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/check-runtime-deps.mjs#L26-L43`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-runtime-deps.mjs",
@@ -2486,7 +2470,7 @@
       "id": "E140",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/check-runtime-deps.mjs#L45-L80`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-runtime-deps.mjs",
@@ -2504,7 +2488,7 @@
       "id": "E141",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "check-runtime-deps.mjs 拒绝被 tsconfig exclude 但通过 import（含 type-only）拉回构建的源码",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-runtime-deps.mjs",
@@ -2521,7 +2505,7 @@
       "id": "E142",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/check-runtime-deps.test.mjs#L27-L34`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-runtime-deps.test.mjs",
@@ -2539,7 +2523,7 @@
       "id": "E143",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/check-runtime-deps.test.mjs#L57-L71`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-runtime-deps.test.mjs",
@@ -2557,7 +2541,7 @@
       "id": "E144",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/check-runtime-deps.test.mjs#L89-L100`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-runtime-deps.test.mjs",
@@ -2575,7 +2559,7 @@
       "id": "E145",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../scripts/check-runtime-deps.test.mjs#L73-L87`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-runtime-deps.test.mjs",
@@ -2593,7 +2577,7 @@
       "id": "E146",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/agent/src/types.ts#L193-L224`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/agent/src/types.ts",
@@ -2611,7 +2595,7 @@
       "id": "E147",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "agent-loop 在每次 provider 请求边界依次执行 transformContext、convertToLlm 与 normalizeContext",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/agent/src/agent-loop.ts",
@@ -2628,7 +2612,7 @@
       "id": "E148",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "pi-ai 的 Context 是调用侧简写，TranscriptContext 带 unique symbol brand 且仅由 normalizeContext() 产出",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/ai/src/types.ts",
@@ -2645,7 +2629,7 @@
       "id": "E149",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/ai/src/utils/transcript.ts#L25-L33`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/ai/src/utils/transcript.ts",
@@ -2663,7 +2647,7 @@
       "id": "E150",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/ai/src/utils/transcript.ts#L57-L65`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/ai/src/utils/transcript.ts",
@@ -2681,7 +2665,7 @@
       "id": "E151",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/ai/src/utils/transcript.ts#L68-L120`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/ai/src/utils/transcript.ts",
@@ -2699,7 +2683,7 @@
       "id": "E152",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "packages/ai/src/api/transform-messages.ts 的 downgradeUnsupportedImages() 按目标模型 input 能力降级图片并跨模型规范化消息",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/ai/src/api/transform-messages.ts",
@@ -2717,7 +2701,7 @@
       "id": "E153",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/ai/src/api/transform-messages.ts#L92-L145`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/ai/src/api/transform-messages.ts",
@@ -2735,7 +2719,7 @@
       "id": "E154",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "packages/ai/test/transform-messages-copilot-openai-to-anthropic.test.ts 验证 OpenAI/Copilot 历史迁往 Anthropic 时移除工具调用的 thoughtSignature 并补全孤儿 tool result",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/ai/test/transform-messages-copilot-openai-to-anthropic.test.ts",
@@ -2753,7 +2737,7 @@
       "id": "E155",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/ai/test/transform-messages-copilot-openai-to-anthropic.test.ts#L96-L151`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/ai/test/transform-messages-copilot-openai-to-anthropic.test.ts",
@@ -2771,7 +2755,7 @@
       "id": "E156",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/agent/src/agent-loop.ts#L694-L705`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/agent/src/agent-loop.ts",
@@ -2789,7 +2773,7 @@
       "id": "E157",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "packages/agent/src/agent-loop.ts 的 runToolCall() 在执行工具后运行 afterToolCall 并基于同一 toolCall 生成配对 toolResult 消息",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/agent/src/agent-loop.ts",
@@ -2807,7 +2791,7 @@
       "id": "E158",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/agent/src/agent-loop.ts#L586-L660`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/agent/src/agent-loop.ts",
@@ -2825,7 +2809,7 @@
       "id": "E159",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "agent-loop 测试证明并发工具的 tool_execution_end 按完成顺序（tool-2, tool-1），而 toolResult 与 turn 结果按源顺序（tool-1, tool-2）",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/agent/test/agent-loop.test.ts",
@@ -2842,7 +2826,7 @@
       "id": "E160",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "agent-loop 测试证明任一工具声明 executionMode: \"sequential\" 时强制整批顺序执行",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/agent/test/agent-loop.test.ts",
@@ -2859,7 +2843,7 @@
       "id": "E161",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "pi-ai stream contract 规定失败与中止编码为 terminal error 事件及 AssistantMessage.stopReason (\"error\" | \"aborted\")",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/ai/src/types.ts",
@@ -2885,7 +2869,7 @@
       "id": "E162",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "packages/ai/test/faux-provider.test.ts 覆盖 stopReason: \"error\"/\"aborted\" 及首 chunk 前中止，断言产出 terminal error 事件",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/ai/test/faux-provider.test.ts",
@@ -2903,7 +2887,7 @@
       "id": "E163",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "packages/ai/test/faux-provider.test.ts 覆盖 text/thinking/toolcall 流中途 abort，断言发出 error 事件且不伪造未完成的 *_end",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/ai/test/faux-provider.test.ts",
@@ -2921,7 +2905,7 @@
       "id": "E164",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "agent 测试验证已 settle 工具的迟到 onUpdate 回调被忽略",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/agent/test/agent.test.ts",
@@ -2938,7 +2922,7 @@
       "id": "E165",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/agent/test/agent.test.ts#L376-L447`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/agent/test/agent.test.ts",
@@ -2956,7 +2940,7 @@
       "id": "E166",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/chord/README.md#L3-L8`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/chord/README.md",
@@ -2973,44 +2957,24 @@
     {
       "id": "E167",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
-      "claim": "packages/chord/README.md 的 ## Entry points 表列出 23 个入口及运行宿主（Node and browsers / Node / Browsers / Node (sandboxed) / Any SQLite adapter / Cloudflare Durable Objects），并概述对象契约、documents、derives、jobs、principal 与插件热重载；packages/chord/package.json 的 exports 共声明 26 个代码子路径导出 + ./package.json（比 README 表多出 ./telemetry-sqlite/node、./telemetry-ingest 与 ./app/files）",
-      "checkedAt": "v1.10.0",
+      "claim": "packages/chord/README.md 的 ## Entry points 表列出入口及运行宿主；packages/chord/package.json 的 exports 共声明 27 个代码子路径导出 + ./package.json（新增 ./files）",
+      "checkedAt": "2026-12-22",
       "sources": [
-        {
-          "path": "packages/chord/README.md",
-          "locator": {
-            "kind": "text",
-            "value": "- An **object type** is a contract: a name, params that select the instance, the host it lives on, its members (state and methods) and a version. Contracts are runtime values described with JSON Schema, written with the builders of `@earendil-works/pi-schema`.\n- A **facet** is a plugin's declarations for one host: the types it serves and its contributions to registries. A factory only declares; Chord activates.\n- Everyone gets a **reference**, never the object. A reference is live and hydrated once its `get` resolves, works the same locally and across links, and keeps its object alive.\n- **Documents** are named JSON values an object owns, written in transactions and persisted in Chord's store; **derives** compute values from watchables; **jobs** are owned work that outlives the call that started it.\n- Every call has a **principal**: links stamp it, the app types it, and objects are kept per principal key.\n- A **reload** swaps a plugin's code inside the running app, rolled out host by host: hosts keep running, data, connections and running work survive where they can."
-          },
-          "quote": "- An **object type** is a contract: a name, params that select the instance, the host it lives on, its members (state and methods) and a version. Contracts are runtime values described with JSON Schema, written with the builders of `@earendil-works/pi-schema`.\n- A **facet** is a plugin's declarations for one host: the types it serves and its contributions to registries. A factory only declares; Chord activates.\n- Everyone gets a **reference**, never the object. A reference is live and hydrated once its `get` resolves, works the same locally and across links, and keeps its object alive.\n- **Documents** are named JSON values an object owns, written in transactions and persisted in Chord's store; **derives** compute values from watchables; **jobs** are owned work that outlives the call that started it.\n- Every call has a **principal**: links stamp it, the app types it, and objects are kept per principal key.\n- A **reload** swaps a plugin's code inside the running app, rolled out host by host: hosts keep running, data, connections and running work survive where they can.",
-          "hintLine": 5
-        },
         {
           "path": "packages/chord/README.md",
           "locator": {
             "kind": "heading",
             "value": "Entry points"
           },
-          "quote": "## Entry points\n\n| Import | Contents | Runs in |\n|--------|----------|---------|\n| `@earendil-works/chord` | Contracts (`local`, `remote`, `method`, the schema builders), errors (`ChordError`, `isChordError`), hosts and facets (`createHost`, `defineFacet`), documents (`defineDocument`), derives and natives (`constant`, `mapShared`), routines and jobs (`defineJob`), links (`memoryLinkPair`, `ipcLink`, `webSocketLink`), registries (`defineRegistry`), the store (`openStore`, `defineTable`, queries, export and import), and the client surfaces' shared part (`Themes`, `ThemeChoice`, `WebScripts`, `TuiScripts`, messages and languages: `defineMessages`, `Translations`, `LocaleChoice`, `formatTime`, `formatNumber`). | Node and browsers |\n| `@earendil-works/chord/http` | HTTP: a Web-standard `fetch` handler (`createHttp`) built from the routes, wraps and sockets plugins contribute to the registry `Http`, authenticators (`Authenticators`), responses as descriptions, a security baseline on by default, Chord's Node listener and `nodeRequest`, the links endpoint. | Node |\n| `@earendil-works/chord/workers` | Workers: `createWorkers` runs a forked worker per address of a host kind, started on demand and stopped when idle; `workerMain` is a worker's entry; `processLock`. | Node |\n| `@earendil-works/chord/compression` | `nodeCompression`: the synchronous compressor `createHost({ compression })` takes (raw deflate over `node:zlib`), so JSON parts above 16 KiB a host originates go deflated. | Node |\n| `@earendil-works/chord/workers/child` | The worker's side alone: `workerMain` and `processLock`, without esbuild (a worker entry imports this). | Node |\n| `@earendil-works/chord/plugins` | Plugins: discovery, builds with esbuild (`buildFacet`), evaluation, the watcher, rollouts, `createPlugins`, `installPlugin`, `testPlugin`, `pluginFile`; `esbuildBuild`, esbuild's `build` counted (Chord stops esbuild's service once idle: an app's own esbuild builds in the same process go through it). | Node |\n| `@earendil-works/chord/plugins/runtime` | `createPluginRuntime`: loads built plugins without esbuild (a worker's side). | Node |\n| `@earendil-works/chord/app` | The app kit: `startServer`, `startWorker`, the start-data objects, sessions and the owner's sign-in, device pairing, files, export and import per address, optional plugins (users, invites, ephemeral login). | Node |\n| `@earendil-works/chord/surfaces` | The client surfaces' server side: `webSurface` (base bundle, plugin scripts, the page) and `tuiSurface` (the terminal surface). | Node |\n| `@earendil-works/chord/web` | The web surface's browser side: `startPage` in the app's web entry, `followThemes`, `followLanguage`. | Browsers |\n| `@earendil-works/chord/react` | Optional React bindings: `HostProvider`, `useHold`, `useWatch`, `useRefState`, `useLive`, `useRegistry`, `usePageState`, `useMessages`, `watchStore`. | Browsers |\n| `@earendil-works/chord/tui` | The terminal surface's sandbox side: `startTerminalRuntime` in the app's terminal entry, `BridgeTerminal`, `TerminalTheme`, `TuiScope`. | Node (sandboxed) |\n| `@earendil-works/chord/tui/launcher` | The terminal launcher, the trusted side of a terminal client: `startTerminal`, `requireSandboxNode`. | Node |\n| `@earendil-works/chord/context` | Explicit cancellation, telemetry, and invocation values: `BACKGROUND_CONTEXT`, `withCancel`, `withAbortSignal`, `withoutAbortSignal`, `withTelemetry`, `traceIn`, `withContextValue`, `awaitWithContext`. | Node and browsers |\n| `@earendil-works/chord/delta` | The transactional JSON tracker, structural diff, immutable apply, and the wire encoder/decoder for operation batches. | Node and browsers |\n| `@earendil-works/chord/json` | `JsonValue`, `JsonRepresentation`, `copyJson`, `isJsonValue`. | Node and browsers |\n| `@earendil-works/chord/watch` | The watch types `Watchable`, `WatchHandle`, `NativeWatchable`, `NativeWatchHandle`, `WatchCall`, `NativeWatchCall`, and `WatchEnd`, with their implementations `Watch` and `NativeWatch`. | Node and browsers |\n| `@earendil-works/chord/output` | Bounded output streams and paced progress: `OutputBuffer` (head or tail window of a stream, `OutputLimits`, `OutputSkip`), `boundOutput`, `sanitizeOutput`, `utf8ByteLength`, and `Progress` (adaptive commits of a changing value). | Node and browsers |\n| `@earendil-works/chord/telemetry-sqlite` | `createSqliteTelemetry(db, { retentionMs?, maxQueuedSpans? })`: buffered recording and backend-independent `TelemetryStore` queries. | Any SQLite adapter |\n| `@earendil-works/chord/sqlite` | Portable `SqliteDatabase`, `SqliteExecutor`, and `SqliteValue`, atomic `applySqliteMigrations(database, migrations, { table })`, `validateSqliteSchemaPrefix`, and `BOUND_LIMIT` (`LIMIT +?`: a limit bound as a parameter that SQLite compiles once, where a bare `LIMIT ?` compiles at every run). The metadata table must be a valid, non-reserved SQLite identifier; migration versions start at 1 and are contiguous. | Any SQLite adapter |\n| `@earendil-works/chord/sqlite/node` | `NodeSqliteDatabase`, `openNodeSqliteDatabase`, and `NodeSqliteDatabaseOptions`. | Node |\n| `@earendil-works/chord/sqlite/cloudflare` | `DurableObjectSqliteDatabase` and the structural `DurableObjectSqliteStorage` binding type. | Cloudflare Durable Objects |\n| `@earendil-works/chord/sync` | Sync (experimental): a store's outbox commits uploaded to a remote into slots created once (`uploadSession`), applied on another copy (`pullSession`), folded into snapshots (`foldSession`); `FlushScheduler`; the remote and sync-state interfaces, and directory-backed ones over a `SyncFileSystem` for development and tests. | Node and browsers |",
-          "hintLine": 14
+          "quote": "| `@earendil-works/chord/sync` |"
         },
         {
           "path": "packages/chord/package.json",
           "locator": {
             "kind": "text",
-            "value": "\t\t\"./telemetry-sqlite/node\": {\n\t\t\t\"source\": \"./src/telemetry-sqlite/node.ts\",\n\t\t\t\"types\": \"./dist/telemetry-sqlite/node.d.ts\",\n\t\t\t\"import\": \"./dist/telemetry-sqlite/node.js\"\n\t\t},\n\t\t\"./telemetry-ingest\": {\n\t\t\t\"source\": \"./src/telemetry-ingest/index.ts\",\n\t\t\t\"types\": \"./dist/telemetry-ingest/index.d.ts\",\n\t\t\t\"import\": \"./dist/telemetry-ingest/index.js\"\n\t\t},"
+            "value": "\"./files\":"
           },
-          "quote": "\t\t\"./telemetry-sqlite/node\": {\n\t\t\t\"source\": \"./src/telemetry-sqlite/node.ts\",\n\t\t\t\"types\": \"./dist/telemetry-sqlite/node.d.ts\",\n\t\t\t\"import\": \"./dist/telemetry-sqlite/node.js\"\n\t\t},\n\t\t\"./telemetry-ingest\": {\n\t\t\t\"source\": \"./src/telemetry-ingest/index.ts\",\n\t\t\t\"types\": \"./dist/telemetry-ingest/index.d.ts\",\n\t\t\t\"import\": \"./dist/telemetry-ingest/index.js\"\n\t\t},",
-          "hintLine": 59
-        },
-        {
-          "path": "packages/chord/package.json",
-          "locator": {
-            "kind": "text",
-            "value": "\t\t\"./app/files\": {\n\t\t\t\"source\": \"./src/node/app/files-entry.ts\",\n\t\t\t\"types\": \"./dist/node/app/files-entry.d.ts\",\n\t\t\t\"import\": \"./dist/node/app/files-entry.js\"\n\t\t},"
-          },
-          "quote": "\t\t\"./app/files\": {\n\t\t\t\"source\": \"./src/node/app/files-entry.ts\",\n\t\t\t\"types\": \"./dist/node/app/files-entry.d.ts\",\n\t\t\t\"import\": \"./dist/node/app/files-entry.js\"\n\t\t},",
-          "hintLine": 104
+          "quote": "\"./files\": {"
         }
       ]
     },
@@ -3018,7 +2982,7 @@
       "id": "E168",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/chord/README.md#L78-L80`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/chord/README.md",
@@ -3036,7 +3000,7 @@
       "id": "E169",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "packages/chord/test/boundary.test.ts 仅放行 @earendil-works/pi-telemetry 与 @earendil-works/pi-schema 两个叶包并拒绝越出 Chord src 根的相对导入",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/chord/test/boundary.test.ts",
@@ -3053,7 +3017,7 @@
       "id": "E170",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/telemetry/README.md#L3-L13`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/telemetry/README.md",
@@ -3071,7 +3035,7 @@
       "id": "E171",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/telemetry/README.md#L118-L132`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/telemetry/README.md",
@@ -3089,7 +3053,7 @@
       "id": "E172",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/telemetry/src/testing/conformance.ts#L60-L84`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/telemetry/src/testing/conformance.ts",
@@ -3107,7 +3071,7 @@
       "id": "E173",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/telemetry/src/testing/conformance.ts#L184-L244`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/telemetry/src/testing/conformance.ts",
@@ -3125,7 +3089,7 @@
       "id": "E174",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "证据：`../../packages/telemetry/src/testing/conformance.ts#L246-L313`",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/telemetry/src/testing/conformance.ts",
@@ -3143,7 +3107,7 @@
       "id": "E175",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "packages/telemetry README 禁止将 TelemetryContext/TelemetrySpan 作为持久应用状态，且不使用 AsyncLocalStorage",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/telemetry/README.md",
@@ -3160,7 +3124,7 @@
       "id": "E176",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "packages/durable/README.md 标明 Experimental，并概述会话/模型轮次/工具调用先 commit 再展示、进程崩溃后 reopen 可恢复的契约",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/durable/README.md",
@@ -3178,7 +3142,7 @@
       "id": "E177",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "packages/durable README Concepts 列出 Harness/Conversation/Entry/Commit/Document/Task 层次及 generation 持有 tool tasks 的轨迹",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/durable/README.md",
@@ -3195,7 +3159,7 @@
       "id": "E178",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "packages/durable README：工具意图先 commit；进程死亡重开仅当 replay: \"safe\" 才重跑，否则返回 interrupted 错误并保留已提交输出",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/durable/README.md",
@@ -3212,7 +3176,7 @@
       "id": "E179",
       "page": "12_pi_philosophy/structure_quality_evidence.md",
       "claim": "packages/durable README：单进程写入、无跨进程锁、portable SQLite/JSONL 核心不依赖 Node API，自定义后端可跑 registerStorageConformance",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/durable/README.md",
@@ -3238,7 +3202,7 @@
       "id": "E180",
       "page": "12_pi_philosophy/review.md",
       "claim": "新贡献者的 issue/PR 默认自动关闭，维护者按节奏复审重开",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -3256,7 +3220,7 @@
       "id": "E181",
       "page": "12_pi_philosophy/review.md",
       "claim": "较大的设计变更走 RFC，公开的只是一部分",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -3273,18 +3237,16 @@
     {
       "id": "E182",
       "page": "12_pi_philosophy/review.md",
-      "claim": "根的 check 命令串起 biome、依赖、类型、入口图、install-lock 与 browser smoke",
-      "checkedAt": "v1.10.0",
+      "claim": "根的 check 命令（scripts/check.mjs）并行执行 biome、依赖、类型、入口图、install-lock、browser smoke 与 apps/roam 的 4 项检查",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "package.json",
           "locator": {
             "kind": "text",
-            "value": "\"check\": \"node scripts/biome-check.mjs --write && npm run check:pinned-deps && npm run check:runtime-deps && n"
+            "value": "\"check\": \"node scripts/check.mjs\","
           },
-          "quote": "\"check\": \"node scripts/biome-check.mjs --write && npm run check:pinned-deps && npm run check:runtime-deps && npm run check:ts-imports && npm run check:entry-graphs && npm run check:install-lock:coding-agent && tsc --noEmit && tsc --noEmit -p packages/coding-agent/examples/tsconfig.json && npm run check:browser-smoke\"",
-          "hintLine": 20,
-          "volatility": "high"
+          "quote": "\"check\": \"node scripts/check.mjs\",\n\t\t\"check:all\": \"node scripts/check.mjs --all\","
         }
       ]
     },
@@ -3292,7 +3254,7 @@
       "id": "E183",
       "page": "12_pi_philosophy/review.md",
       "claim": "scripts/release.mjs 串联 npm run check、npm run build:offline、./test.sh 与 npm run check:package-install 后再提交并打 tag",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/release.mjs",
@@ -3309,7 +3271,7 @@
       "id": "E184",
       "page": "12_pi_philosophy/review.md",
       "claim": "主 CI 包含 ubuntu-latest 的 build-check、8-job os × name（ubuntu-latest/macos-latest × coding-agent/durable/chord/other）test 矩阵与独立 mcp-conformance",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/ci.yml",
@@ -3326,7 +3288,7 @@
       "id": "E185",
       "page": "12_pi_philosophy/review.md",
       "claim": "issue 量超过维护者能实时负责的量，是自动关闭的政策理由",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -3344,7 +3306,7 @@
       "id": "E186",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：issue 分析 prompt",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".pi/prompts/is.md",
@@ -3362,7 +3324,7 @@
       "id": "E187",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：issue-analysis 工作流",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/issue-analysis.yml",
@@ -3380,7 +3342,7 @@
       "id": "E188",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：输出",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/issue-analysis.yml",
@@ -3398,7 +3360,7 @@
       "id": "E189",
       "page": "12_pi_philosophy/review.md",
       "claim": ".pi/extensions/import-repro.ts 注册 /ir 命令：导入 CI gist/URL 会话、重写 CI cwd、处理跨平台路径提示并切换本地会话",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".pi/extensions/import-repro.ts",
@@ -3424,7 +3386,7 @@
       "id": "E190",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：入口图检查",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-entry-graphs.mjs",
@@ -3442,16 +3404,15 @@
       "id": "E191",
       "page": "12_pi_philosophy/review.md",
       "claim": "scripts/check-entry-graphs.mjs 对 5 个包 12 个声明入口（含 ./utils/validation: 42 override）设 maxFiles 与 forbid 合同",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-entry-graphs.mjs",
           "locator": {
             "kind": "text",
-            "value": "\"packages/ai\": {\n\t\t\"./models\": {\n\t\t\t// Request telemetry reaches pi-ai's telemetry.ts and pi-telemetry's root (index, noop, metrics, memory).\n\t\t\t// Request identity reaches utils/identity.ts and its version constant.\n\t\t\tmaxFiles: 20,\n\t\t\tforbid: [\"providers/\", \"models.generated.ts\", \"index.ts\", \"utils/validation.ts\", \"utils/string-enum.ts\"],\n\t\t\tallow: [\"packages/telemetry/src/index.ts\"],\n\t\t},\n\t\t\"./utils/*\": {\n\t\t\tmaxFiles: 3,\n\t\t\tforbid: [\"providers/\", \"api/\", \"index.ts\"],\n\t\t\toverrides: {\n\t\t\t\t// Tool argument validation runs on pi-schema: its validator, coercion and format checks (the checks TypeBox's\n\t\t\t\t// validator ran by default). TypeBox, an external package, was not counted before.\n\t\t\t\t\"./utils/validation\": { maxFiles: 42, forbid: [\"providers/\", \"api/\", \"packages/ai/src/index.ts\"] },\n\t\t\t},\n\t\t},"
+            "value": "\"./utils/validation\": { maxFiles: 42,"
           },
-          "quote": "const BUDGETS = {\n\t\"packages/schema\": {\n\t\t// The format checks (vendored from TypeBox, about 40 KB) load only through ./formats.\n\t\t\".\": { maxFiles: 10, forbid: [\"schema/src/formats/\"] },\n\t},\n\t\"packages/ai\": {\n\t\t\"./models\": {\n\t\t\t// Request telemetry reaches pi-ai's telemetry.ts and pi-telemetry's root (index, noop, metrics, memory).\n\t\t\t// Request identity reaches utils/identity.ts and its version constant.\n\t\t\tmaxFiles: 20,\n\t\t\tforbid: [\"providers/\", \"models.generated.ts\", \"index.ts\", \"utils/validation.ts\", \"utils/string-enum.ts\"],\n\t\t\tallow: [\"packages/telemetry/src/index.ts\"],\n\t\t},\n\t\t\"./utils/*\": {\n\t\t\tmaxFiles: 3,\n\t\t\tforbid: [\"providers/\", \"api/\", \"index.ts\"],\n\t\t\toverrides: {\n\t\t\t\t// Tool argument validation runs on pi-schema: its validator, coercion and format checks (the checks TypeBox's\n\t\t\t\t// validator ran by default). TypeBox, an external package, was not counted before.\n\t\t\t\t\"./utils/validation\": { maxFiles: 42, forbid: [\"providers/\", \"api/\", \"packages/ai/src/index.ts\"] },\n\t\t\t},\n\t\t},\n\t},\n\t\"packages/mcp\": {\n\t\t// The config schema's builders load only through ./config-schema: the root imports its types, never its values.\n\t\t// The root's 18 files: the client, its transports and protocol, the config validator, and the tool helpers.\n\t\t\".\": { maxFiles: 18, forbid: [\"packages/schema/src/\", \"mcp/src/config-schema.ts\"] },\n\t},\n\t\"packages/codemode\": {\n\t\t// Node and Bun users never load the Cloudflare entry, which imports the `cloudflare:workers` built-in.\n\t\t\".\": { maxFiles: 12, forbid: [\"codemode/src/cloudflare.ts\"] },\n\t\t// Runtimes without Node built-ins (Workers, browsers) import these; neither may reach the worker-thread host\n\t\t// or the file-based wasm loader.\n\t\t\"./portable\": {\n\t\t\tmaxFiles: 8,\n\t\t\tforbid: [\"codemode/src/index.ts\", \"runtime/host.ts\", \"runtime/worker.ts\", \"codemode/src/wasm.ts\"],\n\t\t},\n\t\t\"./cloudflare\": {\n\t\t\tmaxFiles: 9,\n\t\t\tforbid: [\"codemode/src/index.ts\", \"runtime/host.ts\", \"runtime/worker.ts\", \"codemode/src/wasm.ts\"],\n\t\t},\n\t},\n\t\"packages/durable\": {\n\t\t\".\": {\n\t\t\t// Tool argument validation reaches pi-schema (validator, coercion and format checks; 39 files that replace\n\t\t\t// TypeBox, which this walk did not count); provider-session creation reaches pi-ai's lean UUID utility; the\n\t\t\t// memory and SQLite storages share scan order and cursor handling. Values from Chord's root (copyJson,\n\t\t\t// replicatedState) reach its host runtime through the root barrel. Chord's context reaches pi-telemetry's root\n\t\t\t// (index, noop, metrics, memory) for its NOOP telemetry default; harness/telemetry.ts is Durable's schema.\n\t\t\t// The Harness's request identity reaches pi-ai's utils/identity.ts and its version constant. Partial commits\n\t\t\t// parse streamed tool-call arguments with pi-ai's utils/streaming-json.ts (and its json-parse.ts) to append what\n\t\t\t// argument strings grew by (harness/partial-changes.ts). Chord's watches fold pending ops with Delta's\n\t\t\t// pending queue (delta/pending.ts). `registryReader` (harness/registry-reader.ts) reads a Chord v2 registry\n\t\t\t// value through type-only imports. The Session caches hot Storage reads (session/cached-storage.ts) and keeps\n\t\t\t// each conversation's newest entry and head marker (session/conversation-tails.ts). Group commit sends batches\n\t\t\t// through `commit()`, or one `commit()` each (storage/commit-batch.ts), from a writer off the Session line\n\t\t\t// (session/writer.ts) that gates reads by the keys of unpublished writes (session/keys.ts).\n\t\t\tmaxFiles: 123,\n\t\t\tforbid: [\n\t\t\t\t\"packages/ai/src/index.ts\",\n\t\t\t\t\"packages/ai/src/utils/string-enum.ts\",\n\t\t\t\t// The image processors (WebAssembly) load only through `./images` and `./images/pi-images`.\n\t\t\t\t\"packages/durable/src/images/\",\n\t\t\t],\n\t\t},\n\t\t// The file tools reach their environment helpers and the Harness definitions they need, not the Harness itself,\n\t\t// and pi-schema's root for their schema builders (10 files; its format checks stay out).\n\t\t\"./tools\": { maxFiles: 27, forbid: [\"packages/durable/src/images/\", \"packages/schema/src/formats/\"] },\n\t\t// pi-images' processor (6 files, 7 for the Workers entry): the shared policy and the header readers, never\n\t\t// Photon's processor, whose 1.9 MB wasm a Workers bundle of `/images/pi-images/cloudflare` would otherwise carry.\n\t\t\"./images/pi-images\": {\n\t\t\tmaxFiles: 6,\n\t\t\tforbid: [\"packages/durable/src/images/index.ts\", \"packages/durable/src/images/node.ts\"],\n\t\t},\n\t\t\"./images/pi-images/cloudflare\": {\n\t\t\tmaxFiles: 7,\n\t\t\tforbid: [\"packages/durable/src/images/index.ts\", \"packages/durable/src/images/node.ts\"],\n\t\t},\n\t\t// The fit-images extension hooks the Harness's tool task, so it reaches most of the root's graph (what a Harness\n\t\t// user loads anyway); the processors stay behind `./images` and `./images/pi-images`. The tool task resolves a\n\t\t// pending namespace's tools (harness/namespaces.ts) by pi-codemode's name matching (`/names`, one file).\n\t\t\"./images/fit\": {\n\t\t\tmaxFiles: 102,\n\t\t\tforbid: [\n\t\t\t\t\"packages/durable/src/images/index.ts\",\n\t\t\t\t\"packages/durable/src/images/node.ts\",\n\t\t\t\t\"packages/durable/src/images/pi-images/\",\n\t\t\t],\n\t\t},\n\t},\n};",
-          "hintLine": 42
+          "quote": "\"./utils/validation\": { maxFiles: 42, forbid: [\"providers/\", \"api/\", \"packages/ai/src/index.ts\"] },"
         }
       ]
     },
@@ -3459,7 +3420,7 @@
       "id": "E192",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：#6363 回归测试",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/test/suite/regressions/6363-agent-settled-event.test.ts",
@@ -3477,7 +3438,7 @@
       "id": "E193",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：agent_end handler 排入 follow-up",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/test/suite/regressions/6363-agent-settled-event.test.ts",
@@ -3495,7 +3456,7 @@
       "id": "E194",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：waitForIdle",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/test/suite/regressions/6363-agent-settled-event.test.ts",
@@ -3513,7 +3474,7 @@
       "id": "E195",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：faux harness",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/test/suite/harness.ts",
@@ -3531,7 +3492,7 @@
       "id": "E196",
       "page": "12_pi_philosophy/review.md",
       "claim": "packages/evals 扩展文档 lift 案例：创建 hello tool、reload 并调用，结构化评分检查输出与零扩展错误",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/evals/evals/extensions.docs.eval.ts",
@@ -3548,7 +3509,7 @@
       "id": "E197",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：任务计划",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/evals/src/plan.ts",
@@ -3566,7 +3527,7 @@
       "id": "E198",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：pair resolution",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/evals/src/report.ts",
@@ -3584,7 +3545,7 @@
       "id": "E199",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：测试",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/evals/test/comparison.test.ts",
@@ -3602,7 +3563,7 @@
       "id": "E200",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：零分测试",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/evals/test/report.test.ts",
@@ -3620,7 +3581,7 @@
       "id": "E201",
       "page": "12_pi_philosophy/review.md",
       "claim": "scripts/release.mjs 在 check、build:offline 与测试后调用 npm run check:package-install",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/release.mjs",
@@ -3637,7 +3598,7 @@
       "id": "E202",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：tag publish job",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": ".github/workflows/build-binaries.yml",
@@ -3655,7 +3616,7 @@
       "id": "E203",
       "page": "12_pi_philosophy/review.md",
       "claim": "根 README Supply-chain hardening 说明直接依赖 exact pin、lockfile、--ignore-scripts、install-script allowlist 与 coding-agent/install-lock",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "README.md",
@@ -3672,7 +3633,7 @@
       "id": "E204",
       "page": "12_pi_philosophy/review.md",
       "claim": "证据：publish helper",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/publish.mjs",
@@ -3690,7 +3651,7 @@
       "id": "E205",
       "page": "12_pi_philosophy/research.md",
       "claim": "证据：README:15–21",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "README.md",
@@ -3708,7 +3669,7 @@
       "id": "E206",
       "page": "12_pi_philosophy/research.md",
       "claim": "证据：CONTRIBUTING:7–11",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "CONTRIBUTING.md",
@@ -3726,7 +3687,7 @@
       "id": "E207",
       "page": "12_pi_philosophy/research.md",
       "claim": "证据：README:21",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "README.md",
@@ -3744,7 +3705,7 @@
       "id": "E208",
       "page": "12_pi_philosophy/research.md",
       "claim": "AgentSession._handlePostAgentRun 在单轮结束后协调自动重试、自动压缩与入队续跑",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/agent-session.ts",
@@ -3761,7 +3722,7 @@
       "id": "E209",
       "page": "12_pi_philosophy/research.md",
       "claim": "AgentSession._prepareRetry 执行重试预算上限、指数退避休眠与 auto_retry_start 事件通知",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/agent-session.ts",
@@ -3777,18 +3738,24 @@
     {
       "id": "E210",
       "page": "12_pi_philosophy/research.md",
-      "claim": "根 package.json 的 check 脚本串联 9 步检查（含第 8 步 tsc --noEmit -p packages/coding-agent/examples/tsconfig.json）",
-      "checkedAt": "v1.10.0",
+      "claim": "根 package.json 的 check 脚本委派给 scripts/check.mjs，并行执行 14 步检查（含 tsc --noEmit -p packages/coding-agent/examples/tsconfig.json）",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "package.json",
           "locator": {
             "kind": "text",
-            "value": "\"check\": \"node scripts/biome-check.mjs --write && npm run check:pinned-deps && npm run check:runtime-deps && n"
+            "value": "\"check\": \"node scripts/check.mjs\","
           },
-          "quote": "\"check\": \"node scripts/biome-check.mjs --write && npm run check:pinned-deps && npm run check:runtime-deps && npm run check:ts-imports && npm run check:entry-graphs && npm run check:install-lock:coding-agent && tsc --noEmit && tsc --noEmit -p packages/coding-agent/examples/tsconfig.json && npm run check:browser-smoke\"",
-          "hintLine": 20,
-          "volatility": "high"
+          "quote": "\"check\": \"node scripts/check.mjs\",\n\t\t\"check:all\": \"node scripts/check.mjs --all\","
+        },
+        {
+          "path": "scripts/check.mjs",
+          "locator": {
+            "kind": "text",
+            "value": "\"tsc coding-agent examples\""
+          },
+          "quote": "\"packages/coding-agent/examples/tsconfig.json\""
         }
       ]
     },
@@ -3796,7 +3763,7 @@
       "id": "E211",
       "page": "12_pi_philosophy/research.md",
       "claim": "packages/coding-agent/examples/tsconfig.json（由根 check 第 8 步调用）类型检查 ./extensions/**/*，但显式排除 ./extensions/gondolin/**",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/examples/tsconfig.json",
@@ -3813,7 +3780,7 @@
       "id": "E212",
       "page": "12_pi_philosophy/research.md",
       "claim": "证据：runtime-deps 负例测试:27–34",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "scripts/check-runtime-deps.test.mjs",
@@ -3831,7 +3798,7 @@
       "id": "E213",
       "page": "12_pi_philosophy/research.md",
       "claim": "packages/coding-agent/docs/settings.md 明确内置扩展将 codemode 与 tool_search 注册为默认 inactive，需通过 defaultTools / --tools 启用",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/docs/settings.md",
@@ -3848,7 +3815,7 @@
       "id": "E214",
       "page": "14_self_extension_vs_dsh_creator/research.md",
       "claim": "根 README.md 直接将“让 Pi 自己构建所需扩展”定位为默认用法，而不是单独模式",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "README.md",
@@ -3865,7 +3832,7 @@
       "id": "E215",
       "page": "14_self_extension_vs_dsh_creator/research.md",
       "claim": "packages/coding-agent/docs/extensions.md 首行直接声明 Pi 可自建扩展，并给出自动发现与 /reload 热重载目录",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/docs/extensions.md",
@@ -3891,7 +3858,7 @@
       "id": "E216",
       "page": "14_self_extension_vs_dsh_creator/research.md",
       "claim": "buildSystemPromptSections() 在默认系统提示词中注入 <docs> 主题地图，要求先按随包目录解析路径并通读相关文档与示例",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/system-prompt.ts",
@@ -3908,7 +3875,7 @@
       "id": "E217",
       "page": "14_self_extension_vs_dsh_creator/research.md",
       "claim": "packages/coding-agent/src/config.ts 通过 getReadmePath/getDocsPath/getExamplesPath 统一解析源码、npm 安装与独立二进制的随包文档路径",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/src/config.ts",
@@ -3925,7 +3892,7 @@
       "id": "E218",
       "page": "14_self_extension_vs_dsh_creator/research.md",
       "claim": "packages/coding-agent/package.json 将 docs、examples、schemas 随 npm 包一并分发",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/package.json",
@@ -3942,7 +3909,7 @@
       "id": "E219",
       "page": "14_self_extension_vs_dsh_creator/research.md",
       "claim": "packages/coding-agent/src/core/extensions/loader.ts 通过 jiti 别名映射核心包与 typebox，使单文件 .ts 扩展免编译即可运行",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/src/core/extensions/loader.ts",
@@ -3959,7 +3926,7 @@
       "id": "E220",
       "page": "14_self_extension_vs_dsh_creator/research.md",
       "claim": "官方示例 reload-runtime.ts 演示了让模型通过 reload_runtime 工具（terminate: true + agent_settled）安全触发热重载的模式",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/examples/extensions/reload-runtime.ts",
@@ -3976,7 +3943,7 @@
       "id": "E221",
       "page": "14_self_extension_vs_dsh_creator/research.md",
       "claim": "packages/coding-agent/docs/security.md 明确安全边界来自 OS/容器/VM 隔离而非工具审批或盯着 transcript，project trust 仅控制启动资源加载",
-      "checkedAt": "v1.10.0",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
           "path": "packages/coding-agent/docs/security.md",
@@ -3992,52 +3959,200 @@
     {
       "id": "E222",
       "page": "14_self_extension_vs_dsh_creator/research.md",
-      "claim": "apps/p4 通过任务路由阅读地图（含 Token 预算）与 Developing p4 in p4（Inside/Beside 坐姿）支撑 Agent 在 dev Pi 内自开发",
-      "checkedAt": "v1.10.0",
+      "claim": "apps/roam 通过任务路由阅读地图（含 Token 预算）与 Developing Pi Roam in Pi Roam（Inside/Beside 坐姿）支撑 Agent 在 dev Pi 内自开发",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
-          "path": "apps/p4/docs/README.md",
+          "path": "apps/roam/docs/README.md",
           "locator": {
             "kind": "text",
-            "value": "Read your task's row in order and in full, \"Lookup\" only on need. Never read whole: `target-api.md`,"
+            "value": "Read your task's row in order and in full"
           },
-          "quote": "Read your task's row in order and in full, \"Lookup\" only on need. Never read whole: `target-api.md`, `things-decisions.md`, Chord's design and decisions, Durable's spec. Paths are under `apps/p4/` unless they start with `packages/`. Tokens are bytes / 3.5.",
-          "hintLine": 17
+          "quote": "Read your task's row in order and in full, \"Lookup\" only on need."
         },
         {
-          "path": "apps/p4/docs/developing.md",
+          "path": "apps/roam/docs/developing.md",
           "locator": {
             "kind": "text",
-            "value": "p4 is built fastest from inside p4: a Pi runs from your checkout, a session of that Pi works in the same checkout, and"
+            "value": "Pi Roam is built fastest from inside Pi Roam:"
           },
-          "quote": "p4 is built fastest from inside p4: a Pi runs from your checkout, a session of that Pi works in the same checkout, and its agent changes the code of the Pi it runs in.",
-          "hintLine": 3
+          "quote": "Pi Roam is built fastest from inside Pi Roam: a Pi runs from your checkout"
         }
       ]
     },
     {
       "id": "E223",
       "page": "14_self_extension_vs_dsh_creator/research.md",
-      "claim": "apps/p4/plugins/control/worker.ts 暴露 pi__control__plugins 下的 applyTool（三端热重载回执）与 restartTool（scope: main、replay: safe 断点续跑）",
-      "checkedAt": "v1.10.0",
+      "claim": "apps/roam/plugins/control/worker.ts 暴露 pi__control__plugins 下的 applyTool（三端热重载回执）与 restartTool（scope: main、replay: safe 断点续跑）",
+      "checkedAt": "2026-12-22",
       "sources": [
         {
-          "path": "apps/p4/plugins/control/worker.ts",
+          "path": "apps/roam/plugins/control/worker.ts",
           "locator": {
             "kind": "text",
             "value": "const ApplyToolAnswer = union([obj({ kind: lit(\"applied\"), ...APPLIED }), obj({ kind: lit(\"replaced\") })]);"
           },
-          "quote": "const ApplyToolAnswer = union([obj({ kind: lit(\"applied\"), ...APPLIED }), obj({ kind: lit(\"replaced\") })]);",
-          "hintLine": 43
+          "quote": "const ApplyToolAnswer = union([obj({ kind: lit(\"applied\"), ...APPLIED }), obj({ kind: lit(\"replaced\") })]);"
         },
         {
-          "path": "apps/p4/plugins/control/worker.ts",
+          "path": "apps/roam/plugins/control/worker.ts",
           "locator": {
             "kind": "text",
-            "value": "scope: \"main\", replay: \"safe\","
+            "value": "replay: \"safe\","
           },
-          "quote": "// The main agent's (the session's top-level conversations'): a subagent restarts no server. scope: \"main\", replay: \"safe\",",
-          "hintLine": 129
+          "quote": "replay: \"safe\",\n\t\texecute: async (_args, api, context) => {"
+        }
+      ]
+    },
+    {
+      "id": "E224",
+      "page": "14_self_extension_vs_dsh_creator/research.md",
+      "claim": "apps/roam/plugins/docs/identity-section.ts 注入缓存稳定的 identity 提示段，仅在具备 Work on This device 且 docs 可读时才露出本机源码与 .d.ts 路径",
+      "checkedAt": "2026-12-22",
+      "sources": [
+        {
+          "path": "apps/roam/plugins/docs/identity-section.ts",
+          "locator": {
+            "kind": "text",
+            "value": "export function identitySection("
+          },
+          "quote": "Its text changes only with\n// those, so it adds no system entry at a request otherwise and keeps the provider's prompt cache."
+        },
+        {
+          "path": "apps/roam/plugins/docs/identity-section.ts",
+          "locator": {
+            "kind": "text",
+            "value": "return holdsWork(holding) ? `${text}\\n\\n${CODE}` : text;"
+          },
+          "quote": "Pi Roam's code on this machine, for writing plugins:"
+        }
+      ]
+    },
+    {
+      "id": "E225",
+      "page": "14_self_extension_vs_dsh_creator/research.md",
+      "claim": "apps/roam/plugins/docs 提供 pi__docs__tools（list/read），每次调用直读磁盘（零缓存、免 apply、1 MiB 上限），大部头文档强制分节读取",
+      "checkedAt": "2026-12-22",
+      "sources": [
+        {
+          "path": "apps/roam/plugins/docs/README.md",
+          "locator": {
+            "kind": "text",
+            "value": "Every doc is read at each call, nothing cached:"
+          },
+          "quote": "Every doc is read at each call, nothing cached: a doc edited, added or removed shows at the next call, no apply needed."
+        },
+        {
+          "path": "apps/roam/plugins/docs/docs-tools.ts",
+          "locator": {
+            "kind": "text",
+            "value": "export const DOCS_INSTRUCTIONS ="
+          },
+          "quote": "Under code mode's 400\n * characters, past which it drops them."
+        }
+      ]
+    },
+    {
+      "id": "E226",
+      "page": "14_self_extension_vs_dsh_creator/research.md",
+      "claim": "apps/roam/plugins/control 暴露 13 个 Agent 控制工具（apply、config、errors、restart、list、switch、sources、install、remove、update、retry、check_updates、new）",
+      "checkedAt": "2026-12-22",
+      "sources": [
+        {
+          "path": "apps/roam/plugins/control/tool-names.ts",
+          "locator": {
+            "kind": "text",
+            "value": "export const ERRORS_TOOL = agentTool(ControlPlugins.name, \"errors\");"
+          },
+          "quote": "export const NEW_TOOL = agentTool(ControlPlugins.name, \"new\");"
+        },
+        {
+          "path": "apps/roam/plugins/control/new-plugin.ts",
+          "locator": {
+            "kind": "text",
+            "value": "export async function makeAndInstall("
+          },
+          "quote": "const made = await runtime.newPlugin(args, context);"
+        }
+      ]
+    },
+    {
+      "id": "E227",
+      "page": "14_self_extension_vs_dsh_creator/research.md",
+      "claim": "apply() 回传受影响插件的浏览器 pageErrors 计数且 errors 工具可读回详情；Chord 的 HostExports 在构建期静态校验 ES 模块对宿主包的命名导入",
+      "checkedAt": "2026-12-22",
+      "sources": [
+        {
+          "path": "apps/roam/plugins/control/agent-plugins.ts",
+          "locator": {
+            "kind": "text",
+            "value": "pageErrors: await appliedPageErrors(runtime.value, touched, named, ctx),"
+          },
+          "quote": "return agentPageErrors(runtime.value, plugin, ctx);"
+        },
+        {
+          "path": "packages/chord/src/node/plugins/host-exports.ts",
+          "locator": {
+            "kind": "text",
+            "value": "export class HostExports {"
+          },
+          "quote": "The names of the host packages plugin builds import, each read once"
+        }
+      ]
+    },
+    {
+      "id": "E228",
+      "page": "14_self_extension_vs_dsh_creator/research.md",
+      "claim": "apps/roam/docs/writing-plugins.md 提供独立插件仓闭环（examples/hello + pi-roam plugin check）；Chord 的 fetchPlugin 支持 maxUnpackedBytes 防止解压炸弹",
+      "checkedAt": "2026-12-22",
+      "sources": [
+        {
+          "path": "apps/roam/docs/writing-plugins.md",
+          "locator": {
+            "kind": "text",
+            "value": "npm run check         # tsc, Biome, pi-roam plugin check"
+          },
+          "quote": "`examples/hello` in\nPi Roam's folder, the scaffold's output"
+        },
+        {
+          "path": "packages/chord/src/node/plugins/install.ts",
+          "locator": {
+            "kind": "text",
+            "value": "readonly maxUnpackedBytes?: number;"
+          },
+          "quote": "refused when its archive holds more than `options.maxUnpackedBytes`"
+        }
+      ]
+    },
+    {
+      "id": "E229",
+      "page": "14_self_extension_vs_dsh_creator/research.md",
+      "claim": "跨包 AX（Agent Experience）机制：CODEMODE_DESCRIPTION 显式否定 Node/浏览器 API，coding-agent 经 missingToolError/directCallError 与 durable 经 scriptOnlyHint 指引误直调的工具改走 await tools.X(args)",
+      "checkedAt": "2026-12-22",
+      "sources": [
+        {
+          "path": "packages/codemode/src/discovery.ts",
+          "locator": {
+            "kind": "text",
+            "value": "The sandbox is plain JavaScript without Node or browser APIs"
+          },
+          "quote": "The sandbox is plain JavaScript without Node or browser APIs (no \\`process\\`, \\`require\\`, \\`fs\\`, \\`fetch\\` or timers): reach files, commands and the network through tools."
+        },
+        {
+          "path": "packages/coding-agent/src/core/agent-session.ts",
+          "locator": {
+            "kind": "text",
+            "value": "this.agent.missingToolError = (toolCall) => this._directCallError(toolCall.name);"
+          },
+          "quote": "this.agent.missingToolError = (toolCall) => this._directCallError(toolCall.name);"
+        },
+        {
+          "path": "packages/durable/src/codemode/codemode.ts",
+          "locator": {
+            "kind": "text",
+            "value": "async function scriptOnlyHint("
+          },
+          "quote": "models call such tools directly, since the `codemode` section names them, and without saying where the\n * tool is the model retries blind."
         }
       ]
     }

@@ -133,7 +133,7 @@ env -i "${test_env[@]}" "$@"
 
 - **无参数调用（`./test.sh`）**：等价于在隔离环境中执行 `npm test`，仅覆盖 `scripts/*.test.*` 与 `packages/*`（`npm run test:scripts && npm run test --workspace packages --if-present`）；
 - **带参数调用（如 `./test.sh scripts/test-suite.sh coding-agent`）**：在同一个 `env -i` 隔离壳里只执行指定套件或自定义命令。`.github/workflows/ci.yml` 的 macOS 矩阵正是通过 `./test.sh scripts/test-suite.sh "${{ matrix.name }}"` 运行四个分片，以在 CI 上还原本地 macOS 的隔离 home 与深层 `TMPDIR`（捕获 FSEvents、Unix socket 路径长度限制与调度时序差异）；
-- **应用层边界**：`apps/p2` 与 `apps/p4` 不在根目录 `npm test` / `./test.sh` 覆盖范围内，各自维护独立的 `npm run check` 与 `npm test` 车道（见 [02-testing-tiers.md](02-testing-tiers.md)）。
+- **`apps/p2` 与 `apps/roam` 测试边界**：`apps/p2` 与 `apps/roam` 不在根目录 `./test.sh` 覆盖范围内，各自维护独立的 `npm test` 车道；`apps/roam` 的 4 步静态检查已纳入根 `npm run check`（见 [02-testing-tiers.md](02-testing-tiers.md)）。
 
 ---
 

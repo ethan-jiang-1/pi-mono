@@ -46,14 +46,14 @@ Pi 把「可以改什么」集中定义在 `packages/coding-agent/docs/` 下：`
 
 工具带 exposure 机制（`direct`/`model-only`/`codemode`/`deferred`/`hidden`）与 MCP 语义的 annotations；扩展与 Pi 同进程、同 OS 权限运行，「只加载你信任的来源」是文档的明文前提。
 
-表中未展开的机制面还有：工具 `namespace` 分组、编排工具调整模型可见工具集的 `prepareLoadout()`、跨工具渲染器 `pi.registerToolRenderer()`，以及 `pi.getAllTools()` 报告的 `outputSchema`；快捷键的用户侧配置面是 named actions（如 `app.session.new`），可在用户配置中重绑、`/hotkeys` 查看当前绑定。签名与示例以 extensions.md 为权威，本页不复制。
+表中未展开的机制面还有：工具 `namespace` 分组、编排工具调整模型可见工具集的 `prepareLoadout()`、跨工具渲染器 `pi.registerToolRenderer()`、直调受阻提示 `ToolDefinition.directCallError(toolName, loadout)`（配合 `packages/agent` 的 `AgentLoopConfig.missingToolError`），以及 `pi.getAllTools()` 报告的 `outputSchema`；快捷键的用户侧配置面是 named actions（如 `app.session.new`），可在用户配置中重绑、`/hotkeys` 查看当前绑定。`models.json` 已支持 `"type": "classifier" | "image"`、`classifierModelOverrides` 与 `imageModelOverrides`；`packages/coding-agent` 新增 `ModelRuntime.dispose()` 与 `markdown.showLinkUrls`，`packages/ai` 新增 `AuthInteraction.catchRedirect`。签名与示例以 extensions.md 为权威，本页不复制。
 
 [E084](../_evidence/render.md#e084)
 
 ## 四个专题扩展面
 
 - **MCP**：Pi 以 stdio 或 streamable HTTP 连接 Model Context Protocol server 并把其工具与资源交给模型；扩展也可用 `pi.registerMcpServer()` 注册会话级 server。
-- **Codemode**：`codemode` 工具让模型写 JavaScript 脚本调用 Pi 的其它工具与非 LLM 模型，只有脚本输出回到模型；脚本跑在无 Node API 的 QuickJS 沙箱里。脚本用 `api(...)` 查命名空间、工具或搜索；命名空间还在连接时（MCP server 未就绪）算 pending namespace，脚本可以先调用、等待最多一分钟，失败时说明是命名空间失败、仍在连接还是没有这个工具。
+- **Codemode**：`codemode` 工具让模型写 JavaScript 脚本调用 Pi 的其它工具与非 LLM 模型，只有脚本输出回到模型；脚本跑在无 Node/浏览器 API 的 QuickJS 沙箱里。脚本用 `api(...)` 查命名空间、工具或搜索；命名空间还在连接时（MCP server 未就绪）算 pending namespace，脚本可以先调用、等待最多一分钟，失败时说明是命名空间失败、仍在连接还是没有这个工具。在 `packages/durable` 运行时中，codemode 还支持 **parking**（`#12026`：仅等待 parked 嵌套调用时释放 VM，配合 `pi.codemode.deadline` 在唤醒后回放 journal 续跑），以及 `ToolRegistration.subject()` 与只读钩子 `onRunEnd()`。
 - **自定义 provider**：当模型服务需要自定义认证、模型发现、请求处理或流式处理时用 provider 扩展；服务已说受支持的 API 时改 `models.json` 即可。文档要求「选最小的集成」。
 - **虚拟模型**：一个可选模型按请求挑选物理模型，用于按任务、成本或会话状态路由；路由状态可持久化到会话分支。
 

@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="538" viewBox="0 0 1120 538" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">Pi Roam（apps/roam）Agent 自开发闭环图</title>
+  <desc id="desc">展示 Pi Roam 中从 identity 缓存稳定提示段、pi__docs__tools 实时读盘、new 脚手架或编辑源码（Inside 插件与 Beside 底座分流）、apply 热重载与 HostExports 静态校验，到浏览器 errors 回流与 Durable replay-safe restart 断点续跑的完整闭环。</desc>
+
+  <defs>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7"/>
+    </marker>
+    <marker id="arrowTeal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="538" rx="12" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <text x="560" y="42" text-anchor="middle" font-size="22.5" font-weight="700" fill="#0f172a">Pi Roam 的 Agent 自开发闭环：从读盘查证到三端热生效与报错回流</text>
+  <text x="560" y="67" text-anchor="middle" font-size="13" fill="#475569">全部位于 code mode 命名空间下；control 工具与本机源码路径均实时校验 Work on This device</text>
+
+  <!-- Gate banner -->
+  <rect x="38" y="88" width="1044" height="36" rx="8" fill="#0f172a"/>
+  <text x="560" y="111" text-anchor="middle" font-size="12" fill="#e2e8f0">安全前提：Work on This device（权限撤销立即拒绝下次调用） · 误直调控制工具时 directCallError / tool_unavailable 指引改写 await tools.X(args)</text>
+
+  <!-- Top Main Flow -->
+  <!-- Step 1 -->
+  <rect x="38" y="150" width="228" height="128" rx="10" fill="#edf5ff" stroke="#0284c7" stroke-width="1.8"/>
+  <rect x="54" y="164" width="84" height="22" rx="5" fill="#0284c7"/>
+  <text x="96" y="179" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">1 · L1 入口</text>
+  <text x="54" y="208" font-size="13.5" font-weight="700" fill="#0f172a">identity 提示段</text>
+  <text x="54" y="230" font-size="11.5" fill="#334155">· 只随权限变化，保缓存</text>
+  <text x="54" y="248" font-size="11.5" fill="#334155">· 露出 plugins/api/web</text>
+  <text x="54" y="266" font-size="11.5" fill="#0369a1">· 与 Chord/Durable .d.ts</text>
+
+  <line x1="266" y1="214" x2="300" y2="214" stroke="#0284c7" stroke-width="2" marker-end="url(#arrowBlue)"/>
+
+  <!-- Step 2 -->
+  <rect x="304" y="150" width="228" height="128" rx="10" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.8"/>
+  <rect x="320" y="164" width="84" height="22" rx="5" fill="#6d28d9"/>
+  <text x="362" y="179" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">2 · L2 查证</text>
+  <text x="320" y="208" font-size="13.5" font-weight="700" fill="#0f172a">pi__docs__tools</text>
+  <text x="320" y="230" font-size="11.5" fill="#334155">· list/read 每次直读磁盘</text>
+  <text x="320" y="248" font-size="11.5" fill="#334155">· pi:writing-plugins 指南</text>
+  <text x="320" y="266" font-size="11.5" fill="#5b21b6">· 大文档强制分节读（≤1MiB）</text>
+
+  <line x1="532" y1="214" x2="566" y2="214" stroke="#0284c7" stroke-width="2" marker-end="url(#arrowBlue)"/>
+
+  <!-- Step 3 -->
+  <rect x="570" y="150" width="228" height="128" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="1.8"/>
+  <rect x="586" y="164" width="84" height="22" rx="5" fill="#b45309"/>
+  <text x="628" y="179" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">3 · L4 编写</text>
+  <text x="586" y="208" font-size="13.5" font-weight="700" fill="#0f172a">new / 编辑 + 静态检查</text>
+  <text x="586" y="230" font-size="11.5" fill="#334155">· plugins__new 生成独立仓</text>
+  <text x="586" y="248" font-size="11.5" fill="#334155">· 并挂为 folder source</text>
+  <text x="586" y="266" font-size="11.5" fill="#92400e">· pi-roam plugin check</text>
+
+  <line x1="798" y1="214" x2="832" y2="214" stroke="#0f766e" stroke-width="2" marker-end="url(#arrowTeal)"/>
+
+  <!-- Step 4 -->
+  <rect x="836" y="150" width="246" height="128" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+  <rect x="852" y="164" width="84" height="22" rx="5" fill="#0f766e"/>
+  <text x="894" y="179" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">4 · L3/L4</text>
+  <text x="852" y="208" font-size="13.5" font-weight="700" fill="#0f172a">plugins__apply</text>
+  <text x="852" y="230" font-size="11.5" fill="#334155">· HostExports 拦缺失导出</text>
+  <text x="852" y="248" font-size="11.5" fill="#334155">· Server/Worker/Page 热重载</text>
+  <text x="852" y="266" font-size="11.5" fill="#115e59">· 失败留旧码；带 pageErrors</text>
+
+  <!-- Inside vs Beside box cleanly between y=296..364 (above the red bus at y=384) -->
+  <rect x="570" y="296" width="228" height="68" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+  <text x="586" y="317" font-size="11.5" font-weight="700" fill="#0f172a">防自杀坐姿分工</text>
+  <text x="586" y="336" font-size="11" fill="#0f766e">· 插件/页面 → Inside dev Pi</text>
+  <text x="586" y="354" font-size="11" fill="#dc2626">· 底座 src/ → Beside 稳定 Pi</text>
+  <line x1="684" y1="278" x2="684" y2="296" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3"/>
+
+  <!-- Branch A: Page Errors (y=414..508) -->
+  <rect x="330" y="414" width="336" height="94" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/>
+  <text x="348" y="438" font-size="13" font-weight="700" fill="#991b1b">分支 A · 页面报错回流：plugins__errors</text>
+  <text x="348" y="460" font-size="11.5" fill="#334155">apply 返回受影响插件的 pageErrors 计数后，</text>
+  <text x="348" y="478" font-size="11.5" fill="#334155">Agent 调 errors({ plugin }) 读浏览器最新错误</text>
+  <text x="348" y="496" font-size="11" fill="#991b1b">→ 定位修代码，再次 apply（无需人工贴控制台）</text>
+
+  <!-- Branch B: Restart needed (y=414..508) -->
+  <rect x="702" y="414" width="380" height="94" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="1.6"/>
+  <text x="720" y="438" font-size="13" font-weight="700" fill="#92400e">分支 B · 改到底座：plugins__restart</text>
+  <text x="720" y="460" font-size="11.5" fill="#334155">record.restartNeeded 非空 → 仅主代理可调（scope: main）</text>
+  <text x="720" y="478" font-size="11.5" fill="#334155">api.memo() 记启动时间戳 + replay: "safe"</text>
+  <text x="720" y="496" font-size="11" fill="#92400e">→ supervisor 重启后 Durable 自动重放，原地续跑</text>
+
+  <!-- Red bus cleanly at y=384 below the Inside/Beside box -->
+  <path d="M 904 278 L 904 384 L 498 384 L 498 410" fill="none" stroke="#dc2626" stroke-width="1.8" marker-end="url(#arrowRed)"/>
+  <rect x="524" y="374" width="110" height="20" rx="4" fill="#fef2f2" stroke="#fecaca" stroke-width="1"/>
+  <text x="579" y="388" text-anchor="middle" font-size="10.5" font-weight="600" fill="#991b1b">pageErrors &gt; 0</text>
+
+  <!-- Amber arrow straight down to Branch B -->
+  <line x1="998" y1="278" x2="998" y2="410" stroke="#b45309" stroke-width="1.8" marker-end="url(#arrowAmber)"/>
+  <rect x="932" y="330" width="132" height="22" rx="4" fill="#fffbeb" stroke="#fde68a" stroke-width="1"/>
+  <text x="998" y="345" text-anchor="middle" font-size="10.5" font-weight="600" fill="#92400e">restartNeeded 非空</text>
+
+  <!-- Feedback dashed loop back to Step 2 (pi__docs__tools) without crossing any box -->
+  <path d="M 330 461 L 200 461 L 200 330 L 418 330 L 418 282" fill="none" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arrowRed)"/>
+  <rect x="228" y="319" width="166" height="22" rx="4" fill="#f8fafc" stroke="#fecaca" stroke-width="1"/>
+  <text x="311" y="334" text-anchor="middle" font-size="10.5" font-weight="600" fill="#991b1b">读报错 → 查 docs → 修复</text>
+
+  <!-- Lifecycle tools pill with generous padding -->
+  <rect x="38" y="482" width="268" height="36" rx="8" fill="#edf5ff" stroke="#bae6fd" stroke-width="1.2"/>
+  <text x="172" y="505" text-anchor="middle" font-size="10.8" fill="#0369a1">其余 9 工具：list · switch · config · sources · install 等</text>
+</svg>

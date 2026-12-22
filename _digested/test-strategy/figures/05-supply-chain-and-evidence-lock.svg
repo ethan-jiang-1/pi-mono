@@ -142,5 +142,5 @@
   </g>
 
   <!-- Footer -->
-  <text x="36" y="538" class="footer">来源（tag v1.10.0）：packages/coding-agent/test/mcp-conformance/{run.ts,baseline.json}；scripts/{check-package-install,generate-coding-agent-install-lock}.mjs。</text>
+  <text x="36" y="538" class="footer">来源（tag v1.11.0）：packages/coding-agent/test/mcp-conformance/{run.ts,baseline.json}；scripts/{check-package-install,generate-coding-agent-install-lock}.mjs。</text>
 </svg>

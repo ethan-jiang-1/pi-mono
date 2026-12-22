@@ -1,6 +1,6 @@
 # trajectory/ — 会话轨迹：model-visible 状态的事实源、可回放性与录制夹具
 
-> **当前对齐基线**：`v1.10.0`。coding-agent 的 session JSONL 格式保持 `CURRENT_SESSION_VERSION = 3`，相对早期写作基线的主要增量已并入各篇正文：
+> **当前对齐基线**：`v1.11.0`。coding-agent 的 session JSONL 格式保持 `CURRENT_SESSION_VERSION = 3`，相对早期写作基线的主要增量已并入各篇正文：
 > - **公开投影与用量入口**：`projectContextEntry()` 已公开导出；扩展可通过 `pi.appendUsage()` 写入 `usage` 条目（不再仅限 cache-warmer 内部写入）；`AgentToolCallOutcome` 与 `tool_execution_end` 带可选 `durationMs?`。
 > - **prompt 与工具面**：system prompt 新增 `<model>` section（随切模型经 diff patch 写入轨迹）；`--tools +name/-name` 在恢复会话时叠加。
 > - **打开与续跑**：`SessionManager.open(path)` 不给 `sessionDir` 时新会话落回 cwd 默认目录且按需建目录；终端侧支持 Program Resume Protocol（`OSC 7577`）携带限制 flag 续跑。

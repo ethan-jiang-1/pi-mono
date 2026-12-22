@@ -2,13 +2,13 @@
 
 ## 本卷定位
 
-本卷回答「pi-mono 这个仓库自身怎样让 coding agent 可参与开发」。它逐项检视仓库在 `v1.10.0` 的入口规则、`.pi/` 内的 prompts 与 skills、会话格式与成本防线，说明一个仓库怎样把自己组织成 coding agent 的运行环境（扩展点地图与 Monorepo 依赖面已归入[卷二](../02-extension-development/README.md)）。
+本卷回答「pi-mono 这个仓库自身怎样让 coding agent 可参与开发」。它逐项检视仓库在 `v1.11.0` 的入口规则、`.pi/` 内的 prompts 与 skills、会话格式与成本防线，说明一个仓库怎样把自己组织成 coding agent 的运行环境（扩展点地图与 Monorepo 依赖面已归入[卷二](../02-extension-development/README.md)）。
 
 本卷回答两类问题：一是描述性的（pi-mono 实际怎么做），二是借鉴性的（独立扩展仓能从中借用哪些原则）。所有机制属于 pi-mono 主仓，不会因为使用 Pi 就自动适用于外部仓；借鉴部分均标注为扩展仓建议，是本语料的归纳，不是 Pi 官方方法。
 
 ## 证据基线
 
-一切机制事实对着 [`earendil-works/pi`](https://github.com/earendil-works/pi/tree/v1.10.0) tag `v1.10.0`（commit `23b38e60d`）核对。关键规则以 blockquote 摘录仓库原文，并经 [`_evidence/render.md`](../_evidence/render.md) 登记钉版路径、符号与小节定位（正文不放源码行号锚点）。需要自行核对时使用：
+一切机制事实对着 [`earendil-works/pi`](https://github.com/earendil-works/pi/tree/v1.11.0) tag `v1.11.0`（commit `968e93846`）核对。关键规则以 blockquote 摘录仓库原文，并经 [`_evidence/render.md`](../_evidence/render.md) 登记钉版路径、符号与小节定位（正文不放源码行号锚点）。需要自行核对时使用：
 
 ```sh
 git show <baseline>:<path>
@@ -43,7 +43,7 @@ git show <baseline>:<path> | sed -n '<N>p'
 
 ## 本卷不做什么
 
-本卷不复制 Pi 的 API 文档：需要 `ExtensionAPI` 签名、事件清单或示例代码时，直接读 [extensions.md](https://github.com/earendil-works/pi/blob/v1.10.0/packages/coding-agent/docs/extensions.md) 与其它官方文档，本卷只讲它们在「仓库作为 harness」里的角色。本卷也不把 pi-mono 的贡献制度（auto-close、`lgtm`、lockstep 发布）推荐为扩展仓制度——那是主仓在自身流量与维护者带宽下的选择，扩展仓应按自己的规模自定（仓库自定）。更长的计划与设计讨论见主仓指向的 RFC 索引（`rfc.earendil.com/keyword/pi/`），其内容不属于本卷证据链。
+本卷不复制 Pi 的 API 文档：需要 `ExtensionAPI` 签名、事件清单或示例代码时，直接读 [extensions.md](https://github.com/earendil-works/pi/blob/v1.11.0/packages/coding-agent/docs/extensions.md) 与其它官方文档，本卷只讲它们在「仓库作为 harness」里的角色。本卷也不把 pi-mono 的贡献制度（auto-close、`lgtm`、lockstep 发布）推荐为扩展仓制度——那是主仓在自身流量与维护者带宽下的选择，扩展仓应按自己的规模自定（仓库自定）。更长的计划与设计讨论见主仓指向的 RFC 索引（`rfc.earendil.com/keyword/pi/`），其内容不属于本卷证据链。
 
 ## 与其它卷的关系
 

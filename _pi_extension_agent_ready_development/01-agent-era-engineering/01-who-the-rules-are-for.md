@@ -12,7 +12,7 @@
 
 ### 1. 规则是写给 LLM 习惯的
 
-根 `AGENTS.md`（162 行、2,249 词、15 节）的 Code Quality 一节，大部分条目只有在写码者是模型时才有必要写下来：
+根 `AGENTS.md`（170 行、2,935 词、15 节）的 Code Quality 一节，大部分条目只有在写码者是模型时才有必要写下来：
 
 > No runtime checks of values whose types TypeScript already guarantees (no `typeof`/`instanceof`/`Array.isArray`/shape guards on typed parameters, typed callback results or typed declarations).
 
@@ -40,7 +40,7 @@ Chord 的风格章节更直白：
 
 ### 2. 负知识落在三处，不再是「坑表」
 
-这一条在本轮 re-pin 后变了。基线之前（`v1.8.0`），`apps/p4/docs/chord-practices.md` 有一节 "Mistakes we made (and the fix)"，一行一个「错误 → 修法」，`process.md` 要求每一步把犯过的错写进去。本基线里 `chord-practices.md` 已删除，新 `process.md` 明确写「Comments and docs say why, never history (issue keys, review rounds)」——**p4 不再维护坑表**。
+这一条在近期演进后变了。较早基线（`v1.8.0`）中，原 `chord-practices.md`（Pi Roam 更名前为 `p4`）有一节 "Mistakes we made (and the fix)"，一行一个「错误 → 修法」，`process.md` 要求每一步把犯过的错写进去。本基线里 `chord-practices.md` 已删除，新 `apps/roam/docs/process.md` 明确写「Comments and docs say why, never history (issue keys, review rounds)」——**Pi Roam 不再维护坑表**。
 
 负知识现在落在三处：
 
@@ -76,7 +76,7 @@ Chord 的风格章节更直白：
 
 ## 人在哪里
 
-人不是缺席，而是换了位置。本基线的 `apps/p4/docs/process.md`（How we work）把人放在三处：
+人不是缺席，而是换了位置。本基线的 `apps/roam/docs/process.md`（How we work）把人放在三处：
 
 - **谁决定什么**（Who decides 表）：你的插件归你；别人的插件要和人商量；base、things layer 与 harness 谁都能改，但要先 ping Mario 并接受评审；API 与命名归 Mario；Chord 与 Durable 任何改动（连 bug fix）都要 Mario 先同意（[E140](../_evidence/render.md#e140)）。
 - **先跑起来**：改动落地后立刻部署到团队的测试 Pi，由提出的人上手试（桌面与手机：iOS Safari、Android Chrome 或 Firefox），不对就现场迭代（[E133](../_evidence/render.md#e133)）。
@@ -100,5 +100,5 @@ Pi 没有显式的「规则退休」机制；这里是把它的「指南错了�
 ## 限度
 
 - 本页的「agent 主力」是对规则与流程形态的推断。仓库没有统计 agent 与人各写了多少代码，不能据此给出比例。
-- `CONTRIBUTING.md` 的门针对的是外部贡献者；内部团队的流程在 `apps/p4/docs/process.md`，两者不是同一套制度。
-- 本页第 2 节记录的是本基线的状态：p4 的坑表在基线之前存在过，已随 `chord-practices.md` 一起删除。
+- `CONTRIBUTING.md` 的门针对的是外部贡献者；内部团队的流程在 `apps/roam/docs/process.md`，两者不是同一套制度。
+- 本页第 2 节记录的是本基线的状态：Pi Roam（原开发代号 `p4`）的坑表在基线之前存在过，已随 `chord-practices.md` 一起删除。

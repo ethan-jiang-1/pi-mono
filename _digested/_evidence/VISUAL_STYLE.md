@@ -14,7 +14,7 @@
 黄金样板：
 
 - `_digested/agent/02-Runtime/2.1_The_Loop.md` + `figures/dual-loop.svg`
-- `_digested/architecture-next/apps-p4.md` + `figures/p4-process-topology.svg` + `figures/p4-things-write-pipeline.svg`
+- `_digested/architecture-next/apps-roam.md` + `figures/p4-process-topology.svg` + `figures/p4-things-write-pipeline.svg`
 - `_faq_on_digested/01_model_switching/answer.md` + `figures/model-switch-and-persist.svg`
 
 ## 2. 统一 SVG 技术与视觉规范

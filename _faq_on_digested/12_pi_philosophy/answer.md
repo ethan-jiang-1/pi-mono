@@ -8,7 +8,7 @@
 
 - **最小核心是范围纪律，不是空白运行时**：需分清 `agent` 运行核、`coding-agent` 应用会话树与独立的 `durable` 持久运行时；`Chord`、`telemetry`、`durable` 各自承载必要的复杂合同。
 - **可控与可检查都有明确边界**：Pi 仍会自动执行会话持久化、压缩与瞬时失败默认重试（宿主判断完成应等待 `agent_settled`）；JSONL 会话账本也不是逐字节网络抓包。
-- **“You must understand your code” 同时落在治理与门禁**：新贡献者 issue/PR 默认自动关闭（`lgtmi`/`lgtm` 资格准入），配合 9 步 `npm run check`、entry-graph 成本合同与消费端独立安装验证。
+- **“You must understand your code” 同时落在治理与门禁**：新贡献者 issue/PR 默认自动关闭（`lgtmi`/`lgtm` 资格准入），配合 14 步并行 `npm run check`（`scripts/check.mjs`，覆盖 `packages/*` 与 `apps/roam`）、entry-graph 成本合同与消费端独立安装验证。
 - **控制权伴随着代价**：用组装、升级、维护、安全与理解成本，换取职责受控、上下文可调与宿主选择权——不是换取永久稳定或一键全局 rollback。
 
 > **Pi 的重点不是“功能越少越好”，而是让用户理解并控制 agent 的上下文和工作流：核心保持克制，过程尽量可检查，能力可扩展，也可被其它宿主驱动。**
@@ -147,21 +147,28 @@ Pi 也会自动管理状态：会话持久化、上下文压缩、请求恢复�
 - **release 必须先 pin 最新模型目录再构建**（`scripts/release.mjs` 的 `pinAndBuildWithNewestModelCatalog`），否则发布脚本失败——把"数据也是发布物"写进了流程。
 - **entry-graph 成本合同上调**：`packages/ai` 的 `./models` 15→20，`packages/durable` 根 66→73（此后演进至 123），并新增 `allow` 例外（`scripts/check-entry-graphs.mjs`）。
 
-## sync-0018–0020 增量（v1.8.0→v1.10.0，基线 v1.10.0）
+## sync-0021 增量（v1.10.0→v1.11.0，基线 v1.11.0）
 
-- **AGENTS.md 的 apps 分区变了**（v1.9.0）：「Working on p3」整节删除，p4 一节改成「按 `apps/p4/docs/README.md` 给出的 reading path 读」；v1.9.1 再加一条命令纪律——源码 checkout 没有 pi-env daemon，跑 p2 或文件补全测试前要先 `npm --prefix packages/env run build:daemon`。
-- **p4 流程文档重组**（v1.9.0）：`process.md` 从 `Doing a package`（计划先行 → Implementation → Review ↔ Polish → Sign-off）重写为 `How we work`（小步直推 main → 部署到测试 Pi → 真人上手 → 再评审回合）；`chord-practices.md`（含「Mistakes we made」表）、`kind-pattern.md`、`tutorial/` 删除，新增 `developing.md`、`base.md`、`data.md`、`harness.md`、`page.md`、`plugins.md`、`apps.md`、`sessions.md`、`things.md` 与 `recipes/`。**「坑表」这条负知识实践随之消失**；新流程写的是「Comments and docs say why, never history」。同期 `apps/p4/docs/things-decisions.md` 文首虽仍标注 `items 1 to 247`，实际编号条目已增至 **260** 条。
-- **CI 形状变了**（基线 v1.10.0）：`test` job 从 4 档 Linux 矩阵变成 `os × name` 8 job（`ubuntu-latest`/`macos-latest` × `coding-agent`/`durable`/`chord`/`other`），Linux 调 `scripts/test-suite.sh`，macOS 通过 `./test.sh` 跑同一套件；`test.sh` 接受参数替换被隔离执行的命令；`preview-packages.yml` 的 cleanup 从 `pull_request_target: closed` 改为 `delete` 事件；`p2-cloud-bundle.yml` 删除、`p4-mac.yml` 新增。
-- **成本合同上调**：`packages/durable` 的 `./images/fit` 预算 100 → 102（pending namespace 解析新增 **2** 个可达文件：`packages/durable/src/harness/namespaces.ts` 与 `pi-codemode` 的 `names.ts`）。
-- **发布面**：release skill 第 4 步新增「pi-env 发布后把 p4-mac 的 daemon pin 移过去」；「`patch` = 修复 + 新增、`minor` = Breaking」这条约定被 `packages/chord` v1.9.1（patch）自带的 Breaking 打破——版本号不能用来推断有没有 Breaking。
+- **`p4` 正式更名并发布为 `Pi Roam`**：原开发目录 `p4` 三件套更名为 `apps/roam`（锁步发布 `@earendil-works/pi-roam@1.11.0`，4,734 文件，`engines.node >= 26.15.1`）、`apps/roam-mac` 与 `apps/roam-windows`；`AGENTS.md` 扩至 170 行 / 2,935 词 / 15 节，`## Working on Pi Roam` 指向 `apps/roam/docs/README.md`。`apps/roam/docs/things-decisions.md` 文首仍标注 `items 1 to 247`，正文实际最大编号达 **273** 条。
+- **检查、测试与钩子管线重构**：`npm run check` 从 9 步串行 shell 改为 **14 步并行 `scripts/check.mjs`**（10 步根检查 + 4 步 `roam` 检查），`npm run check:all` 对齐 CI 全量 Biome；`scripts/check-model-type-comparison.mjs` 替代原 Biome Grit 插件；`typescript` 升至 **`7.1.1-rc`**，`scripts/check-runtime-deps.mjs` 切到稳定 TypeScript 7.1 API（`typescript/ast`、`typescript/fs`、`typescript/sync`）；移除 `husky` 依赖改由 `scripts/git-hooks.mjs`（`prepare`/`build`）管理 `.husky/`，`.husky/pre-commit` 精简为 3 步（移除 `apps/p2` 触发块与重复 `browser-smoke` 块）；`npm test` 改为 `node scripts/test-all.mjs` 并行跑根 vitest、`scripts` 与 `pi-tui` `node:test`，`packages/coding-agent` `test` 跑 `vitest --run && vitest --run --config vitest.isolated.config.ts`，全仓 `vitestConfigs` 达 **18** 个。
+- **CI、发布与成本合同**：`.github/workflows/` 由 16 增至 **21** 个（删除旧 `p4` mac workflow，新增 `pi-roam-release.yml`、`pi-roam-mac-release.yml`、`pi-roam-windows-{build,ci,release,verify}.yml`）；`ci.yml` 新增 `pi-roam-checks`（Node 26）与 `pi-roam-register-floor`（`26.15.1`），push 并发组按 `github.sha` 隔离且不取消；`build-binaries.yml` 新增 `pi-roam-release`/`publish-pi-roam`，Mac 应用与 Pi Roam CLI 改由 `env-daemons.yml`（带 `stamp`）从发布 commit 直接构建 `pi-env` daemon，不再从 npm 搬运 pin；`scripts/check-entry-graphs.mjs` 的 `packages/durable` `./images/fit` 预算 **102 → 103**。
+- **运行底座与模型演进**：Chord 扩至 **27** 个代码子路径导出（新增 `./files`）、**386** 个源码文件，store schema 升至 **v4**（link protocol 仍为 `v5`），contract schema 改为首次读取懒校验，`watch()` 首跑失败持续等待初值（`ERNDL-1797`），新增 `CodeCache`、`HostExports`（`ERNDL-1887`）与磁盘比对 dirty 标记（`ERNDL-1781`）；Durable 的 `abort()` 返回 `{ withdrawn }`，新增 codemode parking（`#12026`）、`subject()`、`onRunEnd()`（27 个 harness 文件 / 7,743 行 spec）；`pi-env` 新增 `pi-env http`、Windows ConPTY 与 tagged `TerminalForeground`；`pi-ai`/`coding-agent` 新增 Claude Opus/Sonnet 5.6、Gemini Helium（`google-ai-ultra` 默认）、Clef 2、`models.json` classifier/image、`ModelRuntime.dispose()`（`#11692`）与 `@` 纯路径补全（`#12758`）。
+
+## sync-0018–0020 增量（v1.8.0→v1.10.0，历史记录）
+
+- **AGENTS.md 的 apps 分区变了**（v1.9.0）：「Working on p3」整节删除，原 `p4` 一节改成「按其 `docs/README.md` 给出的 reading path 读」（现 `apps/roam/docs/README.md`）；v1.9.1 再加一条命令纪律——源码 checkout 没有 pi-env daemon，跑 p2 或文件补全测试前要先 `npm --prefix packages/env run build:daemon`。
+- **原 `p4` 流程文档重组**（v1.9.0）：`process.md` 从 `Doing a package`（计划先行 → Implementation → Review ↔ Polish → Sign-off）重写为 `How we work`（小步直推 main → 部署到测试 Pi → 真人上手 → 再评审回合）；旧实践文档与 `tutorial/` 删除，新增 `developing.md`、`base.md`、`data.md`、`harness.md`、`page.md`、`plugins.md`、`apps.md`、`sessions.md`、`things.md` 与 `recipes/`。**「坑表」这条负知识实践随之消失**；新流程写的是「Comments and docs say why, never history」。同期 `things-decisions.md` 文首虽仍标注 `items 1 to 247`，实际编号条目已增至 **260** 条（至 `sync-0021` 为 **273** 条）。
+- **CI 形状变了**（v1.10.0）：`test` job 从 4 档 Linux 矩阵变成 `os × name` 8 job（`ubuntu-latest`/`macos-latest` × `coding-agent`/`durable`/`chord`/`other`），Linux 调 `scripts/test-suite.sh`，macOS 通过 `./test.sh` 跑同一套件；`test.sh` 接受参数替换被隔离执行的命令；`preview-packages.yml` 的 cleanup 从 `pull_request_target: closed` 改为 `delete` 事件；旧 cloud-bundle workflow 删除、新增原 `p4` mac workflow（`sync-0021` 已由 `pi-roam-*.yml` 替代）。
+- **成本合同上调**（v1.10.0）：`packages/durable` 的 `./images/fit` 预算 100 → 102（pending namespace 解析新增 **2** 个可达文件：`packages/durable/src/harness/namespaces.ts` 与 `pi-codemode` 的 `names.ts`；`sync-0021` 再上调至 **103**）。
+- **发布面**（v1.10.0）：当时 release skill 第 4 步曾新增「pi-env 发布后把原 `p4` mac 壳的 daemon pin 移过去」（`sync-0021` 改为从发布 commit 直接构建 daemon）；「`patch` = 修复 + 新增、`minor` = Breaking」这条约定被 `packages/chord` v1.9.1（patch）自带的 Breaking 打破——版本号不能用来推断有没有 Breaking。
 - **工具生命周期**：pending namespaces 让「工具是否已注册」变成带状态的等待（coding-agent `registerPendingNamespace()`、codemode `pendingNamespaces`、durable `pi.tool` v5），代价是 `codemode` 的 `reachesTools` 不再返回工具（Breaking）。
 
-## sync-0016–0017 增量（v1.6.1→v1.8.0，基线 v1.8.0）
+## sync-0016–0017 增量（v1.6.1→v1.8.0，历史记录）
 
 - **AGENTS.md 新增第一条"性能成本"型规则**（v1.7.0）：不要用 `JSON.stringify`/规范 JSON/拼文本键比较值——每次比较都会分配；按 identity（值共享时）或逐字段比较，`Map` key 的唯一文本键构建一次就留着。此前三条 Code Quality 都是"边界/类型"型，这条把规则面扩到热路径成本。
 - **键位常量改名对齐源码**（v1.7.0）：`DEFAULT_EDITOR_KEYBINDINGS`/`DEFAULT_APP_KEYBINDINGS` → **`TUI_KEYBINDINGS`**（`packages/tui`）/ **`APP_KEYBINDINGS`**（`packages/coding-agent`）；"禁硬编码 key 检查"的规则文本不变。
-- **apps 立法继续**（基线 v1.8.0）：新增 **Working on p4** 一节（先读 `apps/p4/docs/README.md` 再按序读它列的指南），p3 节注明 guides 已随 target API 迁到 `apps/p4/docs/`——"方向"从 p3 转到 p4，规则同步跟着走。
-- **治理观测**：根 `check` 链仍 9 步、脚本行号不变（新增的 MCP `./config-schema` 需要先 `npm run build` 才有 `dist`，否则 `tsc` 报模块缺失）；p4 自带 `npm run check` / `npm test` / `bench:compare`，与 p2 同样在根 check 之外。
+- **apps 立法继续**（v1.8.0）：当时新增原 `p4` 章节（先读 `docs/README.md` 再按序读指南，现迁至 `apps/roam/docs/README.md`），p3 节注明 guides 已迁入——"方向"从 p3 转到 `p4`（现 `Pi Roam`），规则同步跟着走。
+- **治理观测**（v1.8.0）：当时根 `check` 链仍 9 步、脚本行号不变（新增的 MCP `./config-schema` 需要先 `npm run build` 才有 `dist`，否则 `tsc` 报模块缺失）；原 `p4`（现 `apps/roam`）自带 `npm run check` / `npm test` / `bench:compare`，`sync-0021` 起 `apps/roam` 的 4 步检查已并入根 14 步 `scripts/check.mjs`，`apps/p2` 仍在根 check 之外。
 - **发布面**：12 个包的 lockstep 版本从 1.6.1 → 1.8.0；`scripts/release.mjs` 的 bump 改为调用根脚本 `npm run version:<target>`（内部仍是 `npm version ... --workspace packages` + `sync-versions.js` + lockfile 刷新）。
 
 ## sync-0012–0015 增量（v1.5.1→v1.6.1，基线 v1.6.1）

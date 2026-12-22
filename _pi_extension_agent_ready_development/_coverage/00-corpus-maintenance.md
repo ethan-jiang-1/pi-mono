@@ -3,7 +3,8 @@
 ## 钉定基线
 
 - 仓库：`earendil-works/pi`
-- 基线：release tag `v1.10.0`，commit `23b38e60d`（`Release v1.10.0`）。0023 轮从 `v1.8.0` re-pin 到 `v1.10.0`（跨 `v1.9.0`/`v1.9.1`/`v1.10.0`，见本文件 0023 轮与 [`04-repin-v1.10.0-survey.md`](./04-repin-v1.10.0-survey.md)）。
+- 基线：release tag `v1.11.0`，commit `968e93846`（`Release v1.11.0`）。0026 轮从 `v1.10.0` re-pin 到 `v1.11.0`（见本文件 0026 轮）。
+- 上一基线：`v1.10.0`，commit `23b38e60d`（`Release v1.10.0`）。0023 轮从 `v1.8.0` re-pin 到 `v1.10.0`（跨 `v1.9.0`/`v1.9.1`/`v1.10.0`，见本文件 0023 轮与 [`04-repin-v1.10.0-survey.md`](./04-repin-v1.10.0-survey.md)）。
 - 上一基线：`v1.8.0`，commit `867444aa6`。0019 轮从 `v1.6.1` re-pin 到 `v1.8.0`（见本文件 0019 轮）。
 - 更早基线：`v1.5.0`，commit `f9a263655`。0018 轮从 `v1.5.0` re-pin 到 `v1.6.1`。
 - 更早基线：`v1.2.0`，commit `06a466935`。0015 轮从 `v1.2.0` re-pin 到 `v1.4.0`（跨 v1.3.0）。
@@ -530,3 +531,13 @@ re-pin 的**机械替换部分**只改了 362 条外链的 tag 段，并修掉�
 ### 三、跨语料一致性与独立对抗审计闭环（G2–G7）
 
 - 同步完成 `_faq_on_digested/`（台账 213 条清污 + Live 指南重写 + 快照分治 + 4 张 SVG 修复）与 `_digested/`（核心三区与五专题重写、39 张 SVG 对齐、补齐 `apps-p4` / `apps-p2-legacy` / `schema` / `env-daemon` / `5.4_TUI_and_Modern_CLI_Surfaces` 五篇新专章，`check-prose --include-digested` 降至 0 违规），并经三路零上下文对抗审计验证清零。
+
+## 0026 轮：re-pin v1.10.0 → v1.11.0
+
+**基线变更**：`v1.10.0`（`23b38e60d`）→ **`v1.11.0`**（`968e93846`）。本仓库已合入 `v1.11.0`，`_evidence/corpus.json`、`_evidence/claims.json` 与 `_evidence/render.md` 已先行重钉并归零 stale；本轮同步全部正文、外链、计数与 48 张 SVG。
+
+- **`apps/p4*` → `apps/roam*`（Pi Roam 正式发布）**：根与四卷现行叙述、文档路径、脚本与 SVG 全部对齐 `@earendil-works/pi-roam@1.11.0`（`./v1*` 插件 API、44 插件、30 docs Markdown、27 `mutations.ts`、`things-decisions.md` 实际记至第 273 条、`engines.node >= 26.15.1`、`apps/roam-mac`、`apps/roam-windows`）。
+- **检查、测试与钩子管线**：`npm run check` 从 9 步串行改为 **14 步并行 `scripts/check.mjs`**（10 步根 + 4 步 `roam`；`npm run check:all` 对齐 CI 全量 Biome；`typescript 7.1.1-rc` 增量缓存）；`scripts/check-model-type-comparison.mjs` 替代 `scripts/biome/model-type-comparison.grit`；`scripts/git-hooks.mjs` 替代 `husky`，`.husky/pre-commit` 精简为 3 步（移除 `apps/p2` 触发块与重复 `browser-smoke` 块）；`npm test` 改为 `node scripts/test-all.mjs`（18 份 vitest 配置），`scripts/test-suite.sh` 纳入隔离 project，`test.sh` 检查 `rg`/`fd` 并隔离 `NODE_COMPILE_CACHE`。
+- **CI 与发布流**：`.github/workflows/` 扩至 **21 个**（删 `p4-mac.yml`，增 6 个 `pi-roam-*.yml`）；`ci.yml` 新增 `pi-roam-checks`（Node 26）与 `pi-roam-register-floor`（`26.15.1`），push 并发按 `github.sha` 隔离；`release:roam:local` 替代 `release:p4:local`；`build-binaries.yml` 新增 `pi-roam-release` 与 `publish-pi-roam`；Mac 应用与 CLI 安装改为从发布 commit 构建 `pi-env` daemon（`env-daemons.yml` 带 `stamp`）。
+- **成本合同与扩展面**：`scripts/check-entry-graphs.mjs` 的 `packages/durable` `./images/fit` 预算 **102 → 103**；卷二同步 `packages/chord` 27 导出（`./files`）、`packages/durable` 27 个 harness 文件、`packages/env` `pi-env http` 与 ConPTY，以及 `ToolDefinition.directCallError`、`AgentLoopConfig.missingToolError`、`models.json` `classifier`/`image`、`ModelRuntime.dispose()`、`AuthInteraction.catchRedirect`、`markdown.showLinkUrls`、codemode parking（`#12026`）、`ToolRegistration.subject()`、`onRunEnd()`。
+- **SVG 与外链**：全部 48 张 SVG 版本戳与实质文案对齐 `v1.11.0`，根/各卷外链与 `README.md` 全部改钉 `v1.11.0`。

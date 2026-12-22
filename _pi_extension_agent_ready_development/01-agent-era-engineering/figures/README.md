@@ -26,17 +26,17 @@
 | `failure-to-rule-loop.svg` | [`../01-who-the-rules-are-for.md`](../01-who-the-rules-are-for.md)（判断） | 踩坑沉淀为持久规则/文档/测试的闭环 |
 | `where-knowledge-lives.svg` | [`../01-who-the-rules-are-for.md`](../01-who-the-rules-are-for.md)（人在哪里之前） | 六层知识归属：一条知识该放在哪个载体 |
 | `quality-layers.svg` | [`../02-quality-by-things-that-can-fail.md`](../02-quality-by-things-that-can-fail.md)（问题） | 质量保障六层结构总览 |
-| `check-chain.svg` | [`../02-quality-by-things-that-can-fail.md`](../02-quality-by-things-that-can-fail.md)（一、可机械判断的） | pre-commit、check 链、CI（含 8-job 测试矩阵）与链外检查的时间轴 |
+| `check-chain.svg` | [`../02-quality-by-things-that-can-fail.md`](../02-quality-by-things-that-can-fail.md)（一、可机械判断的） | pre-commit、14 步并行 check 链、CI（含 8-job 测试矩阵与 Pi Roam 检查）与链外检查的时间轴 |
 | `llm-habits-to-rules.svg` | [`../02-quality-by-things-that-can-fail.md`](../02-quality-by-things-that-can-fail.md)（二、不能机械判断的） | LLM 固有习惯对照表：机械检查 vs 评审约定 |
 | `adversarial-review-loop.svg` | [`../02-quality-by-things-that-can-fail.md`](../02-quality-by-things-that-can-fail.md)（二、不能机械判断的） | 先落地跑起来、真人上手迭代，再做核心层双模型评审回合的五步闭环 |
 | `test-rules-by-failure.svg` | [`../02-quality-by-things-that-can-fail.md`](../02-quality-by-things-that-can-fail.md)（三、防假绿） | `testing.md`「## The rules」十二条规则按防哪类失败分组 |
-| `mutation-check.svg` | [`../02-quality-by-things-that-can-fail.md`](../02-quality-by-things-that-can-fail.md)（三、防假绿） | 变异检查流程（`testing.md` 第 12 条，24 个 `mutations.ts`）：撤销修复后验证测试是否真红 |
+| `mutation-check.svg` | [`../02-quality-by-things-that-can-fail.md`](../02-quality-by-things-that-can-fail.md)（三、防假绿） | 变异检查流程（`testing.md` 第 12 条，27 个 `mutations.ts`）：撤销修复后验证测试是否真红 |
 | `cost-shift.svg` | [`../03-where-investment-moves.md`](../03-where-investment-moves.md)（判断） | SDLC 各环节变贵与变便宜的投资迁移（设计入文档、上手验收、范围化评审） |
 | `human-agent-swimlane.svg` | [`../03-where-investment-moves.md`](../03-where-investment-moves.md)（人的时间） | 人、开发 agent、评审 agents 与机器在一次改动里的出场分工 |
 | `slice-vs-bottom-up.svg` | [`../04-rewrite-is-cheap.md`](../04-rewrite-is-cheap.md)（判断） | 垂直切片 vs 自底向上的差异与 slice 推进流程（22 份 `slice-*.md`） |
 | `rewrite-economics.svg` | [`../04-rewrite-is-cheap.md`](../04-rewrite-is-cheap.md)（对扩展仓作者之前） | 存储数据版本升级与旧库迁移测试，以及动作的三种许可边界 |
-| `git-discipline.svg` | [`../05-concurrency-and-decision-rights.md`](../05-concurrency-and-decision-rights.md)（一、并发） | 共享工作树 git 禁令与 p4 小步直推 `main` / 按需 worktree |
-| `decision-rights.svg` | [`../05-concurrency-and-decision-rights.md`](../05-concurrency-and-decision-rights.md)（二、谁能决定） | p4 五层 `Who decides` 决策权与带代码的向 Mario 提问格式 |
+| `git-discipline.svg` | [`../05-concurrency-and-decision-rights.md`](../05-concurrency-and-decision-rights.md)（一、并发） | 共享工作树 git 禁令与 Pi Roam 小步直推 `main` / 按需 worktree |
+| `decision-rights.svg` | [`../05-concurrency-and-decision-rights.md`](../05-concurrency-and-decision-rights.md)（二、谁能决定） | Pi Roam 五层 `Who decides` 决策权与带代码的向 Mario 提问格式 |
 | `prompt-role-contracts.svg` | [`../05-concurrency-and-decision-rights.md`](../05-concurrency-and-decision-rights.md)（四、行为合同） | `is`/`pr`/`wr` 角色合同与 CI 接续路由 |
 | `evidence-confidence.svg` | [`../06-limits-and-counter-evidence.md`](../06-limits-and-counter-evidence.md)（证据不足） | 七条判断的仓库内证据强度与缺口 |
 | `adoption-path.svg` | [`../07-adoption-path.md`](../07-adoption-path.md) | 第 1 天到第 1 个月五步试跑与按规模取舍 |

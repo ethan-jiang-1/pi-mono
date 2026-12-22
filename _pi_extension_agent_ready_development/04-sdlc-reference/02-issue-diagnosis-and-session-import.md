@@ -64,7 +64,7 @@ pi-mono 把「诊断一个 issue」定义成两份合同：agent 侧行为合同
 
 ## `scripts/issues/`：本地 triage 工具（历史，v1.5.1 已删除）
 
-> `scripts/issues/` 已于 v1.5.1 整体删除（25 文件 −1,293；变更史见 `_digested/_change_log/0012-v1.5.0-to-v1.5.1.md`，语料外路径不建链接）。它在 v1.2.0–v1.5.0 期间是开发者本机对整个 issue inbox 的批量 triage 工具：每个 issue 一个 pi-durable 会话（`scripts/` 下少见的 durable 真实消费者），15 个 `categories/*.md` 定义分类，环境变量控制模型/并发/端口。批量 triage 现由仓库 workflows（`issue-analysis.yml` 等）承担；它曾是 durable 真实用法的样本这一价值，已由 `apps/p4` 与 `packages/durable/test/examples/`（示例 38–46）承接。
+> `scripts/issues/` 已于 v1.5.1 整体删除（25 文件 −1,293；变更史见 `_digested/_change_log/0012-v1.5.0-to-v1.5.1.md`，语料外路径不建链接）。它在 v1.2.0–v1.5.0 期间是开发者本机对整个 issue inbox 的批量 triage 工具：每个 issue 一个 pi-durable 会话（`scripts/` 下少见的 durable 真实消费者），15 个 `categories/*.md` 定义分类，环境变量控制模型/并发/端口。批量 triage 现由仓库 workflows（`issue-analysis.yml` 等）承担；它曾是 durable 真实用法的样本这一价值，已由 `apps/roam` 与 `packages/durable/test/examples/`（示例 38–46）承接。
 
 ## 边界：导入不等于重放
 

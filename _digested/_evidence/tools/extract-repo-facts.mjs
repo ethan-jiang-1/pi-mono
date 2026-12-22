@@ -139,9 +139,18 @@ const agentsLines = agentsMd.trimEnd().split("\n");
 const agentsSections = agentsLines.filter((l) => /^##\s+/.test(l)).map((l) => l.replace(/^##\s+/, "").trim());
 const agentsWords = agentsMd.trim().split(/\s+/).filter(Boolean).length;
 
-// 5. Root package.json check pipeline
+// 5. Root package.json check pipeline (scripts/check.mjs STEPS in v1.11.0+)
 const rootPkg = JSON.parse(show("package.json"));
-const checkSteps = rootPkg.scripts.check.split(/\s*&&\s*/).map((s) => s.trim());
+let checkSteps = [];
+if (treeSet.has("scripts/check.mjs")) {
+	const checkSrc = show("scripts/check.mjs");
+	const stepsBlock = checkSrc.match(/const STEPS = \[([\s\S]*?)\n\];/);
+	if (stepsBlock) {
+		checkSteps = [...stepsBlock[1].matchAll(/\[\s*"([^"]+)"\s*,\s*(?:ROOT|ROAM)\s*,/g)].map((m) => m[1]);
+	}
+} else {
+	checkSteps = rootPkg.scripts.check.split(/\s*&&\s*/).map((s) => s.trim());
+}
 
 // 6. check-entry-graphs.mjs budgets
 const entryGraphSrc = show("scripts/check-entry-graphs.mjs");
@@ -219,12 +228,14 @@ const aiLazyApiFiles = aiApiFiles.filter((f) => f.endsWith(".lazy.ts"));
 const aiAuthFiles = treeFiles.filter((f) => f.startsWith("packages/ai/src/auth/") && f.endsWith(".ts"));
 const aiOauthFiles = aiAuthFiles.filter((f) => f.startsWith("packages/ai/src/auth/oauth/"));
 const fauxLines = show("packages/ai/src/providers/faux.ts").trimEnd().split("\n").length;
-const p4MutationsFiles = treeFiles.filter((f) => f.startsWith("apps/p4/") && f.endsWith("/mutations.ts")).sort();
-const p4DecisionsSrc = show("apps/p4/docs/things-decisions.md");
-const p4DecisionNumbers = [...p4DecisionsSrc.matchAll(/^(\d+)\.\s+(?:DECIDED|SUPERSEDED|OPEN|DEFERRED)/gm)].map((m) =>
+const roamDir = treeSet.has("apps/roam/package.json") ? "apps/roam" : "apps/p4";
+const roamMutationsFiles = treeFiles.filter((f) => f.startsWith(`${roamDir}/`) && f.endsWith("/mutations.ts")).sort();
+const roamDecisionsPath = `${roamDir}/docs/things-decisions.md`;
+const roamDecisionsSrc = treeSet.has(roamDecisionsPath) ? show(roamDecisionsPath) : "";
+const roamDecisionNumbers = [...roamDecisionsSrc.matchAll(/^(\d+)\.\s+(?:DECIDED|SUPERSEDED|OPEN|DEFERRED)/gm)].map((m) =>
 	Number(m[1]),
 );
-const p4MaxDecision = Math.max(0, ...p4DecisionNumbers);
+const roamMaxDecision = Math.max(0, ...roamDecisionNumbers);
 
 const facts = {
 	generatedBy: "_digested/_evidence/tools/extract-repo-facts.mjs",
@@ -252,8 +263,8 @@ const facts = {
 		aiAuthFiles: aiAuthFiles.length,
 		aiOauthFiles: aiOauthFiles.length,
 		fauxLines,
-		p4MutationsFiles: p4MutationsFiles.length,
-		p4MaxDecision,
+		roamMutationsFiles: roamMutationsFiles.length,
+		roamMaxDecision,
 	},
 	agentsMd: {
 		lines: agentsLines.length,

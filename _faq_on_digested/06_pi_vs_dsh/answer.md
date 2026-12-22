@@ -1,5 +1,5 @@
 <!-- snapshot -->
-> **冻结快照**：本专题（`06_pi_vs_dsh/`）是 `pi-mono v0.85.1`（`d981de122`）对比 `DSH 0.1.x` 的时点对照研究，核心框架对比结论保留当时的历史快照；Pi 侧后续关键变化汇总于下方《截至 `v1.10.0` 基线的 Pi 侧关键演进说明》。
+> **冻结快照**：本专题（`06_pi_vs_dsh/`）是 `pi-mono v0.85.1`（`d981de122`）对比 `DSH 0.1.x` 的时点对照研究，核心框架对比结论保留当时的历史快照；Pi 侧后续关键变化汇总于下方《截至 `v1.11.0` 基线的 Pi 侧关键演进说明》。
 
 # 总论：一句话判断 + 适用场景
 
@@ -51,13 +51,13 @@ Pi 和 DSH 常被同时评价为“很灵活”，但把两边放在一起看会
 > **两个 harness 都认为"扩展（插件）是参与的一等公民，不是附加功能"；分歧只在"谁扩、扩在哪"。pi 让核心（稳定 loop）决定扩展的资格；DSH 让组合内核（五原语为基础，Loader 由 `boot()` 安装）决定扩展的资格。**
 > 这是认真读了两边消化材料后最推不翻的一点：它们共享同一条河的两岸，只是渡法不同。
 
-## 截至 `v1.10.0` 基线的 Pi 侧关键演进说明
+## 截至 `v1.11.0` 基线的 Pi 侧关键演进说明
 
 > 以下仅记录自 `v0.85.1` 快照以来影响对照结论的 Pi 侧事实变化，DSH 侧未重审（仍停留在 `0.1.x` 快照）。
 >
 > - **内置 MCP（自 `v1.0.0` 起）**：官方新增 `@earendil-works/pi-mcp` 与内置扩展 `builtin:mcp`，原生支持 stdio / Streamable HTTP、`mcp.json`、`/mcp`、`pi mcp`、`--no-mcp` 及 MCP `2026-07-28` 无状态修订。原快照中“Pi 无 MCP/ACP”的边界已改为“内置 MCP 客户端，ACP 仍缺席”；消费外部工具生态上与 DSH 同向，详见 [2.2_no_interop_protocol.md](../../_digested/harness/02-Boundaries/2.2_no_interop_protocol.md)。
 > - **扩展面与示例规模**：`ExtensionAPI` 的 `on()` 事件重载由快照期的 33 个演进至 **41** 个（新增 `project_trust`、`context_with_system`、`cache_warming_decision`、`mcp_servers_change`、`agent_before_settle`/`agent_settled` 等）；`packages/coding-agent/examples/extensions/` 含 **78** 个示例扩展。
-> - **连接层删除与 Chord v2**：`v1.2.0` 删除了 `v0.85.x` 圈起的实验性连接层（`packages/protocol` / `packages/client` / `packages/server`）以及 `pi-agent-core` 内半成品 `AgentHarness`（由 `packages/durable` 承接）；`@earendil-works/chord` 演进为 Chord v2（link protocol `v5`），由 `packages/durable`、`packages/env`、`apps/p2` 与 `apps/p4` 共同消费。
+> - **连接层删除与 Chord v2**：`v1.2.0` 删除了 `v0.85.x` 圈起的实验性连接层（`packages/protocol` / `packages/client` / `packages/server`）以及 `pi-agent-core` 内半成品 `AgentHarness`（由 `packages/durable` 承接）；`@earendil-works/chord` 演进为 Chord v2（27 个代码子路径导出、store schema `v4`、link protocol `v5`），由 `packages/durable`、`packages/env`、`apps/p2` 与 `apps/roam`（原开发名 `p4`，已发布为 `@earendil-works/pi-roam`）共同消费。
 > - **系统提示词 XML 分节与 `<model>` 节**：`buildSystemPrompt()` 采用 XML 分节渲染并包含 `<model>` 分节（随模型切换更新）；扩展在 `before_agent_start` 中优先通过 `event.systemPromptOptions` 做分节增量修改以保持前缀缓存。
 
 ## 交叉一课（DSH 可迁移给 pi 的）

@@ -115,7 +115,7 @@
   <rect x="578" y="404" width="506" height="214" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
   <rect x="598" y="391" width="286" height="26" rx="6" fill="#ccfbf1" stroke="#0f766e" stroke-width="1.2"/>
   <text x="741" y="408" text-anchor="middle" font-size="12" font-weight="700" fill="#115e59">3.5 持久运行时栈 · packages/durable</text>
-  <text x="831" y="435" text-anchor="middle" font-size="11.5" fill="#64748b">apps/p2 · apps/p4 · 崩溃恢复与多客户端同步</text>
+  <text x="831" y="435" text-anchor="middle" font-size="11.5" fill="#64748b">apps/p2 · apps/roam · 崩溃恢复与多客户端同步</text>
 
   <rect x="600" y="450" width="218" height="68" rx="9" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
   <text x="709" y="477" text-anchor="middle" font-size="13.5" font-weight="700" fill="#115e59">Session 内核（7 文件）</text>

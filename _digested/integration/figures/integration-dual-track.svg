@@ -73,7 +73,7 @@
 
   <!-- Track 2 Host -->
   <rect x="614" y="132" width="448" height="66" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/>
-  <text x="838" y="160" text-anchor="middle" font-size="14" font-weight="700" fill="#115e59">多进程 / 远程应用宿主（参考 apps/p4、apps/p2）</text>
+  <text x="838" y="160" text-anchor="middle" font-size="14" font-weight="700" fill="#115e59">多进程 / 远程应用宿主（参考 apps/roam、apps/p2）</text>
   <text x="838" y="182" text-anchor="middle" font-size="12" fill="#334155">Web / 原生壳 / 独立 Session Worker · WatchHandle 观察视图</text>
 
   <!-- Arrows down -->

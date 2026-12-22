@@ -27,7 +27,7 @@ import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const CORPUS_ROOT = resolve(dirname(fileURLToPath(import.meta.url)));
-const BASELINE_TAG = "v1.10.0";
+const BASELINE_TAG = "v1.11.0";
 export { BASELINE_TAG };
 const PINNED_EXTERNAL = new RegExp(
 	`^https://github\\.com/earendil-works/pi/(?:blob|tree)/${BASELINE_TAG.replace(/\./g, "\\.")}(?:/|$)`,
@@ -70,13 +70,13 @@ const COUNT_FACTS = [
 	},
 	{
 		label: "check 步数",
-		expected: 9,
+		expected: 14,
 		re: /([一二三四五六七八九十]|\d+)\s*[步项](?=\s*(?:check|检查))/gi,
 		skipLine: (line) => !line.includes("check"),
 	},
 	{
 		label: "check 步数",
-		expected: 9,
+		expected: 14,
 		re: /([一二三四五六七八九十]|\d+)\s*步/gi,
 		skipLine: (line) => !line.includes("check"),
 	},

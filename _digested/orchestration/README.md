@@ -3,7 +3,7 @@
 > **当前对齐基线**：`v1.10.0`。本目录按现行源码口径呈现编排层全貌：
 > - **codemode**（coding-agent 与 durable 两份平行实现）：统一采用 `api()` / `DiscoveryCatalog`（BM25 分词排序）、`pendingNamespaces` 按需等待、`models.classify()` / `models.generateImages()`、`codemode.inlineBudget` 默认 `0`、Cloudflare `/portable` 与 `/cloudflare` 沙箱，durable 侧 `CODEMODE_MODULE_VERSION = 3`。
 > - **MCP**：支持 `2026-07-28` stateless 协议修订、`isMcpInputSchemaDeclarable` 可声明性检查、Windows 进程树清理、`pendingNamespaces`、`@earendil-works/pi-mcp/config-schema`。
-> - **durable**：支持 5 个活跃状态（含 `sleeping`）、Signals 与 `beforeTool` Gates、可挂起工具 `ToolPark`、hooks 生成子任务、`JoinPolicy` 三选一（`allSettled` / `failFast` / `any`）、`pi.tool` v5、`CommitResult` tagged union、SQLite schema v3 与 5 个存储后端（新增 `StoreStorage`）、`pi-env` 已在 `apps/p2` / `apps/p4` / `apps/p4-mac` 落地。
+> - **durable**：支持 5 个活跃状态（含 `sleeping`）、Signals 与 `beforeTool` Gates、可挂起工具 `ToolPark`、hooks 生成子任务、`JoinPolicy` 三选一（`allSettled` / `failFast` / `any`）、`pi.tool` v5、`CommitResult` tagged union、SQLite schema v3 与 5 个存储后端（含 `StoreStorage`）、`Conversation.abort()` 返回 `{ withdrawn }`、codemode parking、`pi-env` 已在 `apps/p2` / `apps/roam` / `apps/roam-mac` 落地。
 >
 > 历史演进脉络见各分篇末尾 `## 版本史` 与 [全库记录](../README.md)。
 >
@@ -63,7 +63,7 @@ Pi 的 coding-agent 默认工作流围绕单 agent loop 和扩展面展开：双
 1. **pi 的编排阶梯是“内核单级 + 扩展补级”。** DSH 的阶梯每一级都是一个有独立合同的原语包；pi 的对应能力要么在 core 里压成一条（`Agent` 的双队列），要么以示例扩展形态存在（todo / plan-mode / subagent 三个范本扩展）——8 个内置工具（`read`/`bash`/`powershell`/`edit`/`write`/`grep`/`find`/`ls`）vs 79 个 `examples/extensions/` 项的比例在编排面同样成立（[`harness/03-Discipline/3.1`](../harness/03-Discipline/3.1_core_minimal.md) 判断二）。
 2. **选择语义没有中心文本。** “什么时候用哪个”的官方语义住在各工具的 `description`（如 `examples/extensions/subagent/index.ts` 的工具描述）、examples README 与 `docs/` 里；pi 没有 DSH `tool:*` prompt section 那样的策略节，也没有跨原语路由句。这是诚实登记的空白，见 [08](./08-choice-and-composition.md)。
 3. **隔离与持久性是不同轴，不存在单一强度阶梯。** 同会话原语共享上下文；codemode 隔离脚本 VM，并减少嵌套工具结果进入模型上下文，但工具副作用仍是真实的。应用会持久化成功的 `store`，见 [Store values](../../packages/coding-agent/docs/codemode.md#store-values)。subagent 默认临时会话，durable 提供跨重启任务合同；会话恢复、状态保留与执行续跑不能混为一种“持久性”。
-4. **Pi coding-agent 默认未提供统一的长目标、多代理控制面。** 用户可在扩展/宿主层添加；独立 durable 已有持久任务调度、Signals/Gates 与可挂起工具（且已在 `apps/p2`、`apps/p4` 中作为底层运行时使用），不能一并否定。subagent 的递归安装范围与其它边界见 [03](./03-subagent.md)，这里不把缺级全归因于 core-minimal。
+4. **Pi coding-agent 默认未提供统一的长目标、多代理控制面。** 用户可在扩展/宿主层添加；独立 durable 已有持久任务调度、Signals/Gates 与可挂起工具（且已在 `apps/p2`、`apps/roam` 中作为底层运行时使用），不能一并否定。subagent 的递归安装范围与其它边界见 [03](./03-subagent.md)，这里不把缺级全归因于 core-minimal。
 
 ## 问题登记
 

@@ -83,7 +83,7 @@
   <rect x="778" y="236" width="146" height="66" rx="7" fill="#ffffff" stroke="#f9a8d4"/>
   <text x="786" y="255" font-size="10" font-weight="700" fill="#831843">存储与远端执行</text>
   <text x="786" y="272" font-size="9.5" fill="#be185d">5 后端（SQLite v3 / Store）</text>
-  <text x="786" y="289" font-size="9.5" fill="#be185d">pi-env（p2 / p4 / p4-mac）</text>
+  <text x="786" y="289" font-size="9.5" fill="#be185d">pi-env（p2 / roam / roam-mac）</text>
   <text x="766" y="340" font-size="10.5" fill="#be185d">形态：experimental</text>
 
   <!-- isolation axis -->

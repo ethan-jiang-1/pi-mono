@@ -1,0 +1,899 @@
+{
+  "generatedBy": "_digested/_evidence/tools/extract-repo-facts.mjs",
+  "baseline": {
+    "tag": "v1.11.0",
+    "commit": "968e93846beaa5c881d32ed95dd8b7be072e323f"
+  },
+  "counts": {
+    "packages": 12,
+    "publicPackages": 11,
+    "apps": 5,
+    "workflows": 21,
+    "piPrompts": 7,
+    "piSkills": 5,
+    "piExtensions": 4,
+    "checkSteps": 14,
+    "entryGraphPackages": 5,
+    "entryGraphDeclaredEntries": 12,
+    "vitestConfigs": 18,
+    "extensionApiOnOverloads": 41,
+    "builtinExtensions": 4,
+    "codingAgentDocsMd": 43,
+    "durableStorageBackends": 5,
+    "durableHarnessFiles": 27,
+    "durableSpecLines": 7743,
+    "aiApiFiles": 57,
+    "aiLazyApiFiles": 19,
+    "aiAuthFiles": 20,
+    "aiOauthFiles": 15,
+    "fauxLines": 736,
+    "roamMutationsFiles": 27,
+    "roamMaxDecision": 273
+  },
+  "agentsMd": {
+    "lines": 170,
+    "words": 2935,
+    "sectionCount": 15,
+    "sections": [
+      "Conversational Style",
+      "Code Quality",
+      "Chord v2 Code Style",
+      "Reviews",
+      "Commands",
+      "Dependency and Install Security",
+      "Git",
+      "Issues and PRs",
+      "Writing p2 plugin code",
+      "Working on Pi Roam",
+      "Building p2's web UI",
+      "Testing pi Interactive Mode with tmux",
+      "Changelog",
+      "Releasing",
+      "User Override"
+    ]
+  },
+  "packages": [
+    {
+      "dir": "packages/agent",
+      "name": "@earendil-works/pi-agent-core",
+      "version": "1.11.0",
+      "private": false,
+      "exportsCount": 1,
+      "exports": [
+        "."
+      ],
+      "internalDeps": [
+        {
+          "name": "@earendil-works/pi-ai",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-schema",
+          "version": "1.11.0"
+        }
+      ],
+      "srcTsCount": 6,
+      "docsMdCount": 0,
+      "testFileCount": 5
+    },
+    {
+      "dir": "packages/ai",
+      "name": "@earendil-works/pi-ai",
+      "version": "1.11.0",
+      "private": false,
+      "exportsCount": 12,
+      "exports": [
+        ".",
+        "./models",
+        "./session-resources",
+        "./compat",
+        "./providers/*",
+        "./api/*",
+        "./utils/*",
+        "./oauth",
+        "./bedrock-provider",
+        "./bun-oauth",
+        "./lazy-bedrock-provider",
+        "./lazy-oauth"
+      ],
+      "internalDeps": [
+        {
+          "name": "@earendil-works/pi-schema",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-telemetry",
+          "version": "1.11.0"
+        }
+      ],
+      "srcTsCount": 232,
+      "docsMdCount": 0,
+      "testFileCount": 210
+    },
+    {
+      "dir": "packages/chord",
+      "name": "@earendil-works/chord",
+      "version": "1.11.0",
+      "private": false,
+      "exportsCount": 27,
+      "exports": [
+        ".",
+        "./context",
+        "./delta",
+        "./json",
+        "./watch",
+        "./output",
+        "./sqlite",
+        "./sqlite/node",
+        "./sqlite/cloudflare",
+        "./telemetry-sqlite",
+        "./telemetry-sqlite/node",
+        "./telemetry-ingest",
+        "./http",
+        "./files",
+        "./workers",
+        "./compression",
+        "./workers/child",
+        "./plugins",
+        "./plugins/runtime",
+        "./app",
+        "./app/files",
+        "./web",
+        "./surfaces",
+        "./react",
+        "./tui",
+        "./tui/launcher",
+        "./sync"
+      ],
+      "internalDeps": [
+        {
+          "name": "@earendil-works/pi-schema",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-telemetry",
+          "version": "1.11.0"
+        }
+      ],
+      "srcTsCount": 386,
+      "docsMdCount": 49,
+      "testFileCount": 342
+    },
+    {
+      "dir": "packages/codemode",
+      "name": "@earendil-works/pi-codemode",
+      "version": "1.11.0",
+      "private": false,
+      "exportsCount": 8,
+      "exports": [
+        ".",
+        "./declarations",
+        "./names",
+        "./discovery",
+        "./source",
+        "./portable",
+        "./cloudflare",
+        "./worker"
+      ],
+      "internalDeps": [],
+      "srcTsCount": 19,
+      "docsMdCount": 0,
+      "testFileCount": 8
+    },
+    {
+      "dir": "packages/coding-agent",
+      "name": "@earendil-works/pi-coding-agent",
+      "version": "1.11.0",
+      "private": false,
+      "exportsCount": 2,
+      "exports": [
+        ".",
+        "./rpc-entry"
+      ],
+      "internalDeps": [
+        {
+          "name": "@earendil-works/pi-agent-core",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-ai",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-codemode",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-mcp",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-schema",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-tui",
+          "version": "1.11.0"
+        }
+      ],
+      "srcTsCount": 272,
+      "docsMdCount": 43,
+      "testFileCount": 389
+    },
+    {
+      "dir": "packages/durable",
+      "name": "@earendil-works/pi-durable",
+      "version": "1.11.0",
+      "private": false,
+      "exportsCount": 22,
+      "exports": [
+        ".",
+        "./env",
+        "./env/node",
+        "./codemode",
+        "./tool-search",
+        "./tools",
+        "./images",
+        "./images/fit",
+        "./images/node",
+        "./images/cloudflare",
+        "./images/pi-images",
+        "./images/pi-images/node",
+        "./images/pi-images/cloudflare",
+        "./storage/memory",
+        "./storage/indexeddb",
+        "./storage/jsonl",
+        "./storage/jsonl/node",
+        "./storage/store",
+        "./storage/sqlite",
+        "./storage/sqlite/cloudflare",
+        "./storage/sqlite/node",
+        "./testing"
+      ],
+      "internalDeps": [
+        {
+          "name": "@earendil-works/chord",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-ai",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-codemode",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-images",
+          "version": "0.1.1"
+        },
+        {
+          "name": "@earendil-works/pi-schema",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-telemetry",
+          "version": "1.11.0"
+        }
+      ],
+      "srcTsCount": 116,
+      "docsMdCount": 4,
+      "testFileCount": 118
+    },
+    {
+      "dir": "packages/env",
+      "name": "@earendil-works/pi-env",
+      "version": "1.11.0",
+      "private": false,
+      "exportsCount": 1,
+      "exports": [
+        "."
+      ],
+      "internalDeps": [
+        {
+          "name": "@earendil-works/chord",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-durable",
+          "version": "1.11.0"
+        }
+      ],
+      "srcTsCount": 13,
+      "docsMdCount": 5,
+      "testFileCount": 16
+    },
+    {
+      "dir": "packages/evals",
+      "name": "@earendil-works/pi-evals",
+      "version": "1.11.0",
+      "private": true,
+      "exportsCount": 0,
+      "exports": [],
+      "internalDeps": [],
+      "srcTsCount": 5,
+      "docsMdCount": 0,
+      "testFileCount": 6
+    },
+    {
+      "dir": "packages/mcp",
+      "name": "@earendil-works/pi-mcp",
+      "version": "1.11.0",
+      "private": false,
+      "exportsCount": 4,
+      "exports": [
+        ".",
+        "./config-schema",
+        "./oauth",
+        "./testing"
+      ],
+      "internalDeps": [
+        {
+          "name": "@earendil-works/pi-schema",
+          "version": "1.11.0"
+        }
+      ],
+      "srcTsCount": 33,
+      "docsMdCount": 0,
+      "testFileCount": 18
+    },
+    {
+      "dir": "packages/schema",
+      "name": "@earendil-works/pi-schema",
+      "version": "1.11.0",
+      "private": false,
+      "exportsCount": 2,
+      "exports": [
+        ".",
+        "./formats"
+      ],
+      "internalDeps": [],
+      "srcTsCount": 43,
+      "docsMdCount": 0,
+      "testFileCount": 8
+    },
+    {
+      "dir": "packages/telemetry",
+      "name": "@earendil-works/pi-telemetry",
+      "version": "1.11.0",
+      "private": false,
+      "exportsCount": 3,
+      "exports": [
+        ".",
+        "./render",
+        "./testing"
+      ],
+      "internalDeps": [],
+      "srcTsCount": 8,
+      "docsMdCount": 0,
+      "testFileCount": 6
+    },
+    {
+      "dir": "packages/tui",
+      "name": "@earendil-works/pi-tui",
+      "version": "1.11.0",
+      "private": false,
+      "exportsCount": 0,
+      "exports": [],
+      "internalDeps": [],
+      "srcTsCount": 47,
+      "docsMdCount": 0,
+      "testFileCount": 51
+    }
+  ],
+  "apps": [
+    {
+      "dir": "apps/p2",
+      "totalTrackedFiles": 1153,
+      "tsTsxCount": 918,
+      "docsMdCount": 66,
+      "pluginDirsCount": 48,
+      "internalDeps": [
+        {
+          "name": "@earendil-works/chord",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/design-tokens",
+          "version": "0.2.3"
+        },
+        {
+          "name": "@earendil-works/elanor-fonts",
+          "version": "0.3.0"
+        },
+        {
+          "name": "@earendil-works/elanor-icons-react",
+          "version": "0.1.0"
+        },
+        {
+          "name": "@earendil-works/elanor-react",
+          "version": "0.3.0"
+        },
+        {
+          "name": "@earendil-works/pi-ai",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-codemode",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-durable",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-env",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-mcp",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-schema",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-telemetry",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-tui",
+          "version": "1.11.0"
+        }
+      ]
+    },
+    {
+      "dir": "apps/p2-mac",
+      "totalTrackedFiles": 38,
+      "tsTsxCount": 0,
+      "docsMdCount": 0,
+      "pluginDirsCount": 0,
+      "internalDeps": []
+    },
+    {
+      "dir": "apps/roam",
+      "totalTrackedFiles": 4734,
+      "tsTsxCount": 4316,
+      "docsMdCount": 30,
+      "pluginDirsCount": 44,
+      "internalDeps": [
+        {
+          "name": "@earendil-works/chord",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/design-tokens",
+          "version": "0.2.3"
+        },
+        {
+          "name": "@earendil-works/elanor-code-themes",
+          "version": "0.1.1"
+        },
+        {
+          "name": "@earendil-works/elanor-fonts",
+          "version": "0.3.0"
+        },
+        {
+          "name": "@earendil-works/elanor-icons-react",
+          "version": "0.1.0"
+        },
+        {
+          "name": "@earendil-works/elanor-markdown",
+          "version": "0.3.0"
+        },
+        {
+          "name": "@earendil-works/elanor-react",
+          "version": "0.3.0"
+        },
+        {
+          "name": "@earendil-works/pi-ai",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-codemode",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-durable",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-env",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-images",
+          "version": "0.1.1"
+        },
+        {
+          "name": "@earendil-works/pi-mcp",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-schema",
+          "version": "1.11.0"
+        },
+        {
+          "name": "@earendil-works/pi-telemetry",
+          "version": "1.11.0"
+        }
+      ]
+    },
+    {
+      "dir": "apps/roam-mac",
+      "totalTrackedFiles": 275,
+      "tsTsxCount": 0,
+      "docsMdCount": 0,
+      "pluginDirsCount": 0,
+      "internalDeps": []
+    },
+    {
+      "dir": "apps/roam-windows",
+      "totalTrackedFiles": 185,
+      "tsTsxCount": 0,
+      "docsMdCount": 0,
+      "pluginDirsCount": 0,
+      "internalDeps": []
+    }
+  ],
+  "reverseDeps": {
+    "@earendil-works/pi-schema": {
+      "packages": [
+        "packages/agent",
+        "packages/ai",
+        "packages/chord",
+        "packages/coding-agent",
+        "packages/durable",
+        "packages/mcp"
+      ],
+      "apps": [
+        "apps/p2",
+        "apps/roam"
+      ]
+    },
+    "@earendil-works/pi-durable": {
+      "packages": [
+        "packages/env"
+      ],
+      "apps": [
+        "apps/p2",
+        "apps/roam"
+      ]
+    },
+    "@earendil-works/chord": {
+      "packages": [
+        "packages/durable",
+        "packages/env"
+      ],
+      "apps": [
+        "apps/p2",
+        "apps/roam"
+      ]
+    },
+    "@earendil-works/pi-env": {
+      "packages": [],
+      "apps": [
+        "apps/p2",
+        "apps/roam"
+      ]
+    },
+    "@earendil-works/pi-mcp": {
+      "packages": [
+        "packages/coding-agent"
+      ],
+      "apps": [
+        "apps/p2",
+        "apps/roam"
+      ]
+    }
+  },
+  "workflows": [
+    "approve-contributor.yml",
+    "build-binaries.yml",
+    "ci.yml",
+    "env-daemons.yml",
+    "env.yml",
+    "issue-analysis.yml",
+    "issue-gate.yml",
+    "issue-triage-labels.yml",
+    "nix.yml",
+    "npm-audit.yml",
+    "p2-mac-nightly.yml",
+    "pi-roam-mac-release.yml",
+    "pi-roam-release.yml",
+    "pi-roam-windows-build.yml",
+    "pi-roam-windows-ci.yml",
+    "pi-roam-windows-release.yml",
+    "pi-roam-windows-verify.yml",
+    "pr-gate.yml",
+    "preview-packages.yml",
+    "publish-model-catalog.yml",
+    "remove-labels-on-close.yml"
+  ],
+  "piCustomizations": {
+    "prompts": [
+      "cl.md",
+      "deslop.md",
+      "dup.md",
+      "is.md",
+      "pr.md",
+      "sa.md",
+      "wr.md"
+    ],
+    "skills": [
+      "add-llm-provider.md",
+      "github-work.md",
+      "interactive-testing.md",
+      "p2-ui.md",
+      "release.md"
+    ],
+    "extensions": [
+      "import-repro.ts",
+      "prompt-url-widget.ts",
+      "redraws.ts",
+      "tps.ts"
+    ]
+  },
+  "checkPipeline": [
+    "biome",
+    "model type comparisons",
+    "pinned deps",
+    "runtime deps",
+    "ts imports",
+    "entry graphs",
+    "coding-agent install lock",
+    "tsc",
+    "tsc coding-agent examples",
+    "browser smoke",
+    "roam biome",
+    "roam tsc",
+    "roam machine paths",
+    "roam mutation paths"
+  ],
+  "entryGraphBudgets": [
+    {
+      "pkgDir": "packages/schema",
+      "entry": ".",
+      "maxFiles": 10,
+      "overrides": []
+    },
+    {
+      "pkgDir": "packages/ai",
+      "entry": "./models",
+      "maxFiles": 20,
+      "overrides": []
+    },
+    {
+      "pkgDir": "packages/ai",
+      "entry": "./utils/*",
+      "maxFiles": 3,
+      "overrides": [
+        "./utils/validation"
+      ]
+    },
+    {
+      "pkgDir": "packages/mcp",
+      "entry": ".",
+      "maxFiles": 18,
+      "overrides": []
+    },
+    {
+      "pkgDir": "packages/codemode",
+      "entry": ".",
+      "maxFiles": 12,
+      "overrides": []
+    },
+    {
+      "pkgDir": "packages/codemode",
+      "entry": "./portable",
+      "maxFiles": 8,
+      "overrides": []
+    },
+    {
+      "pkgDir": "packages/codemode",
+      "entry": "./cloudflare",
+      "maxFiles": 9,
+      "overrides": []
+    },
+    {
+      "pkgDir": "packages/durable",
+      "entry": ".",
+      "maxFiles": 123,
+      "overrides": []
+    },
+    {
+      "pkgDir": "packages/durable",
+      "entry": "./tools",
+      "maxFiles": 27,
+      "overrides": []
+    },
+    {
+      "pkgDir": "packages/durable",
+      "entry": "./images/pi-images",
+      "maxFiles": 6,
+      "overrides": []
+    },
+    {
+      "pkgDir": "packages/durable",
+      "entry": "./images/pi-images/cloudflare",
+      "maxFiles": 7,
+      "overrides": []
+    },
+    {
+      "pkgDir": "packages/durable",
+      "entry": "./images/fit",
+      "maxFiles": 103,
+      "overrides": []
+    }
+  ],
+  "installLockAllowlist": [
+    "protobufjs@7.6.6"
+  ],
+  "vitestConfigs": [
+    "packages/agent/vitest.config.ts",
+    "packages/ai/vitest.config.ts",
+    "packages/chord/vitest.config.ts",
+    "packages/chord/vitest.isolated.config.ts",
+    "packages/codemode/vitest.config.ts",
+    "packages/coding-agent/vitest.config.ts",
+    "packages/coding-agent/vitest.isolated.config.ts",
+    "packages/durable/test-workers/vitest.config.ts",
+    "packages/durable/vitest.benchmark.config.ts",
+    "packages/durable/vitest.config.ts",
+    "packages/durable/vitest.isolated.config.ts",
+    "packages/durable/vitest.store.config.ts",
+    "packages/env/vitest.config.ts",
+    "packages/evals/vitest.evals.config.ts",
+    "packages/evals/vitest.test.config.ts",
+    "packages/mcp/vitest.config.ts",
+    "packages/schema/vitest.config.ts",
+    "vitest.base.ts"
+  ],
+  "extensionRuntime": {
+    "onOverloads": 41,
+    "virtualModules": [
+      "typebox",
+      "typebox/compile",
+      "typebox/value",
+      "@sinclair/typebox",
+      "@sinclair/typebox/compile",
+      "@sinclair/typebox/value",
+      "@earendil-works/pi-agent-core",
+      "@earendil-works/pi-tui",
+      "@earendil-works/pi-ai",
+      "@earendil-works/pi-ai/compat",
+      "@earendil-works/pi-ai/models",
+      "@earendil-works/pi-ai/oauth",
+      "@earendil-works/pi-ai/providers/all",
+      "@earendil-works/pi-coding-agent",
+      "@mariozechner/pi-agent-core",
+      "@mariozechner/pi-tui",
+      "@mariozechner/pi-ai",
+      "@mariozechner/pi-ai/compat",
+      "@mariozechner/pi-ai/models",
+      "@mariozechner/pi-ai/oauth",
+      "@mariozechner/pi-ai/providers/all",
+      "@mariozechner/pi-coding-agent"
+    ],
+    "builtinExtensions": [
+      "codemode",
+      "llama",
+      "mcp",
+      "tool-search"
+    ]
+  },
+  "settingsDefaults": {
+    "codemodeInlineBudget": 0,
+    "cacheWarming": "idle"
+  },
+  "appKeybindings": [
+    "app.interrupt",
+    "app.clear",
+    "app.exit",
+    "app.suspend",
+    "app.thinking.cycle",
+    "app.thinking.save",
+    "app.model.cycleForward",
+    "app.model.cycleBackward",
+    "app.model.select",
+    "app.tools.expand",
+    "app.thinking.toggle",
+    "app.session.toggleNamedFilter",
+    "app.editor.external",
+    "app.message.copy",
+    "app.message.followUp",
+    "app.message.dequeue",
+    "app.clipboard.pasteImage",
+    "app.session.new",
+    "app.session.tree",
+    "app.session.fork",
+    "app.session.resume",
+    "app.tree.foldOrUp",
+    "app.tree.unfoldOrDown",
+    "app.tree.editLabel",
+    "app.tree.toggleLabelTimestamp",
+    "app.session.togglePath",
+    "app.session.toggleSort",
+    "app.session.rename",
+    "app.session.delete",
+    "app.session.deleteNoninvasive",
+    "app.models.save",
+    "app.models.enableAll",
+    "app.models.clearAll",
+    "app.models.toggleProvider",
+    "app.models.reorderUp",
+    "app.models.reorderDown",
+    "app.tree.filter.default",
+    "app.tree.filter.noTools",
+    "app.tree.filter.userOnly",
+    "app.tree.filter.labeledOnly",
+    "app.tree.filter.all",
+    "app.tree.filter.cycleForward",
+    "app.tree.filter.cycleBackward"
+  ],
+  "defaultModels": {
+    "amazon-bedrock": "us.anthropic.claude-opus-5-5",
+    "ant-ling": "Ling-3.1-flash",
+    "anthropic": "claude-opus-5-5",
+    "openai": "gpt-6.2-sol",
+    "azure": "gpt-6.2-sol",
+    "openai-codex": "gpt-6.2-sol",
+    "radius": "deepseek-v4.1-flash",
+    "nvidia": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+    "deepseek": "deepseek-v4-pro",
+    "google": "gemini-4-argon",
+    "google-vertex": "gemini-4-argon",
+    "google-ai-ultra": "gemini-helium",
+    "github-copilot": "gpt-6.1-sol",
+    "openrouter": "moonshotai/kimi-k2.7-code",
+    "vercel-ai-gateway": "zai/glm-5.3",
+    "xai": "grok-4.7",
+    "groq": "openai/gpt-oss-120b",
+    "cerebras": "gpt-oss-120b",
+    "zai": "glm-5.3",
+    "zai-coding-cn": "glm-5.3",
+    "mistral": "mistral-medium-latest",
+    "minimax": "MiniMax-M3",
+    "minimax-cn": "MiniMax-M3",
+    "moonshotai": "kimi-k2.7-code",
+    "moonshotai-cn": "kimi-k2.7-code",
+    "huggingface": "moonshotai/Kimi-K2.7-Code",
+    "fireworks": "accounts/fireworks/models/kimi-k3",
+    "together": "moonshotai/Kimi-K3",
+    "baseten": "zai-org/GLM-5.3",
+    "opencode": "kimi-k3.1-pro",
+    "opencode-go": "kimi-k3.1-pro",
+    "kimi-coding": "kimi-for-coding",
+    "meta": "muse-spark-1.3",
+    "cloudflare-workers-ai": "@cf/zai-org/glm-5.3",
+    "cloudflare-ai-gateway": "workers-ai/@cf/zai-org/glm-5.3",
+    "qwen-token-plan": "qwen3.8-max",
+    "qwen-token-plan-cn": "qwen3.8-max",
+    "qwen-token-plan-individual": "qwen3.8-max",
+    "qwen-token-plan-individual-cn": "qwen3.8-max",
+    "xiaomi": "mimo-v2.6-pro",
+    "xiaomi-token-plan-cn": "mimo-v2.6-pro",
+    "xiaomi-token-plan-ams": "mimo-v2.6-pro",
+    "xiaomi-token-plan-sgp": "mimo-v2.6-pro"
+  },
+  "protocolVersions": {
+    "chordProtocolVersion": 5,
+    "codemodeModuleVersion": 3,
+    "currentSessionVersion": 3,
+    "mcpConformanceVersions": [
+      "2025-03-26",
+      "2025-06-18",
+      "2025-11-25",
+      "2026-07-28"
+    ],
+    "durableStorageBackends": [
+      "indexeddb",
+      "jsonl",
+      "memory",
+      "sqlite",
+      "store"
+    ],
+    "durableSqliteLatestSchema": 3
+  }
+}

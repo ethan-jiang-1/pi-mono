@@ -115,5 +115,5 @@
   </g>
 
   <!-- Footer -->
-  <text x="36" y="524" class="footer">来源（tag v1.10.0）：packages/ai/src/providers/faux.ts；packages/coding-agent/test/suite/harness.ts。</text>
+  <text x="36" y="524" class="footer">来源（tag v1.11.0）：packages/ai/src/providers/faux.ts；packages/coding-agent/test/suite/harness.ts。</text>
 </svg>

@@ -1,6 +1,6 @@
 # pi-mono Agent 架构手册
 
-> **v1.10.0 导读**：本目录聚焦 pi-mono 的 Agent 体系，当前分为三层职责：
+> **v1.11.0 导读**：本目录聚焦 pi-mono 的 Agent 体系，当前分为三层职责：
 > - **`packages/agent`（`@earendil-works/pi-agent-core`）**：6 个源文件的纯运行时内核（`agent.ts`、`agent-loop.ts`、`proxy.ts`、`stream-fn.ts`、`types.ts`、`index.ts`），不含会话存储、harness 或内置工具。
 > - **`packages/coding-agent`（`@earendil-works/pi-coding-agent`）**：应用层封装，提供 `AgentSession`、JSONL 树形会话 `SessionManager`、41 事件扩展系统（`ExtensionRunner`）、`skills.ts`、`system-prompt.ts`、8 个内置工具及内置扩展（`codemode`、`llama`、`mcp`、`tool-search`）。
 > - **`packages/durable`（`@earendil-works/pi-durable`）**：独立实验性持久运行时，提供 durable `Harness`、`Session`（7 文件，5 种存储后端、SQLite schema v3）、`./tools`（11 文件）与 `./env`（`ExecutionEnv`）。
@@ -97,7 +97,7 @@
 ## 收敛说明
 
 - 当前 5 个 section（01-Anatomy / 02-Runtime / 03-Memory / 04-Harness / 05-Infra），共 27 篇叶子文档。
-- 全目录已按 v1.10.0（commit `23b38e60d`）完成架构口径与源码锚点对齐；各篇正文面向当前代码树撰写，历史演进记录统一归档在文末 `## 版本史`。
+- 全目录已按 v1.11.0（commit `968e93846`）完成架构口径与源码锚点对齐；各篇正文面向当前代码树撰写，历史演进记录统一归档在文末 `## 版本史`。
 - 未来如果 `packages/agent`、`packages/coding-agent` 与 `packages/durable` 的职责边界继续演化，需要同步更新本目录映射。
 
 ---

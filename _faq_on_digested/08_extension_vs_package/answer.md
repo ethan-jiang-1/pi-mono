@@ -151,7 +151,7 @@ CLI 的 `--extension` / `-e` 参数在 `DefaultResourceLoader.reload()` 中调�
 在 Extension / Package / Source 三层模型之外，仓库中存在两类容易混淆的官方组件形态：
 
 1. **官方内置扩展（`builtin:<name>`）**：`packages/coding-agent/src/extensions/index.ts` 注册了 4 个随 CLI 附带的内置扩展——`builtin:llama.cpp`、`builtin:codemode`、`builtin:tool-search`、`builtin:mcp`。其中后三者标记为 `replaceable: true`：当第三方扩展（例如 `pi-mcp-adapter`）注册了同名工具、命令或 flag（如 `/mcp`）时，`omitReplacedExtensions()` 会跳过该内置扩展并发出提示。内置扩展在 `resourcePrecedenceRank()` 中排 rank 5（低于所有本地资源和 package 资源），可通过 `--no-extensions` 关闭、通过 `settings.extensions` 中的 `-builtin:<name>` / `+builtin:<name>` 控制、或通过 `-e builtin:<name>` 显式加载。与此同时，`@earendil-works/pi-mcp`（`packages/mcp`）与 `@earendil-works/pi-codemode`（`packages/codemode`）本身是独立 npm 库包，由内置扩展在代码层 `import` 消费——即"底层能力库 + 内置扩展薄壳"两层拆分。
-2. **纯官方库包（非 Pi Package）**：以 `@earendil-works/pi-env`（`packages/env`）为例，它是 monorepo 内的正式 npm 库包（依赖 `@earendil-works/chord` 与 `@earendil-works/pi-durable`，并被 `apps/p2` 与 `apps/p4` 两个官方应用直接作为 `dependencies` 消费），但**不是 Pi Package**：它的 `package.json` 没有 `pi` 字段，也没有 `extensions/`/`skills/`/`prompts/`/`themes/` 约定目录，不进 `settings.packages`，也不能通过 `pi install` 当扩展包装载。这正好构成对照样本：**普通 npm 库依赖**（走模块 `import`，对 `DefaultPackageManager` 完全不可见）vs **Pi Package**（走资源解析、`origin: "package"` 与包安装生命周期），进一步印证了"仅有普通 `package.json` 不足以成为 Pi Package"的判据。
+2. **纯官方库包（非 Pi Package）**：以 `@earendil-works/pi-env`（`packages/env`）为例，它是 monorepo 内的正式 npm 库包（依赖 `@earendil-works/chord` 与 `@earendil-works/pi-durable`，并被 `apps/p2` 与 `apps/roam` 两个官方应用直接作为 `dependencies` 消费），但**不是 Pi Package**：它的 `package.json` 没有 `pi` 字段，也没有 `extensions/`/`skills/`/`prompts/`/`themes/` 约定目录，不进 `settings.packages`，也不能通过 `pi install` 当扩展包装载。这正好构成对照样本：**普通 npm 库依赖**（走模块 `import`，对 `DefaultPackageManager` 完全不可见）vs **Pi Package**（走资源解析、`origin: "package"` 与包安装生命周期），进一步印证了"仅有普通 `package.json` 不足以成为 Pi Package"的判据。
 
 ## 引用
 
@@ -161,6 +161,6 @@ CLI 的 `--extension` / `-e` 参数在 `DefaultResourceLoader.reload()` 中调�
 - `packages/coding-agent/src/core/source-info.ts`（`BUILTIN_PATH_PREFIX`、`getSyntheticPathSource`、`createSourceInfo`）
 - `packages/coding-agent/src/core/settings-schema.ts`、`packages/coding-agent/src/core/settings-manager.ts`（`PackageSource`、`Settings`）
 - `packages/coding-agent/src/extensions/index.ts`（内置扩展清单）
-- `apps/p2/package.json`、`apps/p4/package.json`（`@earendil-works/pi-env` 消费方）
+- `apps/p2/package.json`、`apps/roam/package.json`（`@earendil-works/pi-env` 消费方）
 - `packages/coding-agent/docs/packages.md`、`packages/coding-agent/docs/extensions.md`、`packages/coding-agent/docs/settings.md`
 - 相关：[`07_pi_usage_scenarios/05_package_ecosystem.md`](../07_pi_usage_scenarios/05_package_ecosystem.md)、[`06_pi_vs_dsh/03_mechanism_table.md`](../06_pi_vs_dsh/03_mechanism_table.md)

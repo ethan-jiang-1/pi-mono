@@ -144,5 +144,5 @@
   <text x="292" y="650" text-anchor="middle" font-size="11.5" fill="#334155"><tspan font-weight="700" fill="#0369a1">coding-agent 线：</tspan>单进程交互会话，服务 CLI / TUI / RPC / SDK 与扩展生态</text>
 
   <rect x="570" y="630" width="516" height="32" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
-  <text x="828" y="650" text-anchor="middle" font-size="11.5" fill="#334155"><tspan font-weight="700" fill="#0f766e">durable 线：</tspan>跨重启任务编排与可挂起工具，服务 apps/p2、apps/p4、packages/env</text>
+  <text x="828" y="650" text-anchor="middle" font-size="11.5" fill="#334155"><tspan font-weight="700" fill="#0f766e">durable 线：</tspan>跨重启任务编排与可挂起工具，服务 apps/p2、apps/roam、packages/env</text>
 </svg>

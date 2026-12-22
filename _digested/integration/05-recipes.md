@@ -371,7 +371,7 @@ class PiAgent:
 
 - **JSONL 成帧**：用二进制流按 `\n` 切分，绝不用 `str.splitlines()`（会把 `U+2028`/`U+2029` 当换行）。
 - **有序关机**：关闭 stdin 触发有序退出，不要一开始就强杀，避免中断收尾或 OAuth token 写盘。
-- **远程执行与多进程场景**：早期实验性的 `packages/protocol` / `packages/client` / `packages/server`（CBOR 协议）已于 v1.2.0 删除。如今需要远程工作区或多进程架构，直接评估 **Track 2**：[`@earendil-works/pi-env`](../../packages/env/README.md)（`RemoteExecutionEnv` + Rust `pi-env` daemon，跨 SSH/relay 远程执行）+ [`@earendil-works/pi-durable`](../../packages/durable/README.md) + [`@earendil-works/chord`](../../packages/chord/README.md) v2（驱动 `apps/p4`）。
+- **远程执行与多进程场景**：早期实验性的 `packages/protocol` / `packages/client` / `packages/server`（CBOR 协议）已于 v1.2.0 删除。如今需要远程工作区或多进程架构，直接评估 **Track 2**：[`@earendil-works/pi-env`](../../packages/env/README.md)（`RemoteExecutionEnv` + Rust `pi-env` daemon，跨 SSH/relay 远程执行）+ [`@earendil-works/pi-durable`](../../packages/durable/README.md) + [`@earendil-works/chord`](../../packages/chord/README.md) v2（驱动 `apps/roam`）。
 
 ## 各 Recipe 对比
 

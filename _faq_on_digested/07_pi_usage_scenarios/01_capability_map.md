@@ -80,4 +80,4 @@ pi 默认工具集的源码核对：`packages/coding-agent/docs/quickstart.md` �
 
 ## 远程执行能力补充（`@earendil-works/pi-env`）
 
-此前远程执行在 pi 侧只有社区扩展形态（`packages/coding-agent/examples/extensions/ssh.ts` 示例、替换 `BashOperations` / `ReadOperations`）。自 `v1.0.3` 引入并随主线锁定版本发布后，官方新增独立包 `@earendil-works/pi-env`（`packages/env`，由 `apps/p2` 与 `apps/p4` 消费）：Durable 宿主可通过 SSH 部署小型 Rust daemon，把 agent 工具的文件操作与命令执行整体搬到远端机器（支持多平台交叉构建），worker、存储与凭据留在本地，并由 conformance/differential 合同测试保护语义等价。终端 TUI 用户侧仍保持不变，需要远程执行时走 ssh 扩展。这再次印证了“能力有限是默认值差异”：能力上限持续收拢到官方底座，而普通用户的默认启动面仍保持极简。
+此前远程执行在 pi 侧只有社区扩展形态（`packages/coding-agent/examples/extensions/ssh.ts` 示例、替换 `BashOperations` / `ReadOperations`）。自 `v1.0.3` 引入并随主线锁定版本发布后，官方新增独立包 `@earendil-works/pi-env`（`packages/env`，由 `apps/p2` 与 `apps/roam` 消费）：Durable 宿主可通过 SSH 部署小型 Rust daemon，把 agent 工具的文件操作与命令执行整体搬到远端机器（支持多平台交叉构建），并支持 `pi-env http` 远端 HTTP 代理与 Windows ConPTY；worker、存储与凭据留在本地，由 conformance/differential 合同测试保护语义等价。终端 TUI 用户侧仍保持不变，需要远程执行时走 ssh 扩展。这再次印证了“能力有限是默认值差异”：能力上限持续收拢到官方底座，而普通用户的默认启动面仍保持极简。

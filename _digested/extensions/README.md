@@ -1,6 +1,6 @@
 # extensions/ — pi 的扩充思路：极简核 + 靠扩展长能力
 
-> **当前对齐基线**：pi-mono **`v1.10.0`**（tag `23b38e60d`）。核内保持 **8 个内置工具**（默认激活 4 个：`read`/`bash`/`edit`/`write`，另含 `grep`/`find`/`ls` 与 Windows-only `powershell`），配合 **4 个可替换内置扩展**（`builtin:codemode`、`builtin:mcp`、`builtin:tool-search`、`builtin:llama.cpp`）、**41 个 `pi.on()` 事件重载**、**78 个示例扩展**（`packages/coding-agent/examples/extensions/`），运行时参数校验由 `@earendil-works/pi-schema` 承接，第二扩展轴（进程/环境放置轴）由 Chord v2 插件模型承载（真实样本：`apps/p4` 31 个内置插件与 `apps/p2` 48 个插件）。历轮基线变更见页尾 [`## 版本史`](#版本史)。
+> **当前对齐基线**：pi-mono **`v1.11.0`**（tag `968e93846`）。核内保持 **8 个内置工具**（默认激活 4 个：`read`/`bash`/`edit`/`write`，另含 `grep`/`find`/`ls` 与 Windows-only `powershell`），配合 **4 个可替换内置扩展**（`builtin:codemode`、`builtin:mcp`、`builtin:tool-search`、`builtin:llama.cpp`）、**41 个 `pi.on()` 事件重载**、**78 个示例扩展**（`packages/coding-agent/examples/extensions/`），运行时参数校验由 `@earendil-works/pi-schema` 承接，第二扩展轴（进程/环境放置轴）由 Chord v2 插件模型承载（真实样本：`apps/roam` **44** 个内置插件与 `apps/p2` 48 个插件）。历轮基线变更见页尾 [`## 版本史`](#版本史)。
 
 ## 这是什么
 

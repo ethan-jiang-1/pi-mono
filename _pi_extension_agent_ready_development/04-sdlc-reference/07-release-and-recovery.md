@@ -21,10 +21,10 @@ pi-mono 的发布不是「一条命令把包推到 npm」，而是一条跨本�
 | 入口 | 命令 | 是否对外发布 |
 |---|---|---|
 | 本地预演（coding-agent） | `npm run release:local -- --out <dir> --force` | 否，只在仓外目录安装 workspace tarball 做 Node/Bun smoke |
-| 本地预演（p4） | `npm run release:p4:local -- --out <dir> [--force] [--skip-test] [--bench]` | 否，在仓外隔离目录安装 p4 与依赖 workspace tarball，校验 `packages/env/bin/` 全平台 daemon 并跑 release 测试（可选 `--bench`） |
+| 本地预演（Pi Roam） | `npm run release:roam:local -- --out <dir> [--force] [--skip-test] [--bench]` | 否，在仓外隔离目录安装 Pi Roam 与依赖 workspace tarball，校验 `packages/env/bin/` 全平台 daemon 并跑 release 测试（可选 `--bench`） |
 | 真实发布 | `PI_ALLOW_LOCKFILE_CHANGE=1 npm_config_min_release_age=0 npm run release:patch`（或 `release:minor`） | 是，推 `main` 与 tag 触发 CI 发布 |
 
-`release:local` 由 `scripts/local-release.mjs` 实现，把可发布包逐个 pack 后在仓库外的隔离目录安装，用于验证「用户实际安装的形态」；根 `package.json` 另提供 `"release:p4:local"`（指向 `apps/p4/scripts/release-local.ts`），用同样思路在仓外隔离目录以 lockfile 覆写安装 p4 及其 workspace 依赖，并验证打包的 `pi-env` 全平台 daemon 与 release 测试。真实发布命令中的两个环境变量各有明确理由：`PI_ALLOW_LOCKFILE_CHANGE=1` 是绕过本地 lockfile commit gate 的人工豁免（见 [03 页](03-check-pipeline.md)）；`npm_config_min_release_age=0` 只用于该命令，避免 npm age gate 挡住刚发布不久的 workspace 版本刷新。此外，`scripts/release.mjs` 另提供 `PI_RELEASE_SKIP_TESTS=1` 逃生阀——仅在 `npm run release:local` 已通过测试、机器高负载导致时序测试抖动且经用户明确同意时跳过 `./test.sh`（`npm run check` 与 `check:package-install` 仍无条件执行）。
+`release:local` 由 `scripts/local-release.mjs` 实现，把可发布包逐个 pack 后在仓库外的隔离目录安装，用于验证「用户实际安装的形态」；根 `package.json` 另提供 `"release:roam:local"`（指向 `apps/roam/scripts/release-local.ts`），用同样思路在仓外隔离目录以 lockfile 覆写安装 `@earendil-works/pi-roam` 及其 workspace 依赖，并验证打包的 `pi-env` 全平台 daemon 与 release 测试。真实发布命令中的两个环境变量各有明确理由：`PI_ALLOW_LOCKFILE_CHANGE=1` 是绕过本地 lockfile commit gate 的人工豁免（见 [03 页](03-check-pipeline.md)）；`npm_config_min_release_age=0` 只用于该命令，避免 npm age gate 挡住刚发布不久的 workspace 版本刷新。此外，`scripts/release.mjs` 另提供 `PI_RELEASE_SKIP_TESTS=1` 逃生阀——仅在 `npm run release:local` 已通过测试、机器高负载导致时序测试抖动且经用户明确同意时跳过 `./test.sh`（`npm run check` 与 `check:package-install` 仍无条件执行）。
 
 [E024](../_evidence/render.md#e024)
 
@@ -36,7 +36,7 @@ pi-mono 的发布不是「一条命令把包推到 npm」，而是一条跨本�
 2. **仓外本地 smoke**。构建一个未发布 release 并在仓库外目录验证：Node 与 Bun 两种形态各跑 `--help`、`--version`、`--list-models`、一次真实 `-p` prompt，以及一次交互启动并在 tmux 中提交 prompt 等待模型回复。「启动不算通过」这条标准与交互层测试同源（[05 页](05-testing-layers.md)）。失败是发布 blocker，除非用户显式接受风险。
 3. **跑发布脚本**（见下节）。
 
-发布后还有一步人工动作（release skill 第 4 步的注记）：`@earendil-works/pi-env@X.Y.Z` 上了 npm 之后，在 Mac 上按 `apps/p4-mac/scripts/pi-env-daemons.txt` 的头部说明把 p4-mac 打包的 daemon pin 移过去并提交；在此之前 p4-mac 继续打包上一个 release 的 daemon，不会失败。
+发布构建侧的 `pi-env` daemon（release skill 第 4 步的注记）：macOS 应用与 Pi Roam 的 CLI 安装**不再从 npm 拉取 `pi-env` pin**，而是由工作流从所发布的 commit 直接构建 daemon（`env-daemons.yml` 带 `stamp` 输入，版本形如 `<version>-build.<build>`），因此发版后无需手动挪动 pin。
 
 [E025](../_evidence/render.md#e025)
 
@@ -76,6 +76,7 @@ pi-mono 的发布不是「一条命令把包推到 npm」，而是一条跨本�
 | 3. stage-github-release | 先 `sha256sum -c` 校验，创建 **draft** GitHub Release 并上传资产，再断言实际资产集合与预期逐名一致 | 若 Release 已公开则拒绝改动（`Refusing to mutate a public release`） |
 | 3b. env-daemons | 复用 `env-daemons.yml`，为 pi-env 支持的每个平台原生构建 daemon 并上传 artifact | **v1.2.0 新增**；`publish-npm` 由 `needs: stage-github-release` 改为 `needs: [stage-github-release, env-daemons]` |
 | 4. publish-npm | 完整 `npm ci --ignore-scripts`、build、check、test、`check:package-install`，下载 pi-env daemon artifact 到 `packages/env/bin` 并逐一断言存在，升级到 npm 11.16.0 后跑 `node scripts/publish.mjs` | 走 npm trusted publishing（OIDC + `npm-publish` environment），无本地 `npm publish`/OTP；npm 包必须带上八个平台的 daemon |
+| 4b. pi-roam-release / publish-pi-roam | 并行由 `pi-roam-release`（依赖 `pi-roam-commit` 与 `env-daemons`）调用 `pi-roam-release.yml` 打包并校验 tarball；`publish-pi-roam`（依赖 `publish-npm` 与 `pi-roam-release`，Node `26.15.1`）校验 SHA-256 后发布 `@earendil-works/pi-roam@X.Y.Z` | 失败不回滚 pi 主包发布；单独重跑 `publish-pi-roam` 即可（`sync-versions.js` 同步版本并重生成 `apps/roam/examples/hello`） |
 | 5. announce-pi-dev-release | 核对每个包在 npm 上的确切版本与 tarball 可用后，把 release record 与 `latest.json` 写入 R2 | 公告只在此 job 成功后成立 |
 | 6. publish-github-release | 最后把 draft 改为公开（`gh release edit --draft=false`） | 直接依赖 stage/publish-npm/announce 三个 job（传递依赖全部前序 job） |
 

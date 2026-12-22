@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="670" viewBox="0 0 1120 670" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
+  <title id="title">DSH Creator vs Pi CLI vs Pi Roam 自扩展四层对照图</title>
+  <desc id="desc">横向对比 DSH Creator（cordis）、Pi CLI（coding-agent）与 Pi Roam（apps/roam）在 L1 上下文与去噪、L2 按需知识与脚手架、L3 契约校验与活体自省、L4 生命周期与安全闸门四个维度上的机制差异，底部总结 Pi 与 DSH 的两条核心设计分水岭。</desc>
+
+  <rect width="1120" height="670" rx="12" fill="#f8fafc"/>
+
+  <!-- Header -->
+  <text x="560" y="42" text-anchor="middle" font-size="22.5" font-weight="700" fill="#0f172a">三方自扩展底座对照：Pi Roam 已正面补齐 L1–L4 四层闭环</text>
+  <text x="560" y="68" text-anchor="middle" font-size="13" fill="#475569">Pi CLI 把复杂度压在单文件插件里；DSH Creator 与 Pi Roam（apps/roam）都为多端宿主建起了完整的自开发底座</text>
+
+  <!-- Column Headers (Row y=92..136) -->
+  <rect x="34" y="92" width="146" height="44" rx="8" fill="#1e293b"/>
+  <text x="107" y="119" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">层次 / 关注点</text>
+
+  <rect x="194" y="92" width="290" height="44" rx="8" fill="#6d28d9"/>
+  <text x="339" y="112" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">DSH Creator（cordis）</text>
+  <text x="339" y="128" text-anchor="middle" font-size="10.8" fill="#ede9fe">独立模式 · 宿主重投入四层底座</text>
+
+  <rect x="498" y="92" width="290" height="44" rx="8" fill="#0284c7"/>
+  <text x="643" y="112" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">Pi CLI（coding-agent）</text>
+  <text x="643" y="128" text-anchor="middle" font-size="10.8" fill="#e0f2fe">默认即底座 · 零仪式单文件</text>
+
+  <rect x="802" y="92" width="284" height="44" rx="8" fill="#0f766e"/>
+  <text x="944" y="112" text-anchor="middle" font-size="13.5" font-weight="700" fill="#ffffff">Pi Roam（apps/roam）</text>
+  <text x="944" y="128" text-anchor="middle" font-size="10.8" fill="#ccfbf1">类 Creator 闭环 · 实时读盘 + 能力授权</text>
+
+  <!-- L1 Row (y=152..246) -->
+  <rect x="34" y="152" width="146" height="94" rx="9" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2"/>
+  <rect x="48" y="166" width="44" height="22" rx="5" fill="#0f172a"/>
+  <text x="70" y="181" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">L1</text>
+  <text x="48" y="208" font-size="13" font-weight="700" fill="#0f172a">上下文与去噪</text>
+  <text x="48" y="227" font-size="11" fill="#475569">保住 KV-Cache</text>
+
+  <rect x="194" y="152" width="290" height="94" rx="9" fill="#f5f3ff" stroke="#a78bfa" stroke-width="1.4"/>
+  <text x="210" y="176" font-size="12" font-weight="700" fill="#5b21b6">独立 preset + 动态 runtime context</text>
+  <text x="210" y="197" font-size="11.5" fill="#334155">· 5 处 YAML 差分，excludedSkills 去噪</text>
+  <text x="210" y="216" font-size="11.5" fill="#334155">· harness-dev-context 拆出易变路径</text>
+  <text x="210" y="235" font-size="11" fill="#6d28d9">· 避免 system prompt 缓存失效</text>
+
+  <rect x="498" y="152" width="290" height="94" rx="9" fill="#edf5ff" stroke="#38bdf8" stroke-width="1.4"/>
+  <text x="514" y="176" font-size="12" font-weight="700" fill="#0369a1">默认极简 4 工具 + &lt;docs&gt; 路径</text>
+  <text x="514" y="197" font-size="11.5" fill="#334155">· 无消费卡片噪音，无需切模式</text>
+  <text x="514" y="216" font-size="11.5" fill="#334155">· config.ts 注入本机 docs/examples 路径</text>
+  <text x="514" y="235" font-size="11" fill="#0369a1">· 兼顾源码、npm 与独立二进制</text>
+
+  <rect x="802" y="152" width="284" height="94" rx="9" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="1.4"/>
+  <text x="818" y="176" font-size="12" font-weight="700" fill="#115e59">identity 段按权限条件注入</text>
+  <text x="818" y="197" font-size="11.5" fill="#334155">· 短文本常驻，只随权限变化保缓存</text>
+  <text x="818" y="216" font-size="11.5" fill="#334155">· 持有 Work 时才露出本机源码/.d.ts 路径</text>
+  <text x="818" y="235" font-size="11" fill="#0f766e">· 冷 worker 保留上次文本防抖动</text>
+
+  <!-- L2 Row (y=260..362) -->
+  <rect x="34" y="260" width="146" height="102" rx="9" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2"/>
+  <rect x="48" y="274" width="44" height="22" rx="5" fill="#0f172a"/>
+  <text x="70" y="289" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">L2</text>
+  <text x="48" y="316" font-size="13" font-weight="700" fill="#0f172a">知识与脚手架</text>
+  <text x="48" y="335" font-size="11" fill="#475569">按需渐进披露</text>
+
+  <rect x="194" y="260" width="290" height="102" rx="9" fill="#f5f3ff" stroke="#a78bfa" stroke-width="1.4"/>
+  <text x="210" y="284" font-size="12" font-weight="700" fill="#5b21b6">dsh-doc + dsh-upgrade-plugin</text>
+  <text x="210" y="305" font-size="11.5" fill="#334155">· 17 篇 references + 2 套脚手架模板</text>
+  <text x="210" y="324" font-size="11.5" fill="#334155">· 明确查证顺序与 app.asar 读取避坑</text>
+  <text x="210" y="343" font-size="11" fill="#6d28d9">· 随包技能按需装载</text>
+
+  <rect x="498" y="260" width="290" height="102" rx="9" fill="#edf5ff" stroke="#38bdf8" stroke-width="1.4"/>
+  <text x="514" y="284" font-size="12" font-weight="700" fill="#0369a1">随包 43 篇 docs + 78 活例</text>
+  <text x="514" y="305" font-size="11.5" fill="#334155">· &lt;docs&gt; 13 主题路由 + 直接 read 活例</text>
+  <text x="514" y="324" font-size="11.5" fill="#334155">· extensions.md 单篇偏长（无分节工具）</text>
+  <text x="514" y="343" font-size="11" fill="#0369a1">· 社区用源锚定 skill 补强查证清单</text>
+
+  <rect x="802" y="260" width="284" height="102" rx="9" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="1.4"/>
+  <text x="818" y="284" font-size="12" font-weight="700" fill="#115e59">pi.docs + pi:writing-plugins</text>
+  <text x="818" y="305" font-size="11.5" fill="#334155">· list/read 实时读盘（零缓存、免 apply）</text>
+  <text x="818" y="324" font-size="11.5" fill="#334155">· 大部头强制分节读 + Token 预算路由</text>
+  <text x="818" y="343" font-size="11" fill="#0f766e">· examples/hello + pi-roam plugin check</text>
+
+  <!-- L3 Row (y=376..478) -->
+  <rect x="34" y="376" width="146" height="102" rx="9" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2"/>
+  <rect x="48" y="390" width="44" height="22" rx="5" fill="#0f172a"/>
+  <text x="70" y="405" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">L3</text>
+  <text x="48" y="432" font-size="13" font-weight="700" fill="#0f172a">契约与自省</text>
+  <text x="48" y="451" font-size="11" fill="#475569">防盲猜 API</text>
+
+  <rect x="194" y="376" width="290" height="102" rx="9" fill="#f5f3ff" stroke="#a78bfa" stroke-width="1.4"/>
+  <text x="210" y="400" font-size="12" font-weight="700" fill="#5b21b6">cordis_inspect（强）</text>
+  <text x="210" y="421" font-size="11.5" fill="#334155">· 10 Provider + 1.64 MB 编译期 AST 目录</text>
+  <text x="210" y="440" font-size="11.5" fill="#334155">· 覆盖 139 Service / 107 Event / 152 Slot</text>
+  <text x="210" y="459" font-size="11" fill="#6d28d9">· 受 CI freshness 门禁防漂移</text>
+
+  <rect x="498" y="376" width="290" height="102" rx="9" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.4"/>
+  <text x="514" y="400" font-size="12" font-weight="700" fill="#92400e">无活体自省工具（弱）</text>
+  <text x="514" y="421" font-size="11.5" fill="#334155">· 仅靠 read 静态 docs/ 与 .d.ts</text>
+  <text x="514" y="440" font-size="11.5" fill="#334155">· 单一 ExtensionAPI，体量远小于 DSH</text>
+  <text x="514" y="459" font-size="11" fill="#b45309">· 新增 directCallError 指引 code mode 调用</text>
+
+  <rect x="802" y="376" width="284" height="102" rx="9" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="1.4"/>
+  <text x="818" y="400" font-size="12" font-weight="700" fill="#115e59">活体状态 + 构建校验 + 页面报错</text>
+  <text x="818" y="421" font-size="11.5" fill="#334155">· list/sources/config 查实时插件状态</text>
+  <text x="818" y="440" font-size="11.5" fill="#334155">· Chord HostExports 静态拦缺失导出</text>
+  <text x="818" y="459" font-size="11" fill="#0f766e">· errors 工具直读浏览器 pageErrors</text>
+
+  <!-- L4 Row (y=492..594) -->
+  <rect x="34" y="492" width="146" height="102" rx="9" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2"/>
+  <rect x="48" y="506" width="44" height="22" rx="5" fill="#0f172a"/>
+  <text x="70" y="521" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">L4</text>
+  <text x="48" y="548" font-size="13" font-weight="700" fill="#0f172a">落盘与安全闸门</text>
+  <text x="48" y="567" font-size="11" fill="#475569">生效与信任边界</text>
+
+  <rect x="194" y="492" width="290" height="102" rx="9" fill="#f5f3ff" stroke="#a78bfa" stroke-width="1.4"/>
+  <text x="210" y="516" font-size="12" font-weight="700" fill="#5b21b6">plugin_manager + 单次提权审批</text>
+  <text x="210" y="537" font-size="11.5" fill="#334155">· 8 种操作强制 danger-full-access 审批</text>
+  <text x="210" y="556" font-size="11.5" fill="#334155">· 权威 application 状态回执 + 乐观锁</text>
+  <text x="210" y="575" font-size="11" fill="#6d28d9">· validateGeneratedBundle 后台校验</text>
+
+  <rect x="498" y="492" width="290" height="102" rx="9" fill="#edf5ff" stroke="#38bdf8" stroke-width="1.4"/>
+  <text x="514" y="516" font-size="12" font-weight="700" fill="#0369a1">jiti 免编译 + /reload + 容器隔离</text>
+  <text x="514" y="537" font-size="11.5" fill="#334155">· 单 .ts 直载 + 可选 reload-runtime.ts</text>
+  <text x="514" y="556" font-size="11.5" fill="#334155">· 无逐次工具审批，靠 /trust 与 OS 隔离</text>
+  <text x="514" y="575" font-size="11" fill="#0369a1">· 失败回显交模型自修</text>
+
+  <rect x="802" y="492" width="284" height="102" rx="9" fill="#f0fdfa" stroke="#2dd4bf" stroke-width="1.4"/>
+  <text x="818" y="516" font-size="12" font-weight="700" fill="#115e59">13 个控制工具 + 能力授权</text>
+  <text x="818" y="537" font-size="11.5" fill="#334155">· new / install / apply / switch / restart</text>
+  <text x="818" y="556" font-size="11.5" fill="#334155">· maxUnpackedBytes 防 zip-bomb</text>
+  <text x="818" y="575" font-size="11" fill="#0f766e">· 每次查 Work on This device，无弹窗</text>
+
+  <!-- Bottom Divide Strip -->
+  <rect x="34" y="608" width="1052" height="44" rx="9" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.4"/>
+  <text x="54" y="635" font-size="12" font-weight="700" fill="#991b1b">两条刻意保留的分水岭：</text>
+  <text x="220" y="635" font-size="11.8" fill="#7f1d1d">① Pi 不建离线 AST 全量目录（用实时读盘 + .d.ts + HostExports + pageErrors 替代）</text>
+  <text x="692" y="635" font-size="11.8" fill="#7f1d1d">② Pi 不做逐次提权弹窗（靠角色/OS 隔离建真边界）</text>
+</svg>

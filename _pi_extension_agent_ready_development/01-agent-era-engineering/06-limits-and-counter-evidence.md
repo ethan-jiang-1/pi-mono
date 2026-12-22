@@ -10,16 +10,16 @@
 |---|---|
 | 「agent 是主力」 | 仓库没有统计 agent 与人各写了多少。只能从规则形态推断。 |
 | 「质量靠对抗评审」 | 没有评审发现率、漏检率的数据。只能说流程要求如此。 |
-| 「变异检查全面」 | 只在 `apps/p4` 有 24 个 `mutations.ts`（22 个插件内测试加 2 个 base/things 测试，`apps/p3` 已不存在）；根仓库的 `packages/*` 没有同等要求。 |
+| 「变异检查全面」 | 只在 `apps/roam` 有 27 个 `mutations.ts`（25 个插件内测试加 2 个 base/things 测试，`apps/p3` 已不存在）；根仓库的 `packages/*` 没有同等要求。 |
 | 「重写便宜」 | 没有重写耗时的记录。仓库只记录了做过什么，未记录花了多久。 |
 
-**证据基座本身是版本化的。** 本卷的判断主要挂在 `apps/p4/docs/` 的流程文档上。上一轮基线（`v1.8.0`）之后，这些文件被重组或删除，对新 release 盲跑时卷一 02–05 的 9 条 claim 全部失效；本轮 re-pin 因此重做了这 9 条证据（勘察见 [`_coverage/04-repin-v1.10.0-survey.md`](../_coverage/04-repin-v1.10.0-survey.md)）。p4 的流程本身也换了（计划先行、阶段标签、Sign-off、坑表都不再存在），所以卷一 02–05 的结论是按新流程重新判断的，不是旧结论的延续。
+**证据基座本身是版本化的。** 本卷的判断主要挂在 `apps/roam/docs/`（原 `apps/p4/docs/`）的流程文档上。早先基线（`v1.8.0`）之后，这些文件被重组或删除，对 `v1.10.0` 盲跑时卷一 02–05 的 9 条 claim 全部失效；在 `v1.10.0` 轮因此重做了这 9 条证据（历史勘察见 [`_coverage/04-repin-v1.10.0-survey.md`](../_coverage/04-repin-v1.10.0-survey.md)）。Pi Roam 的流程本身也演进过（计划先行、阶段标签、Sign-off、坑表都不再存在），所以卷一 02–05 的结论是按新流程重新判断的，不是旧结论的延续。
 
 ## 规则与执行之间的缝
 
-- `biome.json` 把 `noExplicitAny` 关了，`AGENTS.md` 却写「No `any`」。同样，「禁内联 import」「禁 `in` 区分联合」「禁 `JSON.stringify` 比较」等主要靠评审：根 `biome.json` 只登记了一个自定义 grit 规则（`model-type-comparison.grit`），我在 `biome.json` 和 `scripts/` 里没有找到这些规则对应的检查（`check-ts-relative-imports.mjs` 只管相对导入的写法）。
+- `biome.json` 把 `noExplicitAny` 关了，`AGENTS.md` 却写「No `any`」。同样，「禁内联 import」「禁 `in` 区分联合」「禁 `JSON.stringify` 比较」等主要靠评审：禁止直接与 `"chat"` 比较 `model.type` 的规则已从原 Grit 插件迁为独立文本检查脚本 `scripts/check-model-type-comparison.mjs`，我在 `biome.json` 和 `scripts/` 里没有找到其它上述规则对应的检查（`check-ts-relative-imports.mjs` 只管相对导入的写法）。
 - 这意味着规则的执行力取决于评审者读得是否仔细；换一个不读规则的 agent，缺口就出现。**散文规则的强度由读它的人决定。**
-- `apps/` 在根检查之外。root `npm run check` 绿，不代表 apps 的质量。
+- `apps/roam` 已纳入根 `npm run check`（`roam` 侧 4 项并行检查），但 `apps/p2` 仍在根检查之外。root `npm run check` 绿，不代表 `apps/p2` 的质量。
 
 对比之下，把规则下沉成脚本（并做负例验证）的路线更稳，但维护成本也更高。pi-mono 在这里选择了「评审 + 约定」，是一种取舍，不是唯一正确答案。
 
@@ -27,7 +27,7 @@
 
 - **门槛挡掉了真实的贡献者。** 默认自动关闭对外部人不友好，`CONTRIBUTING.md` 自己也在 FAQ 里问「Is this hostile to contributors?」并回答「No」；这个回答是仓库自述，不是中立评估。
 - **双模型评审昂贵。** 评审回合只覆盖 base、`/v1*`、things layer、harness、Chord 与 Durable，但每次都要两个新 agent 读整笔改动与领域指南；小仓库不一定值得。
-- **「通读全部指南」假设上下文够大。** 新 `apps/p4/docs/README.md` 自己给的估算是核心阅读约 19k tokens（按 bytes / 3.5），并要求「Never read whole」某些大文档；是否每个 agent 真的按 reading path 读完，没有证据。
+- **「通读全部指南」假设上下文够大。** `apps/roam/docs/README.md` 自己给的估算是核心阅读约 37k tokens（按 bytes / 3.5），并要求「Never read whole」某些大文档；是否每个 agent 真的按 reading path 读完，没有证据。
 - **文档同步压力大。** 「指南错了同次修」是高标准，对没有人专职维护文档的仓库，容易落空。
 - **重写便宜的前提是有测试、数据迁移与发布自动化。** 没有可信的测试，重写的风险没有对冲；没有迁移与发布纪律，重写只是把兼容成本推迟到部署之后。
 

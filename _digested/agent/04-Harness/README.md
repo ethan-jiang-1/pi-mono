@@ -28,7 +28,7 @@
 |---|---|---|
 | 研究什么 | 能力如何**进入** agent loop，以及持久 harness 如何编排任务 | 外部产品如何**嵌入** pi-mono |
 | 关键角色 | `packages/coding-agent` 的 `AgentSession`、`ExtensionRunner`、Skills、System Prompt、内置工具；以及 `packages/durable` 的 `Harness`、`TaskScheduler`、`./tools` 与 `ExecutionEnv` | SDK、RPC、web-ui、CLI |
-| 谁在用 | pi-mono 自身的 TUI、RPC、print mode，以及基于 `packages/durable` 的宿主应用（如 `apps/p2`、`apps/p4`） | 外部产品（IDE、Web App、Bot） |
+| 谁在用 | pi-mono 自身的 TUI、RPC、print mode，以及基于 `packages/durable` 的宿主应用（如 `apps/p2`、`apps/roam`） | 外部产品（IDE、Web App、Bot） |
 | 典型问题 | "system prompt 怎么拼出来的" / "durable tool 怎么 suspend 与恢复" | "我怎么在自己的 App 里调 `session.prompt()`" |
 | 源码位置 | `packages/coding-agent/src/core/`、`packages/durable/src/{harness,tools,env}/` | `packages/coding-agent/src/modes/`、`packages/coding-agent/src/core/sdk.ts` |
 
@@ -56,7 +56,7 @@
     → packages/coding-agent (AgentSession + ExtensionRunner + SessionManager + skills/system-prompt + 8 内置工具)
     → modes / SDK
 
-独立持久运行时路径（跨重启宿主 / apps/p2 / apps/p4 / packages/env）：
+独立持久运行时路径（跨重启宿主 / apps/p2 / apps/roam / packages/env）：
   packages/durable (Session + Harness + TaskScheduler + Generation/Tool/Compaction 任务)
     → packages/durable/src/tools (./tools) + packages/durable/src/env (ExecutionEnv)
     → 5 种 Storage 后端（memory / indexeddb / jsonl / sqlite / store）

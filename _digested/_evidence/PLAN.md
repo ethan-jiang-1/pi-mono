@@ -38,6 +38,7 @@
 | R12-P6 | 四条常设规则 + 引用块结构规则写入本文件；放置规则写入 `_coverage/00-corpus-maintenance.md` | 完成 |
 | R14 | v1.8.0 → v1.10.0 同步（跨 v1.9.0/v1.9.1/v1.10.0）：merge tag、三条 Discovery（0018–0020）、三语料台账 re-pin 到 0 stale、extension 语料卷一按新 p4 流程重新判断并改写、门禁 `BASELINE_TAG` → v1.10.0 | 完成（carry-over 见 `_digested/_change_log/_plan-1-v1.10.0.md` 与 extension 语料 `_coverage` 的 0023 轮） |
 | R15 | **三语料全仓深度对齐（G0–G7，基线保持 `v1.10.0`）**：新增 `extract-repo-facts.mjs` + `repo-facts.v1.10.0.json` 与跨三语料 `verify-all-corpora.mjs`；加固 `verify-evidence.mjs`（防空绿守卫）与 `verify.mjs`（防拆表/空引用/过期 SVG）；全量重写三语料漂移正文、重绘目检过期 SVG（42+ 扩展语料 SVG、20+ `_digested` SVG、4 FAQ SVG）；补齐 `apps-p4`/`apps-p2-legacy`/`schema`/`env-daemon`/`5.4_TUI_and_Modern_CLI_Surfaces` 专章；`check-prose --include-digested` 清零至 0 违规 | **完成**（含三路无上下文对抗审计闭环） |
+| R16 | **v1.10.0 → v1.11.0 同步**：merge tag `v1.11.0`（`d804666bf9`）、Discovery `0021`、生成 `repo-facts.v1.11.0.json`、适配 `extract-repo-facts.mjs`/`verify.mjs`/`verify-all-corpora.mjs`、三台账 re-pin 0 stale（79 stale 源清零）、三语料正文与 SVG 全量对齐（`apps/p4*` → `apps/roam*`、14 步并行 `check`、21 workflows、`./images/fit` 103、Chord store v4 / Durable parking / `pi-env http` / Opus & Sonnet 5.6 / Gemini Helium / TUI 性能） | **完成** |
 
 ### 两条新的常设规则（v1.5.0 轮确立）
 

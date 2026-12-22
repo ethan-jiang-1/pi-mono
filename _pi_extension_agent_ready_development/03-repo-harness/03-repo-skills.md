@@ -68,7 +68,7 @@ release skill 固定了版本纪律与验证顺序（主仓要求）：
 
 流程为：先确认跑过 `/cl`（changelog 审计，见 [02](./02-prompts-as-procedural-contracts.md)）→ 在仓库外做本地 smoke——「build an unpublished release and smoke test from outside the repo (so it can't resolve workspace files)」→ 跑 release 脚本（版本、changelog、`npm run check`、提交、tag、推送一条龙，且「tag 推送后不得重跑 release 脚本」）→ CI 经 npm trusted publishing 发布并验证 → Nix 构建并 fast-forward `stable`。
 
-发布后还有一步人工动作（release skill 第 4 步注记）：`@earendil-works/pi-env@X.Y.Z` 登上 npm 后，在 Mac 上按 `apps/p4-mac/scripts/pi-env-daemons.txt` 头部说明把 p4-mac 打包的 daemon pin 移至新版本并提交（在此之前 p4-mac 继续打包上一个 release 的 daemon，不会失败）。失败恢复纪律是幂等重试失败任务而不是重跑发布：
+发布构建侧（release skill 第 4 步注记）：macOS 应用与 Pi Roam 的 CLI 安装不再从 npm 拉取 `pi-env` pin，而是由 workflow（`env-daemons.yml` 带 `stamp`，版本形如 `<version>-build.<build>`）直接从所发布的 commit 构建 daemon，因此发版后无需手动挪动 pin。失败恢复纪律是幂等重试失败任务而不是重跑发布：
 
 > Do not rerun `npm run release:patch` or `npm run release:minor` for the same version.
 >

@@ -171,7 +171,7 @@ function mutate(name, fn) {
 		writeFileSync(file, `${readFileSync(file, "utf8")}\n测试：npm run check 是 10 步检查链\n`);
 	});
 	const { errors } = verifyCorpus(dir);
-	assert.ok(errors.some((e) => e.includes("check 步数 count 10 (10) does not match baseline 9")), `expected check-step rejection, got: ${errors.join("; ")}`);
+	assert.ok(errors.some((e) => e.includes("check 步数 count 10 (10) does not match baseline 14")), `expected check-step rejection, got: ${errors.join("; ")}`);
 }
 
 // 15. Split Markdown table by standalone [E###] is rejected.

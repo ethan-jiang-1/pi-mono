@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1120" height="620" viewBox="0 0 1120 620" role="img" aria-labelledby="title desc" font-family="PingFang SC, Noto Sans SC, Hiragino Sans GB, system-ui, -apple-system, sans-serif">
   <title id="title">pi-mono 全仓双技术栈全景：12 个包 + 5 个应用</title>
-  <desc id="desc">展示 pi-mono 的两条并行技术栈：左侧为 CLI/SDK/RPC 栈（packages/ai 到 packages/agent 到 packages/coding-agent，辅以 tui、mcp、codemode），右侧为现役主力多进程持久应用栈（packages/chord v2 到 packages/durable 与 packages/env，汇聚到 apps/p4 家族与过渡原型 apps/p2）；底部横跨共享基础设施层（schema、telemetry、evals）与仓库治理工程层。</desc>
+  <desc id="desc">展示 pi-mono 的两条并行技术栈：左侧为 CLI/SDK/RPC 栈（packages/ai 到 packages/agent 到 packages/coding-agent，辅以 tui、mcp、codemode），右侧为现役主力多进程持久应用栈（packages/chord v2 到 packages/durable 与 packages/env，汇聚到 apps/roam 家族与过渡原型 apps/p2）；底部横跨共享基础设施层（schema、telemetry、evals）与仓库治理工程层。</desc>
   <defs>
     <marker id="arrow-slate" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto">
       <path d="M0 0 L9 3.5 L0 7 Z" fill="#475569"/>
@@ -89,12 +89,12 @@
 
   <path d="M828 272 L816 272" fill="none" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arrow-teal)"/>
 
-  <!-- apps/p4 and apps/p2 -->
+  <!-- apps/roam and apps/p2 -->
   <path d="M697 308 L697 338" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arrow-teal)"/>
   <path d="M945 308 L945 338" fill="none" stroke="#b45309" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrow-slate)"/>
 
   <rect x="580" y="340" width="290" height="76" rx="10" fill="#0f766e" stroke="#115e59" stroke-width="2"/>
-  <text x="725" y="368" text-anchor="middle" font-size="14.5" font-weight="700" fill="#ffffff">apps/p4 + p4-mac + p4-windows</text>
+  <text x="725" y="368" text-anchor="middle" font-size="14.5" font-weight="700" fill="#ffffff">apps/roam + roam-mac + roam-windows</text>
   <text x="725" y="388" text-anchor="middle" font-size="11.5" fill="#ccfbf1">现役主力 · ~166.8k 核心 LOC · 31 插件</text>
   <text x="725" y="405" text-anchor="middle" font-size="11" fill="#ccfbf1">Things 权限核 · Elanor · 双原生桌面壳</text>
 
@@ -122,5 +122,5 @@
 
   <!-- Governance bar -->
   <rect x="34" y="548" width="1052" height="50" rx="10" fill="#1e293b"/>
-  <text x="560" y="578" text-anchor="middle" font-size="12.5" font-weight="600" fill="#f8fafc">仓库治理与工程层：.github/workflows/ (16)  ·  .pi/ (7/5/4)  ·  scripts/ (9 步 npm run check · 5 包 12 入口预算)  ·  nix/ 离线构建</text>
+  <text x="560" y="578" text-anchor="middle" font-size="12.5" font-weight="600" fill="#f8fafc">仓库治理与工程层：.github/workflows/ (21)  ·  .pi/ (7/5/4)  ·  scripts/ (14 步并行 npm run check · 5 包 12 入口预算)  ·  nix/ 离线构建</text>
 </svg>

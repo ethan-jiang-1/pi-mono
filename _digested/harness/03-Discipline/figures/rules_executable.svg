@@ -25,7 +25,7 @@
   </g>
 
   <line x1="40" y1="230" x2="360" y2="230" stroke="#93c5fd" stroke-width="1"/>
-  <text x="40" y="250" font-size="10" fill="#1e3a8a">执行机制：9 步 npm run check（含 runtime-deps /</text>
+  <text x="40" y="250" font-size="10" fill="#1e3a8a">执行机制：14 步并行 npm run check（含 runtime-deps /</text>
   <text x="40" y="266" font-size="10" fill="#1e3a8a">entry-graphs / install-lock / examples tsc）；</text>
   <text x="40" y="282" font-size="10" fill="#1e3a8a">CI（ci.yml）跑 build-check + 8-job os×suite 矩阵。</text>
 

@@ -40,7 +40,7 @@
 
   <!-- Box 4: Chord v2 -->
   <rect x="54" y="420" width="486" height="68" rx="9" fill="#f5f3ff" stroke="#6d28d9" stroke-width="1.5"/>
-  <text x="72" y="444" font-size="13" font-weight="700" fill="#5b21b6">Chord v2 多宿主边界（轴 8 · apps/p4）</text>
+  <text x="72" y="444" font-size="13" font-weight="700" fill="#5b21b6">Chord v2 多宿主边界（轴 8 · apps/roam）</text>
   <text x="72" y="465" font-size="11.5" fill="#334155">独立会话 worker + 受控 TUI 子进程 + principal / ticks 准入控制</text>
   <text x="72" y="481" font-size="11" fill="#6d28d9">（注意：执行 shell 工具的最终 OS 权限仍取决于宿主机运行环境）</text>
 

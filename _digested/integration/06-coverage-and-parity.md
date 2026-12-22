@@ -7,7 +7,7 @@
 ## 先记住四条边界判断
 
 - **核心 runtime 可接，TUI 交互外壳不可遥控**：快捷键、picker、dialog、全屏选区复制、`/thinking`、`/share` 均属客户端体验，宿主需自绘或投影。
-- **单会话边界 ≠ 全仓边界**：`pi-coding-agent` 仅管本地 `cwd` 与单会话 JSONL v3；远程 SSH/relay 工作区（`pi-env`）、事务化崩溃恢复（`pi-durable`）与多用户/多进程插件（`chord` v2 + `apps/p4`）都在 Track 2 官方栈中。
+- **单会话边界 ≠ 全仓边界**：`pi-coding-agent` 仅管本地 `cwd` 与单会话 JSONL v3；远程 SSH/relay 工作区（`pi-env`）、事务化崩溃恢复（`pi-durable`）与多用户/多进程插件（`chord` v2 + `apps/roam`）都在 Track 2 官方栈中。
 - **近期集成面有几处硬破坏性变更**：Windows `getShellConfig()` 的 `commandTransport: "env"`、`SessionManager.open(path)` 目录语义、`openrouter-chat-images` 改名、以及 `codemode.reachesTools` 返回 `[]`（改用 `pi.registerPendingNamespace()`）。
 - **无内建 HTTP server、无 ACP、无内置权限弹窗 API**：Track 1 走 SDK / RPC（33 个 LF-only JSONL 命令）+ hook-based 审批；服务端 HTTP 与 `beforeTool` 挂起审批见 Track 2。
 
@@ -22,7 +22,7 @@
 - 看到 pi-mono 有功能完备的 TUI，就以为能遥控所有 TUI 快捷键与面板。
 - 把 Track 1（`pi-coding-agent` 单会话 SDK/RPC）的边界当成整个仓库的边界，忽略 Track 2（`pi-durable` + `pi-env` + `chord` v2）已经提供的持久任务、远程执行与多进程能力。
 
-准确口径是：当前 monorepo 共 **12** 个 `packages/*`（**11** 个公开 npm 包 + 1 个私有包 `packages/evals`）。Track 1 通过 SDK（进程内）与 RPC（33 个 JSONL 子进程命令）暴露单会话 runtime；Track 2 提供可重启持久会话、SSH/relay 远程工作区与多进程插件运行时（驱动 `apps/p4`）；而 TUI 的交互外壳始终是独立客户端，不是可遥控的外部 API。
+准确口径是：当前 monorepo 共 **12** 个 `packages/*`（**11** 个公开 npm 包 + 1 个私有包 `packages/evals`）。Track 1 通过 SDK（进程内）与 RPC（33 个 JSONL 子进程命令）暴露单会话 runtime；Track 2 提供可重启持久会话、SSH/relay 远程工作区与多进程插件运行时（驱动 `apps/roam`）；而 TUI 的交互外壳始终是独立客户端，不是可遥控的外部 API。
 
 ## Track 1 Runtime 能力覆盖
 
@@ -94,9 +94,9 @@ TUI 源码在 [`packages/coding-agent/src/modes/interactive/`](../../packages/co
 
 | 能力 | 当前判断 |
 |---|---|
-| 多项目 / 多 workspace | Track 1 `AgentSession` 绑定单个 `cwd`，多项目需多实例；Track 2 支持在 `apps/p4` 中由每 session 独立 worker 进程管理不同工作区 |
-| 远程 workspace | **Track 2 已官方提供**：Track 1 `AgentSession` 仅操作本地文件系统，而 Track 2 的 [`@earendil-works/pi-env`](../../packages/env/README.md)（`RemoteExecutionEnv` + Rust `pi-env` daemon，经 SSH 或 relay 协议支持 Linux/macOS/Android/Windows 文件操作、命令、`listFiles`、持久 PTY 终端与 `openProcess`）搭配 `@earendil-works/pi-durable` 支撑 `apps/p4` 的远程工作区 |
-| 多用户服务 | Track 1 无认证、隔离与审计；Track 2 在 `@earendil-works/chord/app` 与 `apps/p4` 提供 owner sign-in、设备配对、principal 隔离与可选 users/invites facet |
+| 多项目 / 多 workspace | Track 1 `AgentSession` 绑定单个 `cwd`，多项目需多实例；Track 2 支持在 `apps/roam` 中由每 session 独立 worker 进程管理不同工作区 |
+| 远程 workspace | **Track 2 已官方提供**：Track 1 `AgentSession` 仅操作本地文件系统，而 Track 2 的 [`@earendil-works/pi-env`](../../packages/env/README.md)（`RemoteExecutionEnv` + Rust `pi-env` daemon，经 SSH 或 relay 协议支持 Linux/macOS/Android/Windows 文件操作、命令、`listFiles`、持久 PTY 终端、`openProcess` 与 `pi-env http`）搭配 `@earendil-works/pi-durable` 支撑 `apps/roam` 的远程工作区 |
+| 多用户服务 | Track 1 无认证、隔离与审计；Track 2 在 `@earendil-works/chord/app` 与 `apps/roam` 提供 owner sign-in、设备配对、principal 隔离与可选 users/invites facet |
 | 长会话恢复 | Track 1 依赖本地 JSONL v3（`SessionManager`），RPC 进程崩溃需重连；Track 2（`@earendil-works/pi-durable`）提供事务化 checkpoint、崩溃自动续跑、定时休眠与外部信号唤醒 |
 | 扩展与包安装验证 | 仓库验证脚本已拆分为 [`scripts/check-package-install.mjs`](../../scripts/check-package-install.mjs)、[`scripts/package-artifacts.mjs`](../../scripts/package-artifacts.mjs)、[`scripts/local-package-install.mjs`](../../scripts/local-package-install.mjs) 与 [`scripts/coding-agent-smoke.mjs`](../../scripts/coding-agent-smoke.mjs) |
 | 文件变更追踪 | `edit` / `write` 内置文件变更队列（`withFileMutationQueue`），但不提供独立全局 diff API，需从 tool result 提取 |
@@ -116,7 +116,7 @@ TUI 源码在 [`packages/coding-agent/src/modes/interactive/`](../../packages/co
 
 | 能力 | OpenCode | pi-mono |
 |---|---|---|
-| HTTP server | `opencode serve`（端口 + mDNS） | Track 1 无内建 HTTP server；Track 2 提供 `@earendil-works/chord/http` + `/app` 驱动 `apps/p4` |
+| HTTP server | `opencode serve`（端口 + mDNS） | Track 1 无内建 HTTP server；Track 2 提供 `@earendil-works/chord/http` + `/app` 驱动 `apps/roam` |
 | SSE 事件流 | 内置 `/event` | Track 1 用 RPC stdout 顶层 JSONL；Track 2 用 Chord link + `WatchHandle` |
 | 交互式权限 API | `/permission/:id/reply` | Track 1 为 hook-based（`tool_call` + `ExtensionUIContext` / RPC `extension_ui_request`）；Track 2 支持 `beforeTool` gate 挂起 + `harness.signal()` |
 | 交互式问题 API | `/question/:id/reply` | 无独立 HTTP API（走扩展 UI 对话框或 Durable signal） |
@@ -131,7 +131,7 @@ TUI 源码在 [`packages/coding-agent/src/modes/interactive/`](../../packages/co
 
 对外介绍 pi-mono integration harness 时，可以这样说：
 
-> pi-mono 提供两条嵌入轨道：Track 1（`@earendil-works/pi-coding-agent`）面向单会话本地嵌入，JS/TS 宿主直接用 SDK（`createAgentSession` / `AgentSessionRuntime`，真同进程调用），跨语言或隔离场景用 RPC 子进程（严格 LF-only JSONL，33 个命令）；Track 2（`@earendil-works/pi-durable` + `@earendil-works/pi-env` + `@earendil-works/chord` v2）面向崩溃可恢复任务、远程 SSH/relay 工作区与多进程插件化应用（如 `apps/p4`）。`pi-coding-agent` 不内建 HTTP server，它的终端 TUI 只是基于自研差分终端 UI 库 `@earendil-works/pi-tui` 的参考客户端，不是必须复刻的 API surface。
+> pi-mono 提供两条嵌入轨道：Track 1（`@earendil-works/pi-coding-agent`）面向单会话本地嵌入，JS/TS 宿主直接用 SDK（`createAgentSession` / `AgentSessionRuntime`，真同进程调用），跨语言或隔离场景用 RPC 子进程（严格 LF-only JSONL，33 个命令）；Track 2（`@earendil-works/pi-durable` + `@earendil-works/pi-env` + `@earendil-works/chord` v2）面向崩溃可恢复任务、远程 SSH/relay 工作区与多进程插件化应用（如 `apps/roam`）。`pi-coding-agent` 不内建 HTTP server，它的终端 TUI 只是基于自研差分终端 UI 库 `@earendil-works/pi-tui` 的参考客户端，不是必须复刻的 API surface。
 
 ## 版本史
 

@@ -2,7 +2,7 @@
 
 ## 证据范围与版本
 
-- **Pi 侧**：全部一手代码与文档断言均在统一研究基线（见 [`../README.md`](../README.md) 与 [`_evidence/corpus.json`](../_evidence/corpus.json)）下核验，登记为 `[E214]`–`[E223]`，由 `verify-evidence.mjs` 对照 release tag 机器核验。
+- **Pi 侧**：全部一手代码与文档断言均在统一研究基线（见 [`../README.md`](../README.md) 与 [`_evidence/corpus.json`](../_evidence/corpus.json)）下核验，登记为 `[E214]`–`[E229]`，由 `verify-evidence.mjs` 对照 release tag 机器核验。
 - **DSH 侧**：仅引用 `/Users/bowhead/deepseek-harness/_faq_on_digested/03_preset-modes-specialty/04-creator-mode.md`（下称 DSH 04）的已核实结论，不在本仓重新取证。
 - **社区侧**：综合 [`07_pi_usage_scenarios/06_field_usage.md`](../07_pi_usage_scenarios/06_field_usage.md) 中已核实的一手博文与仓库（Armin Ronacher 博文、`romiluz13/pi-agent-skills` 等）及开源社区 Pi 扩展生成 skill 实践；外部动态仓库不纳入 tag 级 `_evidence/claims.json`。
 
@@ -28,12 +28,13 @@
 
 - **安全边界定义**：[E221](../_evidence/render.md#e221) — [`packages/coding-agent/docs/security.md`](../../packages/coding-agent/docs/security.md) 明确声明：Pi 默认以启动用户的 OS 权限运行且不在每次工具调用前审批；盯着 transcript、使用 project trust 或人工 review 都**不构成安全边界**，真正的安全边界来自容器、VM 或受限 OS 账号隔离；project trust 仅门控工作目录启动资源的自动加载。
 
-### 5. `apps/p4` 的类 Creator 闭环：任务阅读地图 + 活体热应用与断点续跑重启
+### 5. Pi Roam（`apps/roam`）的类 Creator 四层闭环（L1–L4）与 AX 机制
 
-- **任务级阅读契约与「Developing p4 in p4」**：[E222](../_evidence/render.md#e222) — [`apps/p4/docs/README.md`](../../apps/p4/docs/README.md) 按任务给出必读文档、Token 预算（`bytes / 3.5`）、`recipes.md` 配方标题、源码路径与禁止通读清单；[`apps/p4/docs/developing.md`](../../apps/p4/docs/developing.md) 记录在本地 dev Pi 内让 Agent 直接改 checkout 并区分 **Inside**（插件/页面改动）与 **Beside**（底座改动防自杀）两种工作姿势。
-- **内置控制插件的 `apply` 与 `restart` 工具**：[E223](../_evidence/render.md#e223) — [`apps/p4/plugins/control/worker.ts`](../../apps/p4/plugins/control/worker.ts) 注册 `pi__control__plugins` 命名空间工具：
-  - `applyTool` 返回结构化 `ApplyToolAnswer`（`applied` 含插件列表与逐行 `file:line:column: text` 报错及 `restartNeeded`；控制插件自身重载时返回 `replaced`）；
-  - `restartTool` 限定 `scope: "main"` 与 `replay: "safe"`，借助 `api.memo()` 记录重启前服务器启动时间戳，在 supervisor 拉起新服务器与 worker 后自动恢复会话并返回 `{ restarted: true }`；两者均受 `Work on This device` 能力授权门控。
+- **L1 缓存稳定的 `identity` 段**：[E224](../_evidence/render.md#e224) — [`apps/roam/plugins/docs/identity-section.ts`](../../apps/roam/plugins/docs/identity-section.ts) 只在会话持有 `Work on This device` 且 docs 可读时追加本机源码与 Chord/Durable/pi-ai `.d.ts` 路径，其余情况下文本不变以保住 provider prompt cache。
+- **L2 实时读盘 `pi.docs` 与独立插件仓指南**：[E222](../_evidence/render.md#e222)、[E225](../_evidence/render.md#e225)、[E228](../_evidence/render.md#e228) — [`apps/roam/docs/README.md`](../../apps/roam/docs/README.md) 按任务给出必读文档、Token 预算（`bytes / 3.5`）、`recipes.md` 配方标题与 Skip 清单；[`apps/roam/plugins/docs/README.md`](../../apps/roam/plugins/docs/README.md) 注册 `pi__docs__tools`（`list`/`read`），每次调用直接读盘（零缓存、免 apply、1 MiB 上限），大部头文档强制分节读；[`apps/roam/plugins/docs/docs-tools.ts`](../../apps/roam/plugins/docs/docs-tools.ts) 的 `DOCS_INSTRUCTIONS` 显式遵守 code mode 400 字符上限；[`apps/roam/docs/writing-plugins.md`](../../apps/roam/docs/writing-plugins.md) 配套 `apps/roam/examples/hello/` 与 `pi-roam plugin check`。
+- **L3 构建期 `HostExports` 校验与浏览器 `pageErrors` 回流**：[E227](../_evidence/render.md#e227) — [`packages/chord/src/node/plugins/host-exports.ts`](../../packages/chord/src/node/plugins/host-exports.ts) 在构建期静态校验 ES 模块对宿主包的命名导入；[`apps/roam/plugins/control/agent-plugins.ts`](../../apps/roam/plugins/control/agent-plugins.ts) 的 `apply()` 返回受影响插件的 `pageErrors` 计数，并经 `errors` 工具读回浏览器最新报错。
+- **L4 内置控制插件 13 个工具与 `fetchPlugin` 解压上限**：[E223](../_evidence/render.md#e223)、[E226](../_evidence/render.md#e226)、[E228](../_evidence/render.md#e228) — [`apps/roam/plugins/control/tool-names.ts`](../../apps/roam/plugins/control/tool-names.ts) 与 [`apps/roam/plugins/control/worker.ts`](../../apps/roam/plugins/control/worker.ts) 在 `pi__control__plugins` 下暴露 13 个工具（`apply`、`config`、`errors`、`restart`、`list`、`switch`、`sources`、`install`、`remove`、`update`、`retry`、`check_updates`、`new`）；`new` 经 [`apps/roam/plugins/control/new-plugin.ts`](../../apps/roam/plugins/control/new-plugin.ts) 的 `makeAndInstall()` 脚手架建仓并挂为 folder source；`restart` 限定 `scope: "main"` 与 `replay: "safe"`，借助 `api.memo()` 在重启后原地续跑；全部工具受 `Work on This device` 门控。[`packages/chord/src/node/plugins/install.ts`](../../packages/chord/src/node/plugins/install.ts) 提供 `maxUnpackedBytes` 防解压炸弹。
+- **跨包 AX（Agent Experience）机制**：[E229](../_evidence/render.md#e229) — 全仓未使用 `AX` 术语，但落地了实打实的机制：[`packages/codemode/src/discovery.ts`](../../packages/codemode/src/discovery.ts) 的 `CODEMODE_DESCRIPTION` 明示沙箱无 Node/浏览器 API；[`packages/coding-agent/src/core/agent-session.ts`](../../packages/coding-agent/src/core/agent-session.ts) 的 `missingToolError`/`directCallError` 与 [`packages/durable/src/codemode/codemode.ts`](../../packages/durable/src/codemode/codemode.ts) 的 `scriptOnlyHint()` 在模型误直接调用 code mode 工具时指引改用 `await tools.X(args)`。
 
 ### 6. DSH 侧对照依据（二手引用，不跨仓复核）
 

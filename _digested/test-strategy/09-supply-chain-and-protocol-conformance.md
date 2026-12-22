@@ -108,7 +108,7 @@ npm run test:mcp-conformance
 | `packages/durable` | `./tools` | **27** | 禁 `packages/durable/src/images/`、`packages/schema/src/formats/` |
 | `packages/durable` | `./images/pi-images` | **6** | 禁 `packages/durable/src/images/index.ts`、`images/node.ts`（隔离 Photon 1.9 MB WASM） |
 | `packages/durable` | `./images/pi-images/cloudflare` | **7** | 同上，保证 Workers 仅携带轻量 `pi-images` |
-| `packages/durable` | **`./images/fit`** | **102** | 禁 `images/index.ts`、`images/node.ts`、`images/pi-images/`（挂接 Harness 工具任务图，但不绑定具体图像处理器） |
+| `packages/durable` | **`./images/fit`** | **103** | 禁 `images/index.ts`、`images/node.ts`、`images/pi-images/`（挂接 Harness 工具任务图，但不绑定具体图像处理器） |
 
 预算并非一成不变的死数字，而是**显式成本合同**：新增依赖边导致文件数增加时，必须在脚本注释中逐条说明原因再调整上限；`allow` 白名单允许在精确路径上对宽泛 `forbid` 开小口，避免为绕过门禁而复制代码。
 
@@ -198,7 +198,7 @@ for (const pkg of artifactSet.packages) {
 |---|---|---|
 | **进程级环境隔离** | `test.sh`（`env -i`、参数化命令、`.pi-test-owned`） | 消除宿主机凭据/配置泄漏与磁盘残留 |
 | **全真状态机仿真** | `faux.ts`（736 行，含 partial tool-call）+ `harness.ts`（280 行） | 0 Token、毫秒级驱动 Agentic Loop 闭环 |
-| **发布与供应链守卫** | 九步 `npm run check`（AST 幽灵依赖 / 5 包 12 入口图预算 / `install-lock` allowlist）+ 每日 `npm-audit.yml` + 逐包 `check:package-install` + `pi-env` SHA-256 二进制校验 | 消除 Monorepo 幽灵依赖、依赖投毒与发包不可用 |
+| **发布与供应链守卫** | 14 步并行 `npm run check`（`scripts/check.mjs`，AST 幽灵依赖 / 5 包 12 入口图预算 / `install-lock` allowlist）+ 每日 `npm-audit.yml` + 逐包 `check:package-install` + `pi-env` release-commit 构建校验 | 消除 Monorepo 幽灵依赖、依赖投毒与发包不可用 |
 | **标准契约证据锁** | 4 版本 MCP `baseline.json` + 2,045 行 5 后端 `storage-conformance.ts` + `env-conformance.ts` + 模型目录兼容门禁 | 跨外部协议、跨存储、跨 OS 与跨客户端版本的长周期防退化 |
 
 ---

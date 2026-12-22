@@ -77,8 +77,8 @@
 | 10e | [10_extension_axes/10e_ui_injection.md](10_extension_axes/10e_ui_injection.md) | 轴 5：注入/修改 TUI（widget、status、custom/overlay、自定义编辑器与渲染器） |
 | 10f | [10_extension_axes/10f_persistence.md](10_extension_axes/10f_persistence.md) | 轴 6：会话分支持久化（`appendEntry`、`appendUsage`） |
 | 10g | [10_extension_axes/10g_providers.md](10_extension_axes/10g_providers.md) | 轴 7：注册模型提供商（`rank`/`label`、`pi-schema`）、虚拟模型与 MCP 服务器 |
-| 10h | [10_extension_axes/10h_combinatorics.md](10_extension_axes/10h_combinatorics.md) | 组合使用：单文件多轴案例与 `apps/p4` 多宿主插件对照 |
-| 10i | [10_extension_axes/10i_process_axis.md](10_extension_axes/10i_process_axis.md) | 轴 8：进程 / 环境轴（Chord v2、`chord.plugins`、link protocol v5、`apps/p4`） |
+| 10h | [10_extension_axes/10h_combinatorics.md](10_extension_axes/10h_combinatorics.md) | 组合使用：单文件多轴案例与 `apps/roam` 多宿主插件对照 |
+| 10i | [10_extension_axes/10i_process_axis.md](10_extension_axes/10i_process_axis.md) | 轴 8：进程 / 环境轴（Chord v2、`chord.plugins`、store schema v4 / link protocol v5、`apps/roam`） |
 
 ### 第五部分：决策框架（每层加不加的判断方法）
 

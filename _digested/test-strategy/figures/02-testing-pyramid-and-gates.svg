@@ -18,8 +18,8 @@
   <rect width="1000" height="660" fill="#f8fafc" rx="12"/>
 
   <!-- Header -->
-  <text x="24" y="38" class="title">Pi-mono 五级测试金字塔、九步 check 门禁与 CI 矩阵</text>
-  <text x="24" y="60" class="subtitle">核心包分轨验证 + 9 步静态门禁 (npm run check) + 8-job CI 并行矩阵 + apps 根外独立车道</text>
+  <text x="24" y="38" class="title">Pi-mono 五级测试金字塔、14 步并行 check 门禁与 CI 矩阵</text>
+  <text x="24" y="60" class="subtitle">核心包分轨验证 + 14 步并行门禁 (scripts/check.mjs) + 8-job CI 矩阵 + apps 独立车道</text>
 
   <!-- Tier 5: Evals & Live E2E -->
   <g transform="translate(140, 76)">
@@ -40,7 +40,7 @@
     <path d="M 68 0 L 76 0 L 76 56 L 68 56 Z" fill="#fff7ed"/>
     <text x="38" y="33" text-anchor="middle" class="tier-tag" fill="#ea580c">Tier 4</text>
     <text x="90" y="23" class="tier-title">独立二进制冒烟、Tmux 验收与桌面签名校验 (Smoke &amp; Binary)</text>
-    <text x="90" y="43" class="tier-desc">smoke-test-codemode-binary.mjs (本地 SSE 桩) · tmux 80x24 · p4-mac smoke-app</text>
+    <text x="90" y="43" class="tier-desc">smoke-test-codemode-binary.mjs (本地 SSE 桩) · tmux 80x24 · pi-roam-mac smoke-app</text>
     <rect x="674" y="17" width="94" height="22" rx="4" fill="#ffedd5"/>
     <text x="721" y="32" text-anchor="middle" class="time-badge" fill="#9a3412">~15s / 发布</text>
   </g>
@@ -75,7 +75,7 @@
     <rect width="76" height="156" rx="8" fill="#eef2ff"/>
     <path d="M 68 0 L 76 0 L 76 156 L 68 156 Z" fill="#eef2ff"/>
     <text x="38" y="83" text-anchor="middle" class="tier-tag" fill="#4f46e5">Tier 1</text>
-    <text x="90" y="23" class="tier-title">九步静态类型与工程守卫门禁 (Static &amp; Engineering Gate: npm run check)</text>
+    <text x="90" y="23" class="tier-title">14 步并行静态类型与工程守卫门禁 (scripts/check.mjs · 含 apps/roam)</text>
     <text x="90" y="42" class="tier-desc">提交必过阻断线：零 error / warning / info（注：npm-audit.mjs 在每日 npm-audit.yml，不在此链）</text>
     <rect x="846" y="15" width="94" height="22" rx="4" fill="#e0e7ff"/>
     <text x="893" y="30" text-anchor="middle" class="time-badge" fill="#3730a3">~3-5s 必跑</text>
@@ -129,11 +129,11 @@
     <path d="M 484 24 L 952 24 L 952 32 L 484 32 Z" fill="#f1f5f9"/>
     <text x="498" y="21" class="panel-title" fill="#1e293b">根 check / test.sh 之外的独立车道 (apps/ &amp; env)</text>
     <text x="498" y="51" class="panel-line">• apps/p2: 独立 check / npm test (node:test, TUI Node 26)</text>
-    <text x="498" y="71" class="panel-line">• apps/p4: check / check:doc-imports / node:test (Node >=26.3.1)</text>
-    <text x="498" y="91" class="panel-line">• apps/p4 特色: Chromium 浏览器测试 + 24 份 mutations.ts 变异检</text>
+    <text x="498" y="71" class="panel-line">• apps/roam: 根 check 含 4 步 / node:test (Node >=26.15.1)</text>
+    <text x="498" y="91" class="panel-line">• apps/roam 特色: Chromium 浏览器测试 + 27 份 mutations.ts</text>
     <text x="498" y="111" class="panel-line">• 跨 OS 环境矩阵: env.yml (5 OS + 6 OS release-daemons 实测)</text>
   </g>
 
   <!-- Footer -->
-  <text x="24" y="646" class="footer">来源（tag v1.10.0）：package.json；.github/workflows/{ci,npm-audit,env,p4-mac}.yml；scripts/test-suite.sh；apps/p4/docs/testing.md。</text>
+  <text x="24" y="646" class="footer">来源（tag v1.11.0）：package.json；.github/workflows/{ci,npm-audit,env,pi-roam-mac-release}.yml；scripts/check.mjs；apps/roam/docs/testing.md。</text>
 </svg>

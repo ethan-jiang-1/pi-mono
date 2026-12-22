@@ -14,18 +14,19 @@
 反过来问 Pi 这边：
 
 - Pi 现有 FAQ 里，[`04_root_entry_doc_design/`](../04_root_entry_doc_design/answer.md) 与 [`05_root_entry_doc_navigation/`](../05_root_entry_doc_navigation/answer.md) 讲了 `<docs>` 地图，[`10_getting_started_first_extension/`](../10_getting_started_first_extension/answer.md) 讲了人怎么写第一个扩展，[`07_pi_usage_scenarios/`](../07_pi_usage_scenarios/06_field_usage.md) 零散提了社区自扩展；但**始终没有一篇把“让 Agent 准确开发 Pi 插件自身”当核心议题，拿来和 DSH Creator 正面拆解对照**。
-- 更关键的是，Pi 在仓库里其实同时存在两代架构：传统的 **Pi CLI（`packages/coding-agent`）** 与新一代应用 **Pi `apps/p4`**。它们对“宿主自开发”的解法差异极大，不放到同一张表里看很容易误判 Pi 的上限与短板。
+- 更关键的是，Pi 在仓库里其实同时存在两代架构：传统的 **Pi CLI（`packages/coding-agent`）** 与新一代应用 **Pi Roam（`apps/roam`）**。它们对“宿主自开发”的解法差异极大，不放到同一张表里看很容易误判 Pi 的上限与短板。
 
 ## 要回答的问题
 
 1. **Pi CLI 有没有独立的 Creator 模式？** 它用什么原生机制支撑“直接让 Pi 给自己写扩展”？
-2. **Pi 新一代应用 `apps/p4` 演进出了什么？** 为什么说它的「Developing p4 in p4」已经最接近 DSH Creator 闭环？
-3. **DSH Creator vs Pi CLI vs Pi `apps/p4` 逐层对照**：知识地图、活体自省、热应用回执、安全闸门四条轴上，各自的强项与缺口在哪里？
+2. **Pi 新一代应用 Pi Roam（`apps/roam`）演进出了什么？** 为什么说它的「Developing Pi Roam in Pi Roam」已经最接近 DSH Creator 闭环？
+3. **DSH Creator vs Pi CLI vs Pi Roam（`apps/roam`）逐层对照**：知识地图、活体自省、热应用回执、安全闸门四条轴上，各自的强项与缺口在哪里？
 4. **Pi 社区沉淀了哪些近似实践？** 如果想在 Pi CLI 上补齐接近 DSH Creator 的开发准确度与闭环体验，最省力的 DIY 三件套是什么？
+5. **从「AX（Agent Experience）」视角看**，Pi 仓库里有没有围绕 Agent 消费体验、防盲猜与缓存友好的专门设计？
 
 ## 证据边界
 
-- **Pi 侧**：全部运行时与源码主张均核验至统一研究基线（见 [`../README.md`](../README.md) 与 [`_evidence/render.md`](../_evidence/render.md)），本专题新增 `[E214]`–`[E223]` 锚定 `packages/coding-agent` 与 `apps/p4` 一手源码与文档。
+- **Pi 侧**：全部运行时与源码主张均核验至统一研究基线（见 [`../README.md`](../README.md) 与 [`_evidence/render.md`](../_evidence/render.md)），本专题登记 `[E214]`–`[E229]` 锚定 `packages/coding-agent`、`apps/roam`、`packages/chord`、`packages/codemode` 与 `packages/durable` 一手源码与文档。
 - **DSH 侧**：仅引用 `/Users/bowhead/deepseek-harness/_faq_on_digested/03_preset-modes-specialty/04-creator-mode.md` 的已核实结论，不在本仓重复取证。
 - **社区侧**：综合 [`07_pi_usage_scenarios/06_field_usage.md`](../07_pi_usage_scenarios/06_field_usage.md) 已收录的一手博客/仓库与开源社区扩展技能实践；外部仓库为快照参考，不写入本仓 tag 级 `_evidence/claims.json`。
 
